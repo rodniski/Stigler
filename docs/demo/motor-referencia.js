@@ -142,7 +142,7 @@ function aparelhos(c,ex,J,camada){
     else if(k==='alavanca'){const h=J[v[0]];linha(c,[v[1],v[2]],h,6,COR.ferro);c.fillStyle=COR.pad;c.beginPath();c.arc(v[1],v[2],7,0,TAU);c.fill()}
     else if(k==='barramaos'){const a=J.mL,b=J.mR,t=unit(sub(b,a));linha(c,sub(a,mul(t,v[0])),add(b,mul(t,v[0])),5.5,COR.ferro);if(v[1]!=null)linha(c,mixP(a,b,.5),[mixP(a,b,.5)[0],v[1]],1.8,COR.ferro)}
     else if(k==='barrafixa'){linha(c,[v[0],v[2]],[v[1],v[2]],6,COR.ferro);for(const x of[v[0]+8,v[1]-8])linha(c,[x,v[2]],[x,v[2]-70],6,COR.ferro,'butt')}
-    else if(k==='elastico'){const b=mixP(J.pL,J.pR,.5);c.strokeStyle=COR.cream;c.lineWidth=5;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(v[0]-7,v[1]);c.lineTo(b[0]-9,b[1]+14);c.lineTo(b[0]+9,b[1]+14);c.lineTo(v[0]+7,v[1]);c.stroke()}
+    else if(k==='elastico'){const b=mixP(J.pL,J.pR,.5);const ab=v[2]||7;c.lineCap='round';c.lineJoin='round';for(const[lw,cor]of[[8.6,COR.ink],[4.4,COR.cream]]){c.strokeStyle=cor;c.lineWidth=lw;c.beginPath();c.moveTo(v[0]-ab,v[1]);c.lineTo(b[0]-11,b[1]+15);c.lineTo(b[0]+11,b[1]+15);c.lineTo(v[0]+ab,v[1]);c.stroke()}}
     else if(k==='trilhos'){for(const s of[-1,1]){const x=v[0]+s*v[1];rr(c,x-3.5,v[2],7,CHAO-v[2],3,COR.ferro);const h=s>0?J.mR:J.mL;linha(c,[x,h[1]],h,6,COR.ferro);rr(c,x-8,h[1]-9,16,18,4,COR.pad)}}
     else if(k==='assento'){rr(c,v[0]-(v[2]||30),v[1],(v[2]||30)*2,14,7,COR.pad);rr(c,v[0]-4,v[1]+12,8,CHAO-v[1]-12,3,COR.ferro);rr(c,v[0]-20,CHAO-5,40,5,2.5,COR.ferro);if(v[3])rr(c,v[0]-22,v[3],44,v[1]-v[3]+4,10,COR.pad)}
   }
@@ -164,7 +164,7 @@ function boneco(c,ex,P,st){
   aparelhos(c,ex,J,'tras');
   // sombra
   const xs=[J.p[0],J.p2[0],Q[0],O[0],J.H[0]],x0=Math.min(...xs)-16,x1=Math.max(...xs)+22;elipse(c,[(x0+x1)/2,CHAO+3],(x1-x0)/2,5,0,COR.ink,.13);
-  const hal=(n,longe)=>{for(const h of ex.hal||[]){if(h[0]!==n)continue;const pt=add(J[longe?n+'2':n],[h[2]||0,h[3]||0]);let ang=h[1]==='v'?Math.PI/2:0;if(h[1]==='a'){const t=sub(J[longe?'m2':'m'],longe?J.E2:J.E);ang=Math.atan2(t[1],t[0])+Math.PI/2}halter(c,pt,ang,h[1],longe,ex.kh||1)}};
+  const hal=(n,longe)=>{if(longe&&ex.umHalter)return;for(const h of ex.hal||[]){if(h[0]!==n)continue;const pt=add(J[longe?n+'2':n],[h[2]||0,h[3]||0]);let ang=h[1]==='v'?Math.PI/2:0;if(h[1]==='a'){const t=sub(J[longe?'m2':'m'],longe?J.E2:J.E);ang=Math.atan2(t[1],t[0])+Math.PI/2}halter(c,pt,ang,h[1],longe,ex.kh||1)}};
   const braco=longe=>{const o=longe?J.O2:O,e=longe?J.E2:J.E,h=longe?J.m2:J.m,cor=longe?COR.longe:COR.stig,lz=longe?null:luz;
     membro(c,o,e,h,RB,cor,lz,[hot('biceps')?1:hot('triceps')?-1:null,null]);
     if(!longe&&hot('ombro'))acende(c,o,RB[0],add(o,mul(unit(sub(e,o)),14)),RB[0],0,luz);

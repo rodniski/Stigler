@@ -95,6 +95,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Halter colado no peito",
@@ -202,6 +203,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Ombros para trás e apoiados no banco",
@@ -319,6 +321,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": true,
+   "um_halter": true,
    "braco_atras": false,
    "dicas": [
     "Um joelho e uma mão no banco, costas retas",
@@ -426,6 +429,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Joelho só um pouco dobrado, e fica assim",
@@ -523,6 +527,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Cotovelo levemente dobrado",
@@ -594,6 +599,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Cotovelos embaixo dos ombros",
@@ -716,6 +722,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Costas e quadril colados no encosto",
@@ -823,6 +830,7 @@
    "peso_do_corpo": true,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Mãos um pouco mais abertas que os ombros",
@@ -954,6 +962,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Peito aberto e costas retas",
@@ -1064,6 +1073,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Quadril colado no banco",
@@ -1168,6 +1178,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": true,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "A polia fica embaixo, do lado oposto ao braço",
@@ -1215,7 +1226,7 @@
      ],
      "p": [
       62,
-      246
+      236
      ],
      "pe": 130
     },
@@ -1240,6 +1251,7 @@
    "peso_do_corpo": true,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Joelhos no chão, pés para cima",
@@ -1347,6 +1359,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Costas apoiadas no encosto",
@@ -1452,6 +1465,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Pegada mais aberta que os ombros",
@@ -1589,6 +1603,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": true,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Dá um passo grande para trás",
@@ -1685,6 +1700,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Cotovelo parado ao lado do corpo",
@@ -1795,6 +1811,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Um halter seguro com as duas mãos",
@@ -1903,6 +1920,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Ajusta o banco para a pegada ficar na altura da orelha",
@@ -2007,10 +2025,11 @@
     },
     {
      "tipo": "elastico",
-     "camada": "meio",
+     "camada": "frente",
      "valores": [
       170,
-      6
+      6,
+      46
      ]
     }
    ],
@@ -2018,6 +2037,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Elástico preso na barra, com o pé ou o joelho dentro",
@@ -2121,6 +2141,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Um halter seguro com as duas mãos, acima do peito",
@@ -2240,6 +2261,7 @@
    "peso_do_corpo": true,
    "maquina": false,
    "por_lado": true,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Pé inteiro em cima do banco",
@@ -2333,6 +2355,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Palmas viradas uma para a outra o tempo todo",
@@ -2436,6 +2459,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Cotovelo colado no corpo",
@@ -2552,6 +2576,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": true,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Pé de trás apoiado no banco",
@@ -2667,6 +2692,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Banco a 30 graus",
@@ -2779,6 +2805,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Peito apoiado no banco, pés firmes no chão",
@@ -2895,6 +2922,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Costas apoiadas na beira do banco, halter no quadril",
@@ -2950,21 +2978,21 @@
     {
      "q": [
       160,
-      139
+      145
      ],
      "o": [
       162,
-      63
+      69
      ],
      "m": [
       168,
-      145
+      151
      ],
      "p": [
       158,
-      252
+      257
      ],
-     "pe": -10
+     "pe": -20
     },
     {
      "q": [
@@ -2980,10 +3008,10 @@
       135
      ],
      "p": [
-      169,
-      242
+      168,
+      241
      ],
-     "pe": 32
+     "pe": 34
     }
    ],
    "joelho": 1,
@@ -3001,8 +3029,8 @@
      "tipo": "caixa",
      "camada": "tras",
      "valores": [
-      112,
-      196,
+      166,
+      250,
       265
      ]
     }
@@ -3011,6 +3039,7 @@
    "peso_do_corpo": false,
    "maquina": false,
    "por_lado": true,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Ponta do pé no degrau, calcanhar para fora",
@@ -3125,6 +3154,7 @@
    "peso_do_corpo": true,
    "maquina": false,
    "por_lado": true,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Lombar colada no chão o tempo todo",
@@ -3230,6 +3260,7 @@
    "peso_do_corpo": true,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Pés no banco, mãos no chão",
@@ -3289,11 +3320,11 @@
       216
      ],
      "o": [
-      136,
-      141
+      141,
+      142
      ],
      "m": [
-      212,
+      214,
       154
      ],
      "p": [
@@ -3303,8 +3334,8 @@
     },
     {
      "m": [
-      154,
-      164
+      158,
+      166
      ]
     }
    ],
@@ -3327,13 +3358,13 @@
      "tipo": "apoio",
      "camada": "tras",
      "valores": [
-      178,
+      175,
       286,
-      178,
+      175,
       196,
-      178,
-      150,
-      178,
+      175,
+      146,
+      175,
       204
      ]
     },
@@ -3351,6 +3382,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Peito encostado no apoio",
@@ -3474,6 +3506,7 @@
    "peso_do_corpo": false,
    "maquina": true,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Só a ponta do pé na plataforma",
@@ -3569,6 +3602,7 @@
    "peso_do_corpo": true,
    "maquina": false,
    "por_lado": false,
+   "um_halter": false,
    "braco_atras": false,
    "dicas": [
     "Joelhos dobrados, pés no chão",
