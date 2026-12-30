@@ -1,6 +1,9 @@
 package app.stigler.core.io
 
+import app.stigler.core.model.Allergen
 import app.stigler.core.model.Food
+import app.stigler.core.model.FoodGroup
+import app.stigler.core.model.FoodSource
 import app.stigler.core.model.Meal
 import app.stigler.core.model.NutrientId
 import app.stigler.core.model.Nutrients
@@ -22,6 +25,7 @@ data class FoodsFile(val foods: List<Food>, val targets: List<NutrientConstraint
 /**
  * Formato `stigler.alimentos` (ver docs/formatos.md). O preço pode vir como `preco_porcao` ou
  * como `preco_kg` (a porção é calculada por `porcao_g`); se vierem os dois, vale `preco_porcao`.
+ * `grupo`, `alergenicos`, `preco_estimado`, `rendimento` e `fonte` são opcionais.
  */
 object FoodsJson {
     private const val FORMAT = "stigler.alimentos"
@@ -90,9 +94,42 @@ object FoodsJson {
                 meals = meals ?: Meal.entries.toSet(),
                 maxPortionsPerDay = node.optNumber("max_porcoes_dia"),
                 example = node.optBoolean("exemplo") ?: example,
+                group = readGroup(node, warnings),
+                allergens = readAllergens(node, warnings),
+                priceEstimated = node.optBoolean("preco_estimado") ?: false,
+                yieldFactor = node.optNumber("rendimento")?.also {
+                    if (it <= 0) node.bad("rendimento", "deve ser maior que zero")
+                },
+                source = node.optObject("fonte")?.let { source ->
+                    FoodSource(
+                        name = source.string("nome"),
+                        itemId = source.optString("id"),
+                        license = source.string("licenca"),
+                        url = source.optString("url"),
+                    )
+                },
             )
         }
     }
+
+    internal fun groupKey(group: FoodGroup): String = group.name.lowercase()
+
+    internal fun allergenKey(allergen: Allergen): String = allergen.name.lowercase()
+
+    /** Grupo desconhecido vira aviso: um arquivo de versão mais nova do app ainda é lido. */
+    private fun readGroup(node: Node, warnings: Warnings): FoodGroup? {
+        val text = node.optString("grupo") ?: return null
+        val group = FoodGroup.entries.firstOrNull { groupKey(it) == text.trim().lowercase() }
+        if (group == null) warnings.add("${node.where}: grupo desconhecido \"$text\", ignorado.")
+        return group
+    }
+
+    private fun readAllergens(node: Node, warnings: Warnings): Set<Allergen> =
+        node.optStrings("alergenicos").orEmpty().mapNotNull { text ->
+            val allergen = Allergen.entries.firstOrNull { allergenKey(it) == text.trim().lowercase() }
+            if (allergen == null) warnings.add("${node.where}: alergênico desconhecido \"$text\", ignorado.")
+            allergen
+        }.toSet()
 
     internal fun readTargets(root: Node, warnings: Warnings): List<NutrientConstraint> {
         val seen = HashSet<String>()
@@ -117,8 +154,16 @@ object FoodsJson {
         put("id", food.id)
         put("nome", food.name)
         if (food.shortName != food.name) put("nome_curto", food.shortName)
+        food.group?.let { put("grupo", groupKey(it)) }
+        if (food.allergens.isNotEmpty()) {
+            putJsonArray("alergenicos") {
+                Allergen.entries.filter { it in food.allergens }.forEach { add(allergenKey(it)) }
+            }
+        }
         put("porcao_g", food.portionGrams)
         put("preco_porcao", food.pricePerPortion)
+        if (food.priceEstimated) put("preco_estimado", true)
+        food.yieldFactor?.let { put("rendimento", it) }
         putJsonArray("refeicoes") {
             Meal.entries.filter { it in food.meals }.forEach { add(mealKey(it)) }
         }
@@ -127,6 +172,14 @@ object FoodsJson {
         putJsonObject("nutrientes") {
             food.nutrients.forEach { (id, value) ->
                 put(id.value, value?.let { JsonPrimitive(it) } ?: JsonNull)
+            }
+        }
+        food.source?.let { source ->
+            putJsonObject("fonte") {
+                put("nome", source.name)
+                source.itemId?.let { put("id", it) }
+                put("licenca", source.license)
+                source.url?.let { put("url", it) }
             }
         }
     }

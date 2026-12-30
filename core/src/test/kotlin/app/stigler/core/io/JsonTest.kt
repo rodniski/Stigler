@@ -1,8 +1,13 @@
 package app.stigler.core.io
 
+import app.stigler.core.foods.FoodBase
 import app.stigler.core.menu.MenuGenerator
 import app.stigler.core.menu.MenuRequest
 import app.stigler.core.menu.MenuResult
+import app.stigler.core.model.Allergen
+import app.stigler.core.model.Food
+import app.stigler.core.model.FoodGroup
+import app.stigler.core.model.FoodSource
 import app.stigler.core.model.Meal
 import app.stigler.core.model.NutrientId
 import app.stigler.core.sample.SampleData
@@ -59,6 +64,90 @@ class JsonTest {
         assertTrue(result.warnings.isEmpty(), result.warnings.toString())
     }
 
+    /** Alimento fictício com todos os campos opcionais preenchidos. */
+    private val tagged = Food(
+        id = "ex_marcado",
+        name = "Alimento marcado (exemplo)",
+        shortName = "Marcado",
+        portionGrams = 25.0,
+        pricePerPortion = 0.5,
+        nutrients = mapOf(NutrientId("proteina_g") to 2.0, NutrientId("ferro_mg") to null),
+        meals = setOf(Meal.LANCHE),
+        maxPortionsPerDay = 4.0,
+        group = FoodGroup.CARNE_BOVINA,
+        allergens = setOf(Allergen.LACTOSE, Allergen.LEITE, Allergen.GLUTEN),
+        priceEstimated = true,
+        yieldFactor = 0.7,
+        source = FoodSource("Fonte de exemplo", "123", "Licença de exemplo", "https://example.org/123"),
+    )
+
+    @Test
+    fun camposOpcionaisDoAlimento() {
+        val result = ok(
+            FoodsJson.decode(
+                foodsJson(
+                    """{$base,"preco_porcao":1,"grupo":"Carne_Bovina","alergenicos":["leite","LACTOSE"],
+                        "preco_estimado":true,"rendimento":2.5,
+                        "fonte":{"nome":"Fonte","id":"42","licenca":"Livre","url":"https://example.org","extra":1}}""",
+                ),
+            ),
+        )
+        assertTrue(result.warnings.isEmpty(), result.warnings.toString())
+        val food = result.value.foods.single()
+        assertEquals(FoodGroup.CARNE_BOVINA, food.group)
+        assertEquals(setOf(Allergen.LEITE, Allergen.LACTOSE), food.allergens)
+        assertTrue(food.priceEstimated)
+        assertEquals(2.5, food.yieldFactor)
+        assertEquals(FoodSource("Fonte", "42", "Livre", "https://example.org"), food.source)
+
+        // Sem os campos, valem os padrões do modelo; a fonte pode vir só com nome e licença.
+        val plain = ok(FoodsJson.decode(foodsJson("""{$base,"preco_porcao":1,"fonte":{"nome":"F","licenca":"L"}}""")))
+            .value.foods.single()
+        assertNull(plain.group)
+        assertTrue(plain.allergens.isEmpty())
+        assertTrue(!plain.priceEstimated)
+        assertNull(plain.yieldFactor)
+        assertEquals(FoodSource("F", null, "L", null), plain.source)
+        assertNull(ok(FoodsJson.decode(foodsJson("""{$base,"preco_porcao":1}"""))).value.foods.single().source)
+    }
+
+    @Test
+    fun grupoOuAlergenicoDesconhecidoViraAviso() {
+        val result = ok(
+            FoodsJson.decode(foodsJson("""{$base,"preco_porcao":1,"grupo":"insetos","alergenicos":["leite","mostarda"]}""")),
+        )
+        val food = result.value.foods.single()
+        assertNull(food.group)
+        assertEquals(setOf(Allergen.LEITE), food.allergens)
+        assertEquals(2, result.warnings.size, result.warnings.toString())
+        assertTrue(result.warnings.any { "insetos" in it } && result.warnings.any { "mostarda" in it })
+    }
+
+    @Test
+    fun idaEVoltaDosCamposOpcionais() {
+        val simple = tagged.copy(
+            id = "ex_simples",
+            group = null,
+            allergens = emptySet(),
+            priceEstimated = false,
+            yieldFactor = null,
+            source = null,
+        )
+        val file = FoodsFile(listOf(tagged, simple), emptyList(), example = false)
+        val text = FoodsJson.encode(file)
+        assertEquals(file, ok(FoodsJson.decode(text)).value)
+        // O alimento sem os campos novos não ganha chaves novas.
+        assertEquals(1, Regex("\"grupo\"").findAll(text).count())
+        assertEquals(1, Regex("\"fonte\"").findAll(text).count())
+        assertTrue("\"carne_bovina\"" in text && "\"preco_estimado\": true" in text)
+
+        // A base embarcada passa inteira pela gravação e pela leitura, sem avisos.
+        val base = FoodsFile(FoodBase.load(), emptyList(), example = false)
+        val again = ok(FoodsJson.decode(FoodsJson.encode(base)))
+        assertEquals(base, again.value)
+        assertTrue(again.warnings.isEmpty(), again.warnings.toString())
+    }
+
     @Test
     fun avisos() {
         val result = ok(FoodsJson.decode(foodsJson("""{$base,"nutrientes":{"protena_g":1}}""", """[{"nutriente":"x"}]""")))
@@ -82,6 +171,15 @@ class JsonTest {
         check("""{$base,"nutrientes":{"ferro_mg":-2}}""", "ferro_mg", "nutrientes")
         check("""{$base,"nutrientes":[]}""", "nutrientes")
         check("""{$base,"max_porcoes_dia":"2"}""", "max_porcoes_dia")
+        check("""{$base,"rendimento":0}""", "rendimento", "maior que zero")
+        check("""{$base,"rendimento":"muito"}""", "rendimento")
+        check("""{$base,"grupo":3}""", "grupo")
+        check("""{$base,"alergenicos":"leite"}""", "alergenicos", "lista")
+        check("""{$base,"preco_estimado":"sim"}""", "preco_estimado")
+        check("""{$base,"fonte":"USDA"}""", "fonte")
+        check("""{$base,"fonte":{"licenca":"L"}}""", "nome", "fonte")
+        check("""{$base,"fonte":{"nome":"F"}}""", "licenca", "fonte")
+        check("""{$base,"fonte":{"nome":"F","licenca":"L","id":42}}""", "id", "texto")
         check("""3""", "alimentos")
 
         fun target(targets: String, vararg fragments: String) =
@@ -149,7 +247,7 @@ class JsonTest {
     private val backup = Backup(
         exportedAt = "2000-01-01T12:00:00Z",
         appVersion = "0.0-exemplo",
-        foods = SampleData.foods.foods,
+        foods = SampleData.foods.foods + tagged,
         targets = SampleData.foods.targets,
         banned = setOf("ex_pao", "ex_ovo"),
         routine = SampleData.routine,
@@ -163,7 +261,12 @@ class JsonTest {
 
     @Test
     fun idaEVoltaDoBackup() {
-        assertEquals(backup, ok(BackupJson.decode(BackupJson.encode(backup))).value)
+        val restored = ok(BackupJson.decode(BackupJson.encode(backup))).value
+        assertEquals(backup, restored)
+        // Grupo, alergênicos, preço estimado, rendimento e fonte sobrevivem ao backup.
+        assertEquals(tagged, restored.foods.last())
+        val withBase = backup.copy(foods = FoodBase.load())
+        assertEquals(withBase, ok(BackupJson.decode(BackupJson.encode(withBase))).value)
         val empty = Backup("", "", emptyList(), emptyList(), emptySet(), null, emptyList(), emptyList(), emptyList(), emptyList())
         assertEquals(empty, ok(BackupJson.decode(BackupJson.encode(empty))).value)
     }
