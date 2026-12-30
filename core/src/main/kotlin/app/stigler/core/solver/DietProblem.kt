@@ -11,6 +11,8 @@ import app.stigler.core.model.NutrientId
  * @property minPortions mínimo de porções (0 = opcional). Usado na Fase 2 para "travar" alimento.
  * @property maxPortions máximo de porções; `null` = sem limite. 0 = alimento banido.
  * @property integerPortions se `true`, a quantidade de porções é inteira (0, 1, 2, ...).
+ * @property minPortionsIfUsed se o alimento entrar, entra com pelo menos isto (ou fica em zero).
+ *   Evita "25 g de três carnes diferentes". `null` = qualquer quantidade serve.
  */
 data class FoodOption(
     val id: String,
@@ -20,7 +22,11 @@ data class FoodOption(
     val minPortions: Double = 0.0,
     val maxPortions: Double? = null,
     val integerPortions: Boolean = true,
+    val minPortionsIfUsed: Double? = null,
 )
+
+/** No máximo [max] alimentos diferentes, entre os de [foodIds], podem entrar na dieta. */
+data class CountLimit(val foodIds: Set<String>, val max: Int)
 
 /** Limite diário para um nutriente. `null` em [min]/[max] = sem limite daquele lado. */
 data class NutrientConstraint(
@@ -45,4 +51,5 @@ data class DietProblem(
     val constraints: List<NutrientConstraint>,
     val timeLimitMillis: Long = 10_000,
     val optimalityTolerance: Double = 0.0,
+    val countLimits: List<CountLimit> = emptyList(),
 )

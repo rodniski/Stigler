@@ -3,6 +3,7 @@ package app.stigler.core.menu
 import app.stigler.core.model.Food
 import app.stigler.core.model.FoodGroup
 import app.stigler.core.model.NutrientId
+import app.stigler.core.solver.CountLimit
 import app.stigler.core.solver.NutrientConstraint
 
 /**
@@ -53,6 +54,53 @@ object MenuShape {
     /** Limites que valem para um conjunto de alimentos: [withoutMeat] se não sobrou carne. */
     fun limitsFor(foods: List<Food>): List<GroupLimit> =
         if (foods.none { it.group in meat && it.pricePerPortion != null }) withoutMeat else defaults
+
+    /**
+     * O prato como alguém monta: quantidade mínima quando o alimento entra e pouca variedade por
+     * tipo. É preferência, não meta: se o dia não fechar assim, o app gera sem isto.
+     *
+     * @property minGramsIfUsed gramas mínimas de um alimento do grupo quando ele entra.
+     * @property maxFoods quantos alimentos diferentes do conjunto [groups] cabem no dia.
+     */
+    data class Rule(val groups: Set<FoodGroup>, val minGramsIfUsed: Double?, val maxFoods: Int?)
+
+    val rules: List<Rule> = listOf(
+        Rule(setOf(FoodGroup.CARNE_BOVINA, FoodGroup.CARNE_SUINA, FoodGroup.AVES, FoodGroup.PEIXES), 100.0, 2),
+        Rule(setOf(FoodGroup.MIUDOS), 50.0, 1),
+        Rule(setOf(FoodGroup.LEGUMINOSAS), 100.0, 1),
+        Rule(setOf(FoodGroup.CEREAIS), 50.0, 2),
+        Rule(setOf(FoodGroup.TUBERCULOS), 100.0, 1),
+        Rule(setOf(FoodGroup.VERDURAS), 50.0, 4),
+        Rule(setOf(FoodGroup.FRUTAS), 100.0, 2),
+        Rule(setOf(FoodGroup.LATICINIOS), null, 2),
+        Rule(setOf(FoodGroup.OVOS), 50.0, 1),
+        Rule(setOf(FoodGroup.OLEAGINOSAS), 10.0, 2),
+        Rule(setOf(FoodGroup.OLEOS), null, 2),
+    )
+
+    /** Estrutura do prato para um conjunto de alimentos. */
+    data class Structure(val minPortionsIfUsed: Map<String, Double>, val countLimits: List<CountLimit>)
+
+    /**
+     * Traduz [rules] para os alimentos dados. O mínimo de uso nunca passa do teto do próprio
+     * alimento (fígado, por exemplo, tem teto baixo por causa da vitamina A).
+     */
+    fun structure(foods: List<Food>): Structure {
+        val mins = HashMap<String, Double>()
+        val counts = ArrayList<CountLimit>()
+        for (rule in rules) {
+            val members = foods.filter { it.group in rule.groups && it.pricePerPortion != null }
+            if (members.isEmpty()) continue
+            rule.minGramsIfUsed?.let { grams ->
+                for (food in members) {
+                    val wanted = kotlin.math.ceil(grams / food.portionGrams - 1e-9)
+                    mins[food.id] = food.maxPortionsPerDay?.let { minOf(wanted, kotlin.math.floor(it + 1e-9)) } ?: wanted
+                }
+            }
+            rule.maxFoods?.let { counts += CountLimit(members.map { it.id }.toSet(), it) }
+        }
+        return Structure(mins, counts)
+    }
 
     private const val PREFIX = "grupo_"
 

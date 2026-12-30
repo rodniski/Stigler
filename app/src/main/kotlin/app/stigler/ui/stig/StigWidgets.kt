@@ -753,7 +753,14 @@ fun StatTile(
     ) {
         Text(
             value.uppercase(PtBr),
-            style = StigType.display.copy(fontSize = if (large) 29.sp else 24.sp),
+            // Valor comprido (ex.: "R$ 118,98") encolhe para caber no cartão, em vez de cortar.
+            style = StigType.display.copy(
+                fontSize = when {
+                    value.length >= 9 -> if (large) 22.sp else 18.sp
+                    value.length >= 7 -> if (large) 25.sp else 21.sp
+                    else -> if (large) 29.sp else 24.sp
+                },
+            ),
             color = contentColor,
             maxLines = 1,
             softWrap = false,

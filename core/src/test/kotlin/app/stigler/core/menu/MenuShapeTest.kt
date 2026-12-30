@@ -43,8 +43,18 @@ class MenuShapeTest {
         val plan = TargetCalculator.calculate(profile, today)
         val foods = ProfileFilter.allowed(FoodBase.load(), profile)
         val (shaped, targets) = MenuShape.apply(foods, plan.targets)
-        val result = MenuGenerator(OjAlgoDietSolver()).generate(MenuRequest(shaped, targets, timeLimitMillis = 20_000))
+        val structure = MenuShape.structure(shaped)
+        val result = MenuGenerator(OjAlgoDietSolver()).generate(
+            MenuRequest(shaped, targets, timeLimitMillis = 20_000, minPortionsIfUsed = structure.minPortionsIfUsed, countLimits = structure.countLimits),
+        )
         assertTrue(result is MenuResult.Ok, "sem cardápio para $profile: $result")
+        val meats = setOf(FoodGroup.CARNE_BOVINA, FoodGroup.CARNE_SUINA, FoodGroup.AVES, FoodGroup.PEIXES)
+        val meatFoods = result.items.map { it.foodId }.toSet().filter { id -> foods.first { it.id == id }.group in meats }
+        assertTrue(meatFoods.size <= 2, "carnes demais: $meatFoods")
+        result.items.groupBy { it.foodId }.forEach { (id, v) ->
+            val food = foods.first { it.id == id }
+            if (food.group in meats) assertTrue(v.sumOf { it.grams } >= 100.0 - 1e-6, "pouca carne: ${food.name}")
+        }
         val byId = foods.associateBy { it.id }
         val grams = result.items.groupBy { byId.getValue(it.foodId).group }.mapValues { (_, v) -> v.sumOf { it.grams } }
         val beanCap = MenuShape.limitsFor(foods).first { it.group == FoodGroup.LEGUMINOSAS }.maxGrams!!

@@ -285,6 +285,7 @@ class StiglerRepository(
         }
         val (foods, targets) = MenuShape.apply(allFoods, realTargets)
         val allowedIds = foods.map { it.id }.toSet()
+        val structure = MenuShape.structure(foods)
         val banned = dao.foods().filter { it.banned }.map { it.id }.toSet()
         val locked = dao.locks().associate { it.foodId to it.portions }.filterKeys { it !in banned && it in allowedIds }
         var blocking: List<String> = emptyList()
@@ -305,7 +306,7 @@ class StiglerRepository(
                 avoid = emptySet()
                 continue
             }
-            fun request(avoiding: Set<String>) = MenuRequest(
+            fun request(avoiding: Set<String>, shaped: Boolean) = MenuRequest(
                 foods = foods,
                 targets = targets,
                 locked = locked,
@@ -313,9 +314,16 @@ class StiglerRepository(
                 avoid = avoiding,
                 optimalityTolerance = optimalityTolerance,
                 timeLimitMillis = 4_000,
+                minPortionsIfUsed = if (shaped) structure.minPortionsIfUsed else emptyMap(),
+                countLimits = if (shaped) structure.countLimits else emptyList(),
             )
-            var result = generator.generate(request(avoid))
-            if (result !is MenuResult.Ok && avoid.isNotEmpty()) result = generator.generate(request(emptySet()))
+            // Primeiro com cara de prato (porção mínima, pouca variedade por tipo). Isso é
+            // preferência: se não fechar assim, vale o cardápio sem essa estrutura. As metas e
+            // os limites de segurança valem nas duas tentativas.
+            var result = generator.generate(request(avoid, shaped = true))
+            if (result !is MenuResult.Ok && avoid.isNotEmpty()) result = generator.generate(request(emptySet(), shaped = true))
+            if (result !is MenuResult.Ok) result = generator.generate(request(avoid, shaped = false))
+            if (result !is MenuResult.Ok && avoid.isNotEmpty()) result = generator.generate(request(emptySet(), shaped = false))
             when (result) {
                 is MenuResult.Ok -> {
                     skipped = result.skippedNoPrice
@@ -347,7 +355,7 @@ class StiglerRepository(
                     skipped = result.skippedNoPrice
                     infeasible++
                     avoid = emptySet()
-                    if (diagnose && blocking.isEmpty()) blocking = explain(request(emptySet()))
+                    if (diagnose && blocking.isEmpty()) blocking = explain(request(emptySet(), shaped = false))
                 }
                 is MenuResult.Failed -> {
                     failure = result.message

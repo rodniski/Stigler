@@ -14,6 +14,9 @@ import kotlin.math.round
 private const val GAP_PRECISION = 10
 private const val GAP_SCALE = 9
 
+/** Teto usado na ligação "entra ou não entra" quando o alimento não tem máximo de porções. */
+private const val UNBOUNDED_PORTIONS = 1_000.0
+
 /**
  * Traduz a tolerância de [DietProblem.optimalityTolerance] para a folga (gap) do ojAlgo 57.7.0.
  *
@@ -108,6 +111,33 @@ class OjAlgoDietSolver : DietSolver {
             }
         }
 
+        // "Entra ou não entra": uma variável 0/1 por alimento que tem quantidade mínima quando
+        // usado ou que participa de um limite de variedade. Elas são criadas depois de todas as
+        // de porção, então o índice das porções no resultado não muda.
+        val counted = problem.countLimits.flatMap { it.foodIds }.toSet()
+        val used = HashMap<Int, Variable>()
+        for ((i, food) in foods.withIndex()) {
+            val minIfUsed = food.minPortionsIfUsed?.takeIf { it > lower[i] + TOLERANCE }
+            if (minIfUsed == null && food.id !in counted) continue
+            val cap = upper[i] ?: UNBOUNDED_PORTIONS
+            if (minIfUsed != null && minIfUsed > cap + TOLERANCE) {
+                // Só caberia menos que o mínimo: o alimento fica de fora (a não ser que seja obrigatório).
+                if (lower[i] > 0.0) return DietSolution.Infeasible(elapsed())
+                variables[i].upper(0.0)
+                continue
+            }
+            val flag = model.addVariable("y$i").binary()
+            used[i] = flag
+            model.addExpression("u$i").upper(0.0).set(variables[i], 1.0).set(flag, -cap)
+            if (minIfUsed != null) model.addExpression("m$i").lower(0.0).set(variables[i], 1.0).set(flag, -minIfUsed)
+        }
+        for ((k, limit) in problem.countLimits.withIndex()) {
+            val flags = foods.indices.filter { foods[it].id in limit.foodIds }.mapNotNull { used[it] }
+            if (flags.size <= limit.max) continue
+            val expression = model.addExpression("c$k").upper(limit.max.toDouble())
+            flags.forEach { expression.set(it, 1.0) }
+        }
+
         val result = model.minimise()
         val state = result.state
 
@@ -157,6 +187,17 @@ class OjAlgoDietSolver : DietSolver {
             }
             // Limpa ruído numérico (e -0.0). Os nutrientes são somados já com o valor limpo.
             amounts[i] = if (x <= ZERO_PORTION) 0.0 else x
+        }
+
+        for ((i, food) in foods.withIndex()) {
+            val minIfUsed = food.minPortionsIfUsed ?: continue
+            if (amounts[i] > 0.0 && amounts[i] < minIfUsed - tolerance(minIfUsed) && amounts[i] > food.minPortions + TOLERANCE) {
+                return reject("\"${food.name}\" entrou com menos que o mínimo de uso (${amounts[i]})")
+            }
+        }
+        for (limit in problem.countLimits) {
+            val count = foods.indices.count { amounts[it] > 0.0 && foods[it].id in limit.foodIds }
+            if (count > limit.max) return reject("variedade acima do limite ($count de ${limit.max})")
         }
 
         val totals = problem.constraints.map { constraint ->
@@ -212,6 +253,11 @@ class OjAlgoDietSolver : DietSolver {
             for ((nutrient, value) in food.nutrientsPerPortion) {
                 if (value != null && (!value.isFinite() || value < 0)) return "Valor inválido de $nutrient em \"$name\"."
             }
+            val minIfUsed = food.minPortionsIfUsed
+            if (minIfUsed != null && (!minIfUsed.isFinite() || minIfUsed < 0)) return "Mínimo de uso inválido em \"$name\"."
+        }
+        for (limit in problem.countLimits) {
+            if (limit.max < 0) return "Limite de variedade negativo."
         }
 
         val nutrients = HashSet<String>()

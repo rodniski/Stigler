@@ -2,6 +2,7 @@ package app.stigler.core.menu
 
 import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
+import app.stigler.core.solver.CountLimit
 import app.stigler.core.solver.DietProblem
 import app.stigler.core.solver.DietSolution
 import app.stigler.core.solver.DietSolver
@@ -25,6 +26,10 @@ data class MenuRequest(
     val avoid: Set<String> = emptySet(),
     val optimalityTolerance: Double = 0.03,
     val timeLimitMillis: Long = 10_000,
+    /** foodId -> porções mínimas QUANDO o alimento entra (ver [MenuShape]). */
+    val minPortionsIfUsed: Map<String, Double> = emptyMap(),
+    /** Limites de variedade: no máximo N alimentos diferentes por conjunto. */
+    val countLimits: List<CountLimit> = emptyList(),
 )
 
 /** Porções de um alimento em uma refeição. */
@@ -79,7 +84,7 @@ class MenuGenerator(private val solver: DietSolver) {
             if (price == null || excluded) {
                 null
             } else {
-                FoodOption(food.id, food.name, price, food.nutrients, min, food.maxPortionsPerDay)
+                FoodOption(food.id, food.name, price, food.nutrients, min, food.maxPortionsPerDay, minPortionsIfUsed = request.minPortionsIfUsed[food.id])
             }
         }
 
@@ -93,7 +98,7 @@ class MenuGenerator(private val solver: DietSolver) {
             }
         }
 
-        val problem = DietProblem(options, request.targets, request.timeLimitMillis, request.optimalityTolerance)
+        val problem = DietProblem(options, request.targets, request.timeLimitMillis, request.optimalityTolerance, request.countLimits)
         return when (val solution = solver.solve(problem)) {
             is DietSolution.Infeasible -> MenuResult.Infeasible(solution.solveTimeMillis, skippedNoPrice)
             is DietSolution.Failed -> MenuResult.Failed(solution.reason, solution.message)
