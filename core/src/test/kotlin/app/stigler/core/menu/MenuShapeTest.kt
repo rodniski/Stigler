@@ -47,7 +47,8 @@ class MenuShapeTest {
         assertTrue(result is MenuResult.Ok, "sem cardápio para $profile: $result")
         val byId = foods.associateBy { it.id }
         val grams = result.items.groupBy { byId.getValue(it.foodId).group }.mapValues { (_, v) -> v.sumOf { it.grams } }
-        assertTrue((grams[FoodGroup.LEGUMINOSAS] ?: 0.0) <= 300.0 + 1e-6, "leguminosas demais: $grams")
+        val beanCap = MenuShape.limitsFor(foods).first { it.group == FoodGroup.LEGUMINOSAS }.maxGrams!!
+        assertTrue((grams[FoodGroup.LEGUMINOSAS] ?: 0.0) <= beanCap + 1e-6, "leguminosas demais: $grams")
         if (FoodGroup.VERDURAS in grams.keys || foods.any { it.group == FoodGroup.VERDURAS }) {
             assertTrue((grams[FoodGroup.VERDURAS] ?: 0.0) >= 200.0 - 1e-6, "verdura de menos: $grams")
         }
