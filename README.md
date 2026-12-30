@@ -22,8 +22,9 @@ e um teste opcional percorre o fluxo inteiro em Robolectric.
 - O cardápio é o de menor custo, então gira em torno de poucos alimentos baratos (macarrão, arroz,
   feijão, miúdos) e pode parecer estranho. Um dia evita as bases do dia anterior para variar.
 - Não há café da manhã: as refeições são almoço, lanche e jantar.
-- Os preços são estimativas, não preços de mercado. Para usar os seus, é preciso importar um JSON
-  ([formato](docs/formatos.md)).
+- Os preços são estimativas, não preços de mercado. Para usar os seus, toque no alimento na tela
+  da semana e informe o preço por kg que você paga (ou importe um JSON, [formato](docs/formatos.md)).
+  A leitura do QR code da nota fiscal ainda não existe.
 
 ## O que o app faz
 

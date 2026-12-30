@@ -141,6 +141,15 @@ class AppFluxoTest {
         toca("Semana")
         espera("toque num dia")
         foto("13-semana")
+        // Preço: toca num alimento da semana e informa o que paga por kg.
+        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("gramas", substring = true) and hasClickAction())[0].performClick()
+        espera("Preço estimado")
+        foto("13a-folha-do-alimento")
+        toca("Informar o preço que eu pago")
+        digita("20")
+        foto("13b-preco")
+        rule.onNode(hasText("Salvar preço", ignoreCase = true) and hasClickAction()).assertIsDisplayed().performClick()
+        rule.waitUntil(15_000) { !tem("Salvar preço") }
         rule.onNodeWithText("Lista de compras", ignoreCase = true).performScrollTo()
         foto("14-semana-fim")
         toca("Lista de compras")
@@ -193,6 +202,8 @@ class AppFluxoTest {
         // Ajustes, a conta e o avançado
         toca("Ajustes")
         espera("Rever respostas")
+        // A base do teste tem um alimento a menos, e um preço foi informado.
+        espera("${base.size - 2} alimentos estão com preço estimado")
         foto("21-ajustes")
         rule.onNodeWithText("Avançado", ignoreCase = true).performScrollTo().performClick()
         rule.onNodeWithText("Folha de poses", ignoreCase = true).performScrollTo()

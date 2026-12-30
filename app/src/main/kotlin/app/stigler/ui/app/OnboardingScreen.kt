@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
@@ -441,14 +442,14 @@ private fun NumberReadout(value: String, unit: String) {
 
 /** Teclado próprio: teclas grandes e nada de teclado do sistema cobrindo o Stig. */
 @Composable
-private fun NumberPad(value: String, onChange: (String) -> Unit, decimal: Boolean, maxLength: Int) {
+internal fun NumberPad(value: String, onChange: (String) -> Unit, decimal: Boolean, maxLength: Int, keyColor: Color = StigColors.creamPill, decimals: Int = 1) {
     fun press(key: String) {
         when (key) {
             "apagar" -> onChange(value.dropLast(1))
             "," -> if (decimal && value.isNotEmpty() && ',' !in value && value.length < maxLength - 1) onChange("$value,")
             else -> {
                 val afterComma = value.substringAfter(',', "")
-                if (value.length < maxLength && afterComma.length < 1 || ',' !in value && value.length < maxLength) onChange(value + key)
+                if (value.length < maxLength && afterComma.length < decimals || ',' !in value && value.length < maxLength) onChange(value + key)
             }
         }
     }
@@ -465,7 +466,7 @@ private fun NumberPad(value: String, onChange: (String) -> Unit, decimal: Boolea
                                 .weight(1f)
                                 .height(52.dp)
                                 .clip(RoundedCornerShape(26.dp))
-                                .background(StigColors.creamPill)
+                                .background(keyColor)
                                 .clickable(role = Role.Button, onClickLabel = description) { press(key) }
                                 .clearAndSetSemantics {
                                     contentDescription = description

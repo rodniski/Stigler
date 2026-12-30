@@ -3,6 +3,7 @@ package app.stigler.data
 import androidx.room3.withWriteTransaction
 import app.stigler.core.io.Backup
 import app.stigler.core.io.BackupJson
+import app.stigler.core.price.PriceMath
 import app.stigler.core.io.BackupProfile
 import app.stigler.core.io.BackupMenuItem
 import app.stigler.core.io.BackupSession
@@ -207,6 +208,24 @@ class StiglerRepository(
     }
 
     private val STAPLES = setOf(FoodGroup.CEREAIS, FoodGroup.TUBERCULOS, FoodGroup.LEGUMINOSAS)
+
+    /**
+     * Grava o preço que a pessoa paga, em R$ por kg como se compra. O preço deixa de ser
+     * estimativa e o custo do cardápio ainda não comido é refeito. O cardápio em si não muda:
+     * para o Stig escolher de novo com o preço novo, é preciso gerar outra vez.
+     *
+     * @return `false` se o alimento não existe ou o preço está fora de [PriceMath.KG_PRICE_RANGE].
+     */
+    suspend fun setKgPrice(foodId: String, pricePerKgBought: Double): Boolean = withContext(Dispatchers.Default) {
+        if (pricePerKgBought !in PriceMath.KG_PRICE_RANGE) return@withContext false
+        val food = toFoods(dao.foods().filter { it.id == foodId }, emptyList()).firstOrNull() ?: return@withContext false
+        val portion = PriceMath.portionPrice(food, pricePerKgBought)
+        db.withWriteTransaction {
+            dao.setPrice(foodId, portion, estimated = false)
+            dao.repriceMenu(foodId, portion)
+        }
+        true
+    }
 
     private fun toEntity(f: Food, position: Int, example: Boolean, banned: Boolean) = FoodEntity(
         id = f.id,

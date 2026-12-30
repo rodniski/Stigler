@@ -1,5 +1,10 @@
 package app.stigler.ui.app
 
+import app.stigler.ui.stig.LinkButton
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.ColumnScope
+import app.stigler.core.price.PriceMath
+import app.stigler.core.model.Food
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -453,7 +458,21 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
         StigSheet(visible = food != null, title = food?.shortName ?: "", onClose = { sheetFood = null }) {
             if (food != null) {
                 val locked = ui.locks.containsKey(food.foodId)
+                var pricing by remember(food.itemId) { mutableStateOf(false) }
                 Text(food.name, style = StigType.body, color = StigColors.ink)
+                if (pricing) {
+                    // Com o teclado aberto, a folha mostra só o preço: o botão de salvar fica à vista.
+                    PriceEditor(
+                        food = ui.foods[food.foodId],
+                        open = true,
+                        onOpen = {},
+                        onSave = { price ->
+                            vm.setKgPrice(food.foodId, price)
+                            sheetFood = null
+                        },
+                    )
+                    return@StigSheet
+                }
                 DisplayText("${food.grams} g", fontSize = 54.sp, color = StigColors.stig)
                 Text(money(food.cost), style = StigType.label, color = StigColors.ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -482,6 +501,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
                     style = StigType.body.copy(fontSize = 12.5.sp),
                     color = StigColors.ink,
                 )
+                PriceEditor(food = ui.foods[food.foodId], open = false, onOpen = { pricing = true }, onSave = {})
             }
         }
 
@@ -539,4 +559,37 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
             },
         )
     }
+}
+
+/**
+ * Preço do alimento dentro da folha: mostra o preço por kg como se compra, diz se é estimativa e
+ * deixa digitar o preço que a pessoa paga. É também o que a leitura de nota vai preencher.
+ */
+@Composable
+private fun ColumnScope.PriceEditor(food: Food?, open: Boolean, onOpen: () -> Unit, onSave: (Double) -> Unit) {
+    if (food == null) return
+    var typed by remember(food.id) { mutableStateOf("") }
+    val current = PriceMath.pricePerKgBought(food)
+    Text(
+        when {
+            current == null -> "Sem preço: este alimento não entra no cardápio."
+            food.priceEstimated -> "Preço estimado: ${money(current)} por kg na compra. Não é o preço do seu mercado."
+            else -> "Seu preço: ${money(current)} por kg na compra."
+        },
+        style = StigType.label,
+        color = StigColors.ink,
+    )
+    if (!open) {
+        LinkButton(if (food.priceEstimated || current == null) "Informar o preço que eu pago" else "Mudar o preço", onOpen)
+        return
+    }
+    val value = typed.replace(',', '.').toDoubleOrNull()
+    val valid = value != null && value in PriceMath.KG_PRICE_RANGE
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("R$", style = StigType.label.copy(fontSize = 18.sp), color = StigColors.ink, modifier = Modifier.padding(bottom = 6.dp))
+        DisplayText(typed.ifEmpty { "0" }, fontSize = 40.sp, color = StigColors.stig, maxLines = 1)
+        Text("por kg, como você compra", style = StigType.label, color = StigColors.ink, modifier = Modifier.padding(bottom = 6.dp))
+    }
+    NumberPad(typed, { typed = it }, decimal = true, maxLength = 7, keyColor = StigColors.veil, decimals = 2)
+    BigButton("Salvar preço", onClick = { value?.let(onSave) }, enabled = valid)
 }

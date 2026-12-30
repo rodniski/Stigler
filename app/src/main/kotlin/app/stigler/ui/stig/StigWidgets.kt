@@ -145,7 +145,8 @@ fun DisplayText(
     maxLines: Int = Int.MAX_VALUE,
 ) {
     Text(
-        text = text.uppercase(PtBr),
+        // Tudo em caixa alta, menos a unidade de gramas depois de um número ("75 g").
+        text = text.uppercase(PtBr).replace(Regex("(?<=\\d) G$"), " g"),
         modifier = modifier.semantics { heading() },
         style = StigType.display.copy(fontSize = fontSize),
         color = color,
@@ -753,7 +754,7 @@ fun StatTile(
     ) {
         Text(
             // A unidade de gramas fica minúscula ("164 g"), como no resto do app.
-            value.uppercase(PtBr).replace(Regex(" G$"), " g"),
+            value.uppercase(PtBr).replace(Regex("(?<=\\d) G$"), " g"),
             // Valor comprido (ex.: "R$ 118,98") encolhe para caber no cartão, em vez de cortar.
             style = StigType.display.copy(
                 fontSize = when {

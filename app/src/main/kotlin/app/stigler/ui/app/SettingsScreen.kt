@@ -155,7 +155,7 @@ internal fun ColumnScope.SettingsScreen(
         DisplayText("Preços", fontSize = 24.sp)
         Text(
             if (ui.estimatedPrices > 0) {
-                "${ui.estimatedPrices} alimentos estão com preço estimado. É só uma ordem de grandeza: o custo do cardápio e das compras é aproximado até os preços serem os seus."
+                "${ui.estimatedPrices} alimentos estão com preço estimado. É só uma ordem de grandeza: o custo do cardápio e das compras é aproximado até os preços serem os seus. Para informar um preço, toque no alimento na tela da semana."
             } else {
                 "Nenhum alimento está com preço estimado."
             },

@@ -132,7 +132,7 @@ internal fun ColumnScope.WeekScreen(
                 }
             }
             Text(
-                "Toque numa comida para travar ou banir.",
+                "Toque numa comida para travar, banir ou informar o preço que você paga.",
                 style = StigType.body.copy(fontSize = 12.5.sp),
                 color = StigColors.ink,
             )

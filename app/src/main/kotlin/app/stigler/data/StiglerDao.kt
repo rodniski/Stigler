@@ -51,6 +51,10 @@ interface StiglerDao {
     @Query("UPDATE foods SET pricePerPortion = :pricePerPortion, priceEstimated = :estimated WHERE id = :foodId")
     suspend fun setPrice(foodId: String, pricePerPortion: Double?, estimated: Boolean)
 
+    /** Refaz o custo do que ainda não foi comido; o que já foi registrado fica com o preço do dia. */
+    @Query("UPDATE menu_items SET cost = portions * :pricePerPortion WHERE foodId = :foodId AND eaten = 0")
+    suspend fun repriceMenu(foodId: String, pricePerPortion: Double)
+
     // Perfil
     @Query("SELECT * FROM profile WHERE id = 1")
     fun observeProfile(): Flow<ProfileEntity?>

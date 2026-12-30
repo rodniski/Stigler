@@ -455,6 +455,16 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
 
     fun undoBan(undo: BanUndo) = work { repo.undoBan(undo) }
 
+    /** Preço que a pessoa paga, em R$ por kg como se compra. */
+    fun setKgPrice(foodId: String, pricePerKg: Double) = work {
+        val name = ui.value.foods[foodId]?.shortName ?: foodId
+        eventFlow.tryEmit(
+            UiEvent.Message(
+                if (repo.setKgPrice(foodId, pricePerKg)) "Preço de $name salvo. Gere o cardápio de novo para refazer as escolhas." else "Preço fora do intervalo esperado.",
+            ),
+        )
+    }
+
     fun unban(foodId: String) = work { repo.unban(foodId) }
 
     // ----------------------------------------------------------------- treino
