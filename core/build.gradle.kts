@@ -26,6 +26,8 @@ dependencies {
 
 tasks.test {
     useJUnit()
+    // Os testes leem os exemplos de docs/: mudou o exemplo, o teste roda de novo.
+    inputs.files("../docs/exemplo-alimentos.json", "../docs/exemplo-ficha.json", "../docs/formatos.md")
     testLogging {
         events("passed", "skipped", "failed")
         showStandardStreams = true

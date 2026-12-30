@@ -24,8 +24,10 @@ object Nutrients {
     val IRON = Nutrient(NutrientId("ferro_mg"), "Ferro", "mg")
     val VITAMIN_C = Nutrient(NutrientId("vitamina_c_mg"), "Vitamina C", "mg")
     val SODIUM = Nutrient(NutrientId("sodio_mg"), "Sódio", "mg")
+    val ZINC = Nutrient(NutrientId("zinco_mg"), "Zinco", "mg")
+    val VITAMIN_K = Nutrient(NutrientId("vitamina_k_ug"), "Vitamina K", "µg")
 
-    val all: List<Nutrient> = listOf(ENERGY, PROTEIN, CARBS, FAT, FIBER, CALCIUM, IRON, VITAMIN_C, SODIUM)
+    val all: List<Nutrient> = listOf(ENERGY, PROTEIN, CARBS, FAT, FIBER, CALCIUM, IRON, VITAMIN_C, SODIUM, ZINC, VITAMIN_K)
 
     private val byId: Map<NutrientId, Nutrient> = all.associateBy { it.id }
 

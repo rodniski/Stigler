@@ -1,0 +1,84 @@
+package app.stigler.core.menu
+
+import app.stigler.core.model.Food
+import app.stigler.core.model.Nutrient
+import app.stigler.core.model.Nutrients
+import app.stigler.core.solver.NutrientConstraint
+import app.stigler.core.solver.NutrientTotal
+import kotlin.math.abs
+import kotlin.math.max
+
+/** Situação de um nutriente no dia. */
+enum class RayState { NO_DATA, IN_PROGRESS, CLOSED, OVER }
+
+/**
+ * Um "raio" do progresso do dia: uma meta e quanto dela já foi comido.
+ *
+ * @property amount soma dos valores conhecidos; `null` quando não há dado nenhum.
+ * @property fraction de 0 a 1; `null` quando não há dado.
+ * @property incomplete algum alimento comido tem valor desconhecido: [amount] é só um piso.
+ */
+data class Ray(
+    val nutrient: Nutrient,
+    val amount: Double?,
+    val min: Double?,
+    val max: Double?,
+    val fraction: Float?,
+    val state: RayState,
+    val incomplete: Boolean,
+)
+
+/** Progresso do dia a partir do que foi comido. */
+object DayProgress {
+
+    /**
+     * Totais do que foi comido. [portions]: foodId -> porções. Soma só valores conhecidos e lista
+     * quem tem valor desconhecido (inclusive ids que não estão em [foods]).
+     */
+    fun totals(
+        portions: Map<String, Double>,
+        foods: Map<String, Food>,
+        targets: List<NutrientConstraint>,
+    ): List<NutrientTotal> {
+        val eaten = portions.filterValues { it > 0.0 }
+        return targets.map { target ->
+            var sum = 0.0
+            val unknown = mutableListOf<String>()
+            for ((id, amount) in eaten) {
+                val value = foods[id]?.nutrients?.get(target.nutrient)
+                if (value == null) unknown += id else sum += value * amount
+            }
+            NutrientTotal(target.nutrient, sum, target.min, target.max, unknown.sorted())
+        }
+    }
+
+    /**
+     * Um raio por meta. [RayState.NO_DATA] quando nenhum alimento do cardápio do dia
+     * ([menuFoodIds]) tem valor conhecido para o nutriente.
+     */
+    fun rays(totals: List<NutrientTotal>, menuFoodIds: Set<String>, foods: Map<String, Food>): List<Ray> =
+        totals.map { total ->
+            val nutrient = Nutrients.find(total.nutrient) ?: Nutrient(total.nutrient, total.nutrient.value, "")
+            val hasData = menuFoodIds.any { foods[it]?.nutrients?.get(total.nutrient) != null }
+            val incomplete = !total.isComplete
+            if (!hasData) {
+                return@map Ray(nutrient, null, total.min, total.max, null, RayState.NO_DATA, incomplete)
+            }
+            val amount = total.knownAmount
+            val min = total.min
+            val max = total.max
+            val state = when {
+                max != null && amount > max + slack(max) -> RayState.OVER
+                min != null && amount < min - slack(min) -> RayState.IN_PROGRESS
+                else -> RayState.CLOSED
+            }
+            val fraction = when {
+                min == null || min <= 0.0 || amount >= min - slack(min) -> 1f
+                else -> (amount / min).toFloat().coerceIn(0f, 1f)
+            }
+            Ray(nutrient, amount, min, max, fraction, state, incomplete)
+        }
+
+    /** Folga de arredondamento, igual à conferência do solver. */
+    private fun slack(limit: Double): Double = 1e-6 * max(1.0, abs(limit))
+}

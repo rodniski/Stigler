@@ -1,0 +1,25 @@
+{
+  "formato": "stigler.ficha",
+  "versao": 1,
+  "exemplo": true,
+  "nome": "Ficha de exemplo (fictícia)",
+  "treinos": [
+    {
+      "id": "A", "nome": "Treino A", "dia_semana": 1,
+      "exercicios": [
+        {"id": "supino", "nome": "Supino com halteres", "tipo": "repeticoes", "series": 3, "min": 8, "max": 12,
+         "por_lado": false, "rir_min": 1, "rir_max": 2, "descanso_s": 120, "alternativa": "Flexão de braço"},
+        {"id": "prancha", "nome": "Prancha", "tipo": "tempo", "series": 3, "min": 20, "max": 40, "descanso_s": 60}
+      ]
+    },
+    {
+      "id": "B", "nome": "Treino B", "dia_semana": 4,
+      "exercicios": [
+        {"id": "agachamento", "nome": "Agachamento com halteres", "tipo": "repeticoes", "series": 3, "min": 8, "max": 12},
+        {"id": "remada", "nome": "Remada unilateral", "tipo": "repeticoes", "series": 3, "min": 8, "max": 12,
+         "por_lado": true, "movimento": "pull_horizontal"}
+      ]
+    }
+  ],
+  "progressao": {"tipo": "dupla", "passo_carga_kg_min": 1, "passo_carga_kg_max": 2}
+}
