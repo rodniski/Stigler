@@ -1,0 +1,98 @@
+name: Android
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Testes + APK debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Opcional: keystore privado. Sem os secrets, usa o keystore de debug do repositório.
+      HAS_PRIVATE_KEYSTORE: ${{ secrets.STIGLER_KEYSTORE_BASE64 != '' && secrets.STIGLER_KEYSTORE_PASSWORD != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Keystore privado (opcional)
+        if: env.HAS_PRIVATE_KEYSTORE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.STIGLER_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STIGLER_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/stigler-private.p12"
+          echo "STIGLER_KEYSTORE_FILE=$RUNNER_TEMP/stigler-private.p12" >> "$GITHUB_ENV"
+          echo "STIGLER_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Testes do domínio e do solver (Kotlin puro)
+        run: ./gradlew :core:test --console=plain
+
+      - name: Testes unitários do app
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+
+      - name: APK debug
+        run: ./gradlew :app:assembleDebug --console=plain
+
+      - name: Conferir assinatura e nomear o APK
+        id: apk
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/debug/app-debug.apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          fingerprint="$("$apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          test -n "$fingerprint"
+          expected="$(tr -d '[:space:]' < keystore/debug-sha256.txt)"
+          if [ "$HAS_PRIVATE_KEYSTORE" != "true" ] && [ "$fingerprint" != "$expected" ]; then
+            echo "::error::Assinatura do APK ($fingerprint) difere da esperada ($expected). Atualizar por cima do app instalado falharia."
+            exit 1
+          fi
+          name="stigler-debug-b${GITHUB_RUN_NUMBER}.apk"
+          mkdir -p dist
+          cp "$apk" "dist/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          {
+            echo "### APK: \`$name\`"
+            echo "- versionCode: \`$GITHUB_RUN_NUMBER\`"
+            echo "- Keystore privado (secrets): \`$HAS_PRIVATE_KEYSTORE\`"
+            echo "- SHA-256 do certificado: \`$fingerprint\`"
+            echo "- Tamanho: $(du -h "dist/$name" | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # archive: false publica o .apk direto, sem zip: dá para baixar e abrir no celular.
+      - name: Publicar APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: dist/${{ steps.apk.outputs.name }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar relatórios de teste
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios-de-teste
+          path: |
+            core/build/reports/tests/
+            app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stigler</string>
+    <string name="titulo">Stigler — teste do solver</string>
+    <string name="versao">Versão %1$s</string>
+    <string name="dispositivo">%1$s %2$s · Android %3$s · API %4$d</string>
+    <string name="aviso_titulo">Atenção</string>
+    <string name="resolver">Resolver dieta de exemplo</string>
+    <string name="repetir">Repetir 10× (tempo)</string>
+    <string name="copiar_relatorio">Copiar relatório</string>
+    <string name="resolvendo">Resolvendo…</string>
+    <string name="resultado">Resultado</string>
+    <string name="solucao_otima">Solução ótima</string>
+    <string name="solucao_viavel">Solução viável (ótimo não comprovado)</string>
+    <string name="custo_total">Custo total: %1$s</string>
+    <string name="tempo_solver">Tempo do solver: %1$s ms</string>
+    <string name="tempo_relogio">Tempo de relógio: %1$s ms</string>
+    <string name="alimentos">Alimentos</string>
+    <string name="alimento_linha">%1$s × %2$s porções — %3$s</string>
+    <string name="nutrientes">Nutrientes</string>
+    <string name="nutriente_total">Total conhecido: %1$s %2$s</string>
+    <string name="nutriente_limites">Mín.: %1$s · Máx.: %2$s</string>
+    <string name="nutriente_parcial">parcial — %1$d alimento(s) sem dado</string>
+    <string name="sem_solucao">Sem solução: nenhuma combinação cumpre todas as restrições.</string>
+    <string name="falha">O solver não respondeu: %1$s</string>
+    <string name="erro_solver">Erro no solver</string>
+    <string name="erro_banco">Erro no banco de dados</string>
+    <string name="benchmark">Repetições (tempo de relógio)</string>
+    <string name="benchmark_tempos">Mín.: %1$s ms · Mediana: %2$s ms · Máx.: %3$s ms</string>
+    <string name="benchmark_iguais">%1$d de %2$d execuções resolvidas com o mesmo custo total</string>
+    <string name="historico">Histórico (%1$d execuções salvas)</string>
+    <string name="historico_dica">Esta lista deve continuar aqui depois de atualizar o app.</string>
+    <string name="historico_vazio">Nenhuma execução salva.</string>
+    <string name="limpar_historico">Limpar histórico</string>
+</resources>

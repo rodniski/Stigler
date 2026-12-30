@@ -1,0 +1,17 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+# Keystores privados nunca entram no repositório.
+# A única exceção é o keystore público de debug, documentado em keystore/README.md.
+*.jks
+*.keystore
+*.p12
+!keystore/stigler-debug.p12
