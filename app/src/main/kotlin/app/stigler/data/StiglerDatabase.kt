@@ -22,11 +22,13 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
         SetEntity::class,
         WeightEntity::class,
         XpEntity::class,
+        ProfileEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     // 1 → 2 só cria tabelas novas; a tabela da Fase 1 fica como está.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    // 2 → 3 cria a tabela do perfil e colunas novas, com valor padrão, em alimentos.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class StiglerDatabase : RoomDatabase() {
     abstract fun solveRunDao(): SolveRunDao

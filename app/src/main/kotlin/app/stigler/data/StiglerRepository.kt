@@ -15,7 +15,10 @@ import app.stigler.core.menu.DayProgress
 import app.stigler.core.menu.MenuGenerator
 import app.stigler.core.menu.MenuRequest
 import app.stigler.core.menu.MenuResult
+import app.stigler.core.model.Allergen
 import app.stigler.core.model.Food
+import app.stigler.core.model.FoodGroup
+import app.stigler.core.model.FoodSource
 import app.stigler.core.model.Meal
 import app.stigler.core.model.NutrientId
 import app.stigler.core.model.Nutrients
@@ -165,6 +168,14 @@ class StiglerRepository(
                         example = f.example || file.example,
                         banned = f.id in bannedBefore,
                         position = i,
+                        foodGroup = f.group?.name,
+                        allergens = f.allergens.joinToString(",") { it.name },
+                        priceEstimated = f.priceEstimated,
+                        yieldFactor = f.yieldFactor,
+                        sourceName = f.source?.name,
+                        sourceItemId = f.source?.itemId,
+                        sourceLicense = f.source?.license,
+                        sourceUrl = f.source?.url,
                     )
                 },
             )
@@ -470,6 +481,11 @@ class StiglerRepository(
                 meals = f.meals.split(',').mapNotNull(::mealOf).toSet().ifEmpty { Meal.entries.toSet() },
                 maxPortionsPerDay = f.maxPortionsPerDay,
                 example = f.example,
+                group = FoodGroup.entries.firstOrNull { it.name == f.foodGroup },
+                allergens = f.allergens.split(',').mapNotNull { n -> Allergen.entries.firstOrNull { it.name == n.trim() } }.toSet(),
+                priceEstimated = f.priceEstimated,
+                yieldFactor = f.yieldFactor,
+                source = f.sourceName?.let { FoodSource(it, f.sourceItemId, f.sourceLicense ?: "", f.sourceUrl) },
             )
         }
     }

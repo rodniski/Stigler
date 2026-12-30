@@ -48,6 +48,22 @@ interface StiglerDao {
     @Query("UPDATE foods SET banned = :banned WHERE id = :foodId")
     suspend fun setBanned(foodId: String, banned: Boolean)
 
+    @Query("UPDATE foods SET pricePerPortion = :pricePerPortion, priceEstimated = :estimated WHERE id = :foodId")
+    suspend fun setPrice(foodId: String, pricePerPortion: Double?, estimated: Boolean)
+
+    // Perfil
+    @Query("SELECT * FROM profile WHERE id = 1")
+    fun observeProfile(): Flow<ProfileEntity?>
+
+    @Query("SELECT * FROM profile WHERE id = 1")
+    suspend fun profile(): ProfileEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertProfile(profile: ProfileEntity)
+
+    @Query("DELETE FROM profile")
+    suspend fun clearProfile()
+
     // Travas
     @Query("SELECT * FROM locks")
     fun observeLocks(): Flow<List<LockEntity>>

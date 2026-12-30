@@ -1,5 +1,6 @@
 package app.stigler.data
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
@@ -19,6 +20,42 @@ data class FoodEntity(
     val example: Boolean,
     val banned: Boolean,
     val position: Int,
+    /** Nome de [app.stigler.core.model.FoodGroup]; `null` = não informado. */
+    val foodGroup: String? = null,
+    /** Nomes de [app.stigler.core.model.Allergen] separados por vírgula. */
+    @ColumnInfo(defaultValue = "") val allergens: String = "",
+    /** `true` = preço estimado, ainda não confirmado por uma compra. */
+    @ColumnInfo(defaultValue = "0") val priceEstimated: Boolean = false,
+    /** Gramas prontas por grama comprada; `null` = desconhecido. */
+    val yieldFactor: Double? = null,
+    val sourceName: String? = null,
+    val sourceItemId: String? = null,
+    val sourceLicense: String? = null,
+    val sourceUrl: String? = null,
+)
+
+/**
+ * Respostas do onboarding. Uma linha só ([id] = 1). Dado pessoal: fica no aparelho e no backup
+ * que o próprio usuário exporta. Campo `null` = não respondido.
+ */
+@Entity(tableName = "profile")
+data class ProfileEntity(
+    @PrimaryKey val id: Int = 1,
+    val weightKg: Double? = null,
+    val heightCm: Double? = null,
+    /** Data ISO (aaaa-mm-dd). */
+    val birthDate: String? = null,
+    /** Nome de `Sex`; só para o cálculo das metas. */
+    val sex: String? = null,
+    /** Nome de `Goal`. */
+    val goal: String? = null,
+    val trainingDays: Int? = null,
+    /** Nomes de [app.stigler.core.model.Allergen] separados por vírgula. */
+    @ColumnInfo(defaultValue = "") val allergens: String = "",
+    /** Nomes de [app.stigler.core.model.FoodGroup] separados por vírgula. */
+    @ColumnInfo(defaultValue = "") val avoidedGroups: String = "",
+    /** `true` depois que o onboarding terminou (respondido ou pulado). */
+    @ColumnInfo(defaultValue = "0") val done: Boolean = false,
 )
 
 /** Um nutriente de um alimento, por porção. [amount] `null` = DESCONHECIDO, nunca zero. */
