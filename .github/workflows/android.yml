@@ -57,8 +57,14 @@ jobs:
           set -euo pipefail
           apk="app/build/outputs/apk/debug/app-debug.apk"
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          fingerprint="$("$apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
-          test -n "$fingerprint"
+          echo "apksigner: $apksigner"
+          "$apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          # O formato da linha varia entre versões do apksigner; pega o primeiro SHA-256 de certificado.
+          fingerprint="$(grep -oiE 'certificate SHA-256 digest: [0-9a-f]{64}' "$RUNNER_TEMP/certs.txt" | head -n 1 | grep -oE '[0-9a-f]{64}$' || true)"
+          if [ -z "$fingerprint" ]; then
+            echo "::error::Não foi possível ler o certificado do APK."
+            exit 1
+          fi
           expected="$(tr -d '[:space:]' < keystore/debug-sha256.txt)"
           if [ "$HAS_PRIVATE_KEYSTORE" != "true" ] && [ "$fingerprint" != "$expected" ]; then
             echo "::error::Assinatura do APK ($fingerprint) difere da esperada ($expected). Atualizar por cima do app instalado falharia."
