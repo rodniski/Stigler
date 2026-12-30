@@ -16,7 +16,8 @@
     <string name="tempo_solver">Tempo do solver: %1$s ms</string>
     <string name="tempo_relogio">Tempo de relógio: %1$s ms</string>
     <string name="alimentos">Alimentos</string>
-    <string name="alimento_linha">%1$s × %2$s porções — %3$s</string>
+    <string name="porcao_singular">%1$s porção</string>
+    <string name="porcao_plural">%1$s porções</string>
     <string name="nutrientes">Nutrientes</string>
     <string name="nutriente_total">Total conhecido: %1$s %2$s</string>
     <string name="nutriente_limites">Mín.: %1$s · Máx.: %2$s</string>

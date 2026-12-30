@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -279,14 +280,22 @@ private fun SolvedContent(solution: DietSolution.Solved) {
     HorizontalDivider()
     SectionTitle(stringResource(R.string.alimentos))
     solution.portions.forEach { portion ->
-        Text(
-            stringResource(
-                R.string.alimento_linha,
-                portion.foodName,
-                quantity(portion.portions),
-                money(portion.cost),
-            ),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(portion.foodName)
+                Text(
+                    stringResource(
+                        if (portion.portions == 1.0) R.string.porcao_singular else R.string.porcao_plural,
+                        quantity(portion.portions),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Text(money(portion.cost))
+        }
     }
     HorizontalDivider()
     SectionTitle(stringResource(R.string.nutrientes))
