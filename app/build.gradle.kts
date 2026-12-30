@@ -13,6 +13,12 @@ val ciBuildNumber: Int? = providers.environmentVariable("GITHUB_RUN_NUMBER").orN
 val privateKeystoreFile: String? = providers.environmentVariable("STIGLER_KEYSTORE_FILE").orNull?.takeIf { it.isNotBlank() }
 val privateKeystorePassword: String? = providers.environmentVariable("STIGLER_KEYSTORE_PASSWORD").orNull?.takeIf { it.isNotBlank() }
 
+// Capturas de tela do kit do Stig (Roborazzi + Robolectric): opcionais, porque baixam o Android
+// do Robolectric e são lentas. Só existem com -Pcapturas:
+//   ./gradlew :app:testDebugUnitTest -Pcapturas --tests '*Capturas*'
+// Os PNGs saem em app/build/capturas/. Sem a propriedade, nada disto entra no build.
+val capturas: Boolean = providers.gradleProperty("capturas").isPresent
+
 android {
     namespace = "app.stigler"
     // As bibliotecas Compose atuais exigem compilar contra a API 37.1 ou mais nova.
@@ -67,11 +73,30 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    // As capturas de tela (Robolectric) precisam dos recursos do app, como a fonte Archivo.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = capturas
+        }
+    }
+
+    // O código das capturas mora fora das pastas padrão de teste para não entrar no build normal.
+    if (capturas) {
+        sourceSets.getByName("test").kotlin.directories.add("src/test/capturas")
+    }
 }
 
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+if (capturas) {
+    tasks.withType<Test>().configureEach {
+        systemProperty("roborazzi.test.record", "true")
+        maxHeapSize = "2g"
     }
 }
 
@@ -103,4 +128,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
+    if (capturas) {
+        testImplementation(libs.robolectric)
+        testImplementation(libs.roborazzi)
+        testImplementation(libs.roborazzi.compose)
+    }
 }
