@@ -67,6 +67,39 @@ sealed interface MenuResult {
 /** Monta o cardápio de menor custo com o [DietSolver] e o divide em refeições. */
 class MenuGenerator(private val solver: DietSolver) {
 
+    /** Resultado de [generateShaped]. [structured] = a estrutura de prato foi cumprida. */
+    data class Shaped(val result: MenuResult, val structured: Boolean)
+
+    /**
+     * Cardápio com cara de prato ([MenuRequest.minPortionsIfUsed] e [MenuRequest.countLimits]),
+     * sem deixar a busca lenta. Resolver a estrutura sobre a base inteira custa muitos segundos,
+     * então a busca é em etapas:
+     *
+     * 1. cardápio livre de menor custo, sem a estrutura (rápido);
+     * 2. [rounds] cardápio(s) livre(s) alternativo(s), cada um sem os alimentos dos anteriores, para
+     *    juntar um conjunto pequeno de bons candidatos (cerca de 30 com a base embarcada);
+     * 3. cardápio com a estrutura, escolhendo só entre esses candidatos.
+     *
+     * A estrutura é preferência: se a etapa 3 não fecha, vale o cardápio livre da etapa 1. As metas
+     * valem em todas as etapas. O custo da etapa 3 pode ficar acima do menor possível com a base
+     * inteira, porque ela só enxerga os candidatos.
+     */
+    fun generateShaped(request: MenuRequest, rounds: Int = 1): Shaped {
+        val free = request.copy(minPortionsIfUsed = emptyMap(), countLimits = emptyList())
+        val first = generate(free)
+        if (first !is MenuResult.Ok) return Shaped(first, false)
+        if (request.minPortionsIfUsed.isEmpty() && request.countLimits.isEmpty()) return Shaped(first, true)
+
+        val candidates = LinkedHashSet<String>(request.locked.keys)
+        candidates += first.items.map { it.foodId }
+        repeat(rounds) {
+            val other = generate(free.copy(banned = free.banned + (candidates - request.locked.keys)))
+            if (other is MenuResult.Ok) candidates += other.items.map { it.foodId }
+        }
+        val shaped = generate(request.copy(foods = request.foods.filter { it.id in candidates }))
+        return if (shaped is MenuResult.Ok) Shaped(shaped.copy(skippedNoPrice = first.skippedNoPrice), true) else Shaped(first, false)
+    }
+
     fun generate(request: MenuRequest): MenuResult {
         val byId = request.foods.associateBy { it.id }
         validate(request, byId)?.let { return MenuResult.Failed(FailureReason.INVALID_PROBLEM, it) }

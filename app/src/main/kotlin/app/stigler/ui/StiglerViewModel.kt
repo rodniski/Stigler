@@ -165,6 +165,11 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
     private val eventFlow = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<UiEvent> = eventFlow
 
+    init {
+        // Alimentos novos da base embarcada chegam a quem já tinha o app instalado.
+        viewModelScope.launch { runCatching { repo.syncBase() } }
+    }
+
     private val gymState = MutableStateFlow<GymUi?>(null)
     val gym: StateFlow<GymUi?> = gymState
     private var gymJob: Job? = null

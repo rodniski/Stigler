@@ -13,6 +13,7 @@ import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 
@@ -55,7 +56,9 @@ class FoodBaseTest {
 
     @Test
     fun carregaComTamanhoEsperado() {
-        assertTrue(foods.size in 100..140, "A base tem ${foods.size} alimentos.")
+        assertEquals(152, foods.size)
+        assertEquals(117, foods.count { it.source?.name == FoodBase.SOURCE_NAME })
+        assertEquals(35, foods.count { it.source?.name == FoodBase.TACO_NAME })
         assertTrue(foods === FoodBase.load(), "load() deve devolver sempre a mesma lista.")
     }
 
@@ -69,14 +72,20 @@ class FoodBaseTest {
 
     @Test
     fun todoItemTemFonteLicencaGrupoPrecoERendimento() {
-        val fdcIds = HashSet<String>()
+        val itemIds = HashSet<Pair<String, String>>()
         for (food in foods) {
             val source = assertNotNull(food.source, food.id)
-            assertEquals(FoodBase.SOURCE_NAME, source.name, food.id)
-            assertEquals(FoodBase.SOURCE_LICENSE, source.license, food.id)
-            val fdcId = assertNotNull(source.itemId, food.id)
-            assertTrue(fdcId.all { it.isDigit() } && fdcIds.add(fdcId), "fdc_id inválido ou repetido em ${food.id}")
-            assertEquals("https://fdc.nal.usda.gov/food-details/$fdcId/nutrients", source.url, food.id)
+            val itemId = assertNotNull(source.itemId, food.id)
+            assertTrue(itemId.all { it.isDigit() } && itemIds.add(source.name to itemId), "código inválido ou repetido em ${food.id}")
+            if (source.name == FoodBase.TACO_NAME) {
+                assertEquals(FoodBase.TACO_LICENSE, source.license, food.id)
+                assertEquals(FoodBase.TACO_URL, source.url, food.id)
+                assertTrue(food.id.startsWith("taco_"), food.id)
+            } else {
+                assertEquals(FoodBase.SOURCE_NAME, source.name, food.id)
+                assertEquals(FoodBase.SOURCE_LICENSE, source.license, food.id)
+                assertEquals("https://fdc.nal.usda.gov/food-details/$itemId/nutrients", source.url, food.id)
+            }
 
             assertNotNull(food.group, food.id)
             val price = assertNotNull(food.pricePerPortion, food.id)
@@ -107,6 +116,20 @@ class FoodBaseTest {
         }
         // A base tem de exercitar o "desconhecido": se nenhum item tiver null, desconfie do gerador.
         assertTrue(foods.any { food -> food.nutrients.values.any { it == null } })
+    }
+
+    @Test
+    fun tacoSemDadoFicaNulo() {
+        val taco = foods.filter { it.source?.name == FoodBase.TACO_NAME }
+        // A TACO não tem vitamina K.
+        taco.forEach { assertNull(it.nutrients.getValue(Nutrients.VITAMIN_K.id), it.id) }
+        // "NA" e célula vazia na planilha viram nulo: fibra e vitamina C das carnes, por exemplo.
+        val beef = taco.first { it.id == "taco_contra_file_grelhado" }
+        assertNull(beef.nutrients.getValue(Nutrients.FIBER.id))
+        assertNull(beef.nutrients.getValue(Nutrients.VITAMIN_C.id))
+        // "Tr" (traço) é medido e vira zero.
+        val pear = taco.first { it.id == "taco_pera" }
+        assertEquals(0.0, pear.nutrients.getValue(Nutrients.SODIUM.id))
     }
 
     @Test
@@ -154,6 +177,8 @@ class FoodBaseTest {
         assertTrue("USDA FoodData Central" in FoodBase.sourceNote)
         assertTrue("domínio público" in FoodBase.sourceNote)
         assertTrue("estimativas" in FoodBase.sourceNote)
+        assertTrue("TACO" in FoodBase.sourceNote)
+        assertTrue("citação da fonte" in FoodBase.sourceNote)
         assertTrue("https://fdc.nal.usda.gov/" in FoodBase.SOURCE_CITATION)
     }
 

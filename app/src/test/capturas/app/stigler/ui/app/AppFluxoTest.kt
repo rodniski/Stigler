@@ -15,10 +15,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToString
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.stigler.core.foods.FoodBase
 import app.stigler.data.StiglerDatabase
 import app.stigler.data.StiglerRepository
 import app.stigler.ui.theme.StiglerTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -70,7 +73,10 @@ class AppFluxoTest {
         // Animações desligadas: as cenas param no quadro final e o teste consegue ficar ocioso.
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         val db = Room.inMemoryDatabaseBuilder<StiglerDatabase>(context).setDriver(AndroidSQLiteDriver()).build()
-        val repo = StiglerRepository(db, appVersion = "teste")
+        // A base começa sem um alimento, como numa versão antiga do app; ele tem de chegar depois.
+        var baseCompleta = false
+        val base = FoodBase.load()
+        val repo = StiglerRepository(db, appVersion = "teste", baseFoods = { if (baseCompleta) base else base.dropLast(1) })
         rule.setContent { StiglerTheme { StiglerRoot(repo) } }
 
         // Onboarding: uma pergunta por tela
@@ -183,6 +189,11 @@ class AppFluxoTest {
         rule.onNodeWithText("Folha de poses", ignoreCase = true).performScrollTo()
         foto("22-avancado")
         rule.onNodeWithText("Importar arquivo", ignoreCase = true).assertIsDisplayed()
-        db.close()
+
+        // Base nova: só o alimento que faltava entra, e uma segunda passada não muda nada.
+        baseCompleta = true
+        assertEquals(1, runBlocking { repo.syncBase() })
+        assertEquals(0, runBlocking { repo.syncBase() })
+        // O banco em memória não é fechado aqui: a tela ainda o observa, e ele some com o teste.
     }
 }

@@ -176,37 +176,60 @@ class StiglerRepository(
             dao.clearFoods()
             dao.clearFoodNutrients()
             dao.clearTargets()
-            dao.insertFoods(
-                file.foods.mapIndexed { i, f ->
-                    FoodEntity(
-                        id = f.id,
-                        name = f.name,
-                        shortName = f.shortName,
-                        portionGrams = f.portionGrams,
-                        pricePerPortion = f.pricePerPortion,
-                        meals = f.meals.joinToString(",") { it.name },
-                        maxPortionsPerDay = f.maxPortionsPerDay,
-                        example = f.example || file.example,
-                        banned = f.id in bannedBefore,
-                        position = i,
-                        foodGroup = f.group?.name,
-                        allergens = f.allergens.joinToString(",") { it.name },
-                        priceEstimated = f.priceEstimated,
-                        yieldFactor = f.yieldFactor,
-                        sourceName = f.source?.name,
-                        sourceItemId = f.source?.itemId,
-                        sourceLicense = f.source?.license,
-                        sourceUrl = f.source?.url,
-                    )
-                },
-            )
-            dao.insertFoodNutrients(
-                file.foods.flatMap { f -> f.nutrients.map { (id, v) -> FoodNutrientEntity(f.id, id.value, v) } },
-            )
+            dao.insertFoods(file.foods.mapIndexed { i, f -> toEntity(f, i, f.example || file.example, f.id in bannedBefore) })
+            dao.insertFoodNutrients(file.foods.flatMap(::toNutrientEntities))
             dao.insertTargets(file.targets.mapIndexed { i, t -> TargetEntity(t.nutrient.value, t.min, t.max, i) })
             dao.locks().filter { it.foodId !in ids }.forEach { dao.deleteLock(it.foodId) }
         }
     }
+
+    /**
+     * Traz para o aparelho os alimentos que entraram na base embarcada depois da instalação.
+     * Só acrescenta: nada do que já está no app (preço, banido, nutrientes) é alterado. Não faz
+     * nada se o app não usa a base (vazio, só exemplo ou só alimentos importados).
+     *
+     * @return quantos alimentos entraram.
+     */
+    suspend fun syncBase(): Int = withContext(Dispatchers.Default) {
+        val current = dao.foods()
+        if (current.isEmpty() || current.all { it.example }) return@withContext 0
+        val base = baseFoods()
+        val have = current.map { it.id }.toSet()
+        if (base.none { it.id in have }) return@withContext 0
+        val missing = base.filter { it.id !in have }
+        if (missing.isEmpty()) return@withContext 0
+        val next = (current.maxOfOrNull { it.position } ?: -1) + 1
+        db.withWriteTransaction {
+            dao.insertFoods(missing.mapIndexed { i, f -> toEntity(f, next + i, example = false, banned = false) })
+            dao.insertFoodNutrients(missing.flatMap(::toNutrientEntities))
+        }
+        missing.size
+    }
+
+    private val STAPLES = setOf(FoodGroup.CEREAIS, FoodGroup.TUBERCULOS, FoodGroup.LEGUMINOSAS)
+
+    private fun toEntity(f: Food, position: Int, example: Boolean, banned: Boolean) = FoodEntity(
+        id = f.id,
+        name = f.name,
+        shortName = f.shortName,
+        portionGrams = f.portionGrams,
+        pricePerPortion = f.pricePerPortion,
+        meals = f.meals.joinToString(",") { it.name },
+        maxPortionsPerDay = f.maxPortionsPerDay,
+        example = example,
+        banned = banned,
+        position = position,
+        foodGroup = f.group?.name,
+        allergens = f.allergens.joinToString(",") { it.name },
+        priceEstimated = f.priceEstimated,
+        yieldFactor = f.yieldFactor,
+        sourceName = f.source?.name,
+        sourceItemId = f.source?.itemId,
+        sourceLicense = f.source?.license,
+        sourceUrl = f.source?.url,
+    )
+
+    private fun toNutrientEntities(f: Food) = f.nutrients.map { (id, v) -> FoodNutrientEntity(f.id, id.value, v) }
 
     // ----------------------------------------------------------------- perfil
 
@@ -272,8 +295,8 @@ class StiglerRepository(
 
     /**
      * Gera o cardápio de [days] dias a partir de [start]. Dias que já têm algo comido ficam como
-     * estão. Para variar, cada dia evita os dois alimentos mais caros do dia anterior; se isso
-     * tornar o dia inviável, tenta de novo sem evitar nada. As metas nunca são afrouxadas.
+     * estão. Para variar, cada dia evita os dois alimentos mais caros e as duas bases do prato
+     * do dia anterior; se isso tornar o dia inviável, tenta de novo sem evitar nada. As metas nunca são afrouxadas.
      */
     suspend fun generate(start: LocalDate = today(), days: Int = 7, diagnose: Boolean = false): GenerateOutcome = withContext(Dispatchers.Default) {
         val profile = toProfile(dao.profile())
@@ -318,13 +341,11 @@ class StiglerRepository(
                 minPortionsIfUsed = if (shaped) structure.minPortionsIfUsed else emptyMap(),
                 countLimits = if (shaped) structure.countLimits else emptyList(),
             )
-            // Primeiro com cara de prato (porção mínima, pouca variedade por tipo). Isso é
-            // preferência: se não fechar assim, vale o cardápio sem essa estrutura. As metas e
-            // os limites de segurança valem nas duas tentativas.
-            var result = generator.generate(request(avoid, shaped = true))
-            if (result !is MenuResult.Ok && avoid.isNotEmpty()) result = generator.generate(request(emptySet(), shaped = true))
-            if (result !is MenuResult.Ok) result = generator.generate(request(avoid, shaped = false))
-            if (result !is MenuResult.Ok && avoid.isNotEmpty()) result = generator.generate(request(emptySet(), shaped = false))
+            // Com cara de prato (porção mínima, pouca variedade por tipo). Isso é preferência:
+            // se não fechar assim, generateShaped devolve o cardápio sem essa estrutura. As
+            // metas e os limites de segurança valem sempre.
+            var result = generator.generateShaped(request(avoid, shaped = true)).result
+            if (result !is MenuResult.Ok && avoid.isNotEmpty()) result = generator.generateShaped(request(emptySet(), shaped = true)).result
             when (result) {
                 is MenuResult.Ok -> {
                     skipped = result.skippedNoPrice
@@ -346,11 +367,16 @@ class StiglerRepository(
                         )
                     }
                     generated++
-                    avoid = result.items.filter { !it.locked }
-                        .groupBy { it.foodId }
-                        .mapValues { (_, v) -> v.sumOf { it.cost } }
-                        .entries.sortedByDescending { it.value }
-                        .take(2).map { it.key }.toSet()
+                    // Para o dia seguinte não repetir: saem os dois alimentos mais caros e as
+                    // duas bases do prato (cereal, raiz ou leguminosa) que mais pesaram hoje.
+                    val free = result.items.filter { !it.locked }.groupBy { it.foodId }
+                    val priciest = free.mapValues { (_, v) -> v.sumOf { it.cost } }
+                        .entries.sortedByDescending { it.value }.take(2).map { it.key }
+                    val groups = foods.associate { it.id to it.group }
+                    val staples = free.filterKeys { groups[it] in STAPLES }
+                        .mapValues { (_, v) -> v.sumOf { it.grams } }
+                        .entries.sortedByDescending { it.value }.take(2).map { it.key }
+                    avoid = (priciest + staples).toSet()
                 }
                 is MenuResult.Infeasible -> {
                     skipped = result.skippedNoPrice

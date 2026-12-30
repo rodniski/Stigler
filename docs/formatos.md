@@ -63,10 +63,11 @@ Campos opcionais de cada alimento (ausentes = não informados):
 O app traz uma base própria nesse mesmo formato, em
 [`core/src/main/resources/alimentos/base.json`](../core/src/main/resources/alimentos/base.json),
 com `"exemplo": false`. Ela é gerada por [`tools/base-alimentos`](../tools/base-alimentos) a partir
-do USDA FoodData Central (SR Legacy) e não é editada à mão. Além dos campos acima, o arquivo leva
+do USDA FoodData Central (SR Legacy) e da TACO, 4ª edição (cada alimento diz a sua em `fonte`), e
+não é editada à mão. Além dos campos acima, o arquivo leva
 chaves que o app hoje ignora e que servem para auditoria: `fontes` e `notas` no topo, e, em cada
 alimento, `observacao` (quando a correspondência com o alimento brasileiro é aproximada) e, dentro
-de `fonte`, `ndb` e `descricao_original`. Nela, todos os preços são estimativas
+de `fonte`, `descricao_original` e, nos itens da USDA, `ndb`. Nela, todos os preços são estimativas
 (`"preco_estimado": true`).
 
 ## Ficha de treino (`stigler.ficha`)

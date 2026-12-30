@@ -19,7 +19,8 @@ e um teste opcional percorre o fluxo inteiro em Robolectric.
 
 **Limitações conhecidas:**
 
-- O cardápio de menor custo ainda repete muito macarrão e feijão e pode parecer estranho.
+- O cardápio é o de menor custo, então gira em torno de poucos alimentos baratos (macarrão, arroz,
+  feijão, miúdos) e pode parecer estranho. Um dia evita as bases do dia anterior para variar.
 - Não há café da manhã: as refeições são almoço, lanche e jantar.
 - Os preços são estimativas, não preços de mercado. Para usar os seus, é preciso importar um JSON
   ([formato](docs/formatos.md)).
@@ -42,7 +43,7 @@ São estimativas gerais para adultos, que não substituem nutricionista ou médi
 nascimento ou sexo não há conta: entram valores de referência, e o app avisa. As referências das
 DRIs no código foram escritas de memória e **não foram conferidas contra as fontes**.
 
-**Cardápio, compras e ficha.** O app instala a base de 117 alimentos, gera 7 dias de cardápio pelo
+**Cardápio, compras e ficha.** O app instala a base de 152 alimentos, gera 7 dias de cardápio pelo
 menor custo que cumpre as metas, a lista de compras e uma ficha de treino conforme os dias
 informados (A/B, A/B/C e assim por diante; com 0 dias, não há treinos). Se não houver solução, ele
 diz qual limite travou, sem afrouxar meta.
@@ -228,7 +229,6 @@ O CI usa JDK 21 (Temurin). Só o módulo `:app` precisa do Android SDK.
 
 Nada desta seção está pronto.
 
-- Embarcar a TACO (4ª ed., NEPA/Unicamp), que permite reprodução citando a fonte.
 - Atualizar preços lendo o QR code da NFC-e.
 - Café da manhã e cardápios menos repetitivos.
 - Thompson sampling para gosto, filtro de Kalman para gasto calórico e Health Connect.
@@ -250,7 +250,8 @@ pessoais nem dados de tabelas nutricionais licenciadas.
   [domínio público](https://www.sqlite.org/copyright.html). JUnit 4 (EPL-1.0) é usado só nos testes.
 - **Base de alimentos embarcada:** a composição nutricional de
   [`core/src/main/resources/alimentos/base.json`](core/src/main/resources/alimentos/base.json) vem
-  do [USDA FoodData Central](https://fdc.nal.usda.gov/), conjunto SR Legacy (abril de 2018,
+  de duas fontes, indicadas em cada item. A primeira é o
+  [USDA FoodData Central](https://fdc.nal.usda.gov/), conjunto SR Legacy (abril de 2018,
   [arquivo original](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip)).
   A USDA declara na [página inicial do FoodData Central](https://fdc.nal.usda.gov/), em
   "Licensing", que os dados são de domínio público, sem direito autoral, publicados sob
@@ -261,12 +262,24 @@ pessoais nem dados de tabelas nutricionais licenciadas.
   > Research Center. FoodData Central. [Internet]. [cited 2026 Dec 30]. Available from
   > https://fdc.nal.usda.gov/.
 
-  Cada alimento da base guarda o código do item na USDA, a licença e o link. O que **não** é da
-  USDA:
+  A segunda é a **TACO**, Tabela Brasileira de Composição de Alimentos, 4ª edição revisada e
+  ampliada (NEPA/Unicamp, 2011;
+  [PDF](https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf),
+  [planilha](https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/Taco-4a-Edicao.xlsx)).
+  A publicação diz: "É permitida a reprodução total ou parcial do material, desde que seja citada a
+  fonte." A licença MIT do Stigler não se aplica a esses dados. Citação:
+
+  > NEPA - Núcleo de Estudos e Pesquisas em Alimentação. Tabela Brasileira de Composição de
+  > Alimentos - TACO. 4. ed. revisada e ampliada. Campinas: NEPA/Unicamp, 2011.
+
+  Cada alimento da base guarda o código do item na fonte, a licença e o link. O que **não** é das
+  fontes:
   - Os nomes em português, os grupos, os alergênicos, as porções e os limites diários são do
     projeto. A correspondência com os alimentos brasileiros **pode ser aproximada** (por exemplo,
     "collards" para couve-manteiga e "pinto beans" para feijão-carioca); quando é, o item leva uma
     `observacao`. Os alimentos da USDA são preparados sem sal: o sódio não conta o sal de cozinha.
+    Nos da TACO, o nome diz quando há sal ou manteiga (cuscuz, tapioca); embutidos, queijos e
+    conservas já trazem o próprio sal.
   - Os **preços são estimativas** de ordem de grandeza feitas pelo projeto, não preços pesquisados,
     e saem marcados (`"preco_estimado": true`). O rendimento (peso pronto por peso comprado)
     também é estimado.
@@ -274,7 +287,6 @@ pessoais nem dados de tabelas nutricionais licenciadas.
 
   A curadoria e o script que gera o arquivo estão em [`tools/base-alimentos`](tools/base-alimentos).
 - **Outras fontes:** nenhum valor delas está na base embarcada hoje.
-  - **TACO** (4ª ed., NEPA/Unicamp) permite reprodução citando a fonte; ainda não está embarcada.
   - **TBCA** não permite reprodução e não é usada.
   - **Menor Preço** (Nota Paraná): os termos de uso proíbem acesso automatizado e não há API
     pública para terceiros; não foi integrado.

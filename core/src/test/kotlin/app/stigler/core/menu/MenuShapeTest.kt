@@ -44,9 +44,11 @@ class MenuShapeTest {
         val foods = ProfileFilter.allowed(FoodBase.load(), profile)
         val (shaped, targets) = MenuShape.apply(foods, plan.targets)
         val structure = MenuShape.structure(shaped)
-        val result = MenuGenerator(OjAlgoDietSolver()).generate(
+        val outcome = MenuGenerator(OjAlgoDietSolver()).generateShaped(
             MenuRequest(shaped, targets, timeLimitMillis = 20_000, minPortionsIfUsed = structure.minPortionsIfUsed, countLimits = structure.countLimits),
         )
+        val result = outcome.result
+        assertTrue(outcome.structured, "a estrutura de prato não fechou para $profile")
         assertTrue(result is MenuResult.Ok, "sem cardápio para $profile: $result")
         val meats = setOf(FoodGroup.CARNE_BOVINA, FoodGroup.CARNE_SUINA, FoodGroup.AVES, FoodGroup.PEIXES)
         val meatFoods = result.items.map { it.foodId }.toSet().filter { id -> foods.first { it.id == id }.group in meats }

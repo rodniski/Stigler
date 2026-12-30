@@ -7,10 +7,12 @@ import app.stigler.core.model.Food
 /**
  * Base de alimentos que vem dentro do app, para gerar cardápio sem importar nada.
  *
- * A composição nutricional vem do USDA FoodData Central (SR Legacy, abril de 2018), que é de
- * domínio público. Nomes em português, grupos, alergênicos, porções e limites são do projeto, e
- * os preços são ESTIMATIVAS ([Food.priceEstimated]). O arquivo é gerado por
- * `tools/base-alimentos/gera.py`; não é editado à mão.
+ * A composição nutricional vem de duas fontes, indicadas em cada item ([Food.source]): o USDA
+ * FoodData Central (SR Legacy, abril de 2018), de domínio público, e a TACO, 4ª edição
+ * (NEPA/Unicamp, 2011), que permite reprodução com citação da fonte. Nomes em português, grupos,
+ * alergênicos, porções e limites são do projeto, e os preços são ESTIMATIVAS
+ * ([Food.priceEstimated]). O arquivo é gerado por `tools/base-alimentos/gera.py`; não é editado
+ * à mão.
  */
 object FoodBase {
     const val SOURCE_NAME = "USDA FoodData Central, SR Legacy"
@@ -23,12 +25,19 @@ object FoodBase {
             "Research Center. FoodData Central. [Internet]. [cited (enter date)]. Available from " +
             "https://fdc.nal.usda.gov/."
 
+    const val TACO_NAME = "TACO, 4ª edição (NEPA/Unicamp, 2011)"
+    const val TACO_LICENSE = "Reprodução permitida com citação da fonte"
+    const val TACO_URL =
+        "https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/" +
+            "taco_4_edicao_ampliada_e_revisada.pdf"
+
     /** Texto para o app mostrar junto dos alimentos da base. */
     val sourceNote: String =
-        "Composição nutricional: $SOURCE_NAME (abril de 2018), de domínio público (CC0 1.0), " +
-            "$SOURCE_URL. Os nomes em português e a correspondência com os alimentos brasileiros " +
-            "são do Stigler e podem ser aproximados. Os preços são estimativas até você informar " +
-            "os seus."
+        "Composição nutricional, com a fonte indicada em cada alimento: $SOURCE_NAME (abril de " +
+            "2018), de domínio público (CC0 1.0), $SOURCE_URL; e $TACO_NAME, reprodução permitida " +
+            "com citação da fonte, https://nepa.unicamp.br/. Os nomes em português e a " +
+            "correspondência com os alimentos brasileiros são do Stigler e podem ser " +
+            "aproximados. Os preços são estimativas até você informar os seus."
 
     private const val RESOURCE = "/alimentos/base.json"
 
