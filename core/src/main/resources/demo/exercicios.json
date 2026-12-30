@@ -1,0 +1,3581 @@
+{
+ "formato": "stigler.demonstracoes",
+ "versao": 1,
+ "exercicios": {
+  "agachamento_goblet": {
+   "nome": "Agachamento goblet",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Coxas e glúteos",
+   "acende": [
+    "coxa",
+    "gluteo"
+   ],
+   "chaves": [
+    [
+     "goblet"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      148,
+      161
+     ],
+     "o": [
+      152,
+      85
+     ],
+     "m": [
+      183,
+      110
+     ],
+     "p": [
+      152,
+      274
+     ]
+    },
+    {
+     "q": [
+      118,
+      222
+     ],
+     "o": [
+      156,
+      154
+     ],
+     "m": [
+      188,
+      178
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "v"
+    }
+   ],
+   "aparelhos": [],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Halter colado no peito",
+    "Desce até a coxa ficar na horizontal, ou até onde for confortável",
+    "Pé inteiro no chão, joelho na direção da ponta do pé"
+   ],
+   "evite": "calcanhar subindo"
+  },
+  "supino_halteres_reto": {
+   "nome": "Supino com halteres no banco reto",
+   "vista": "lado",
+   "grupo": "empurra",
+   "musculo": "Peito e tríceps",
+   "acende": [
+    "peito",
+    "triceps"
+   ],
+   "chaves": [
+    [
+     "supino",
+     "reto"
+    ],
+    [
+     "supino"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      194,
+      187
+     ],
+     "o": [
+      118,
+      186
+     ],
+     "m": [
+      120,
+      105
+     ],
+     "p": [
+      234,
+      274
+     ]
+    },
+    {
+     "m": [
+      128,
+      183
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      46,
+      220,
+      208
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Ombros para trás e apoiados no banco",
+    "Cotovelo a uns 45 graus do corpo, sem abrir em T",
+    "Desce devagar até a altura do peito"
+   ],
+   "evite": "bater um halter no outro em cima"
+  },
+  "remada_unilateral_halter": {
+   "nome": "Remada unilateral com halter",
+   "vista": "lado",
+   "grupo": "puxa",
+   "musculo": "Costas",
+   "acende": [
+    "costas"
+   ],
+   "chaves": [
+    [
+     "remada",
+     "unilateral"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "puxa",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      128,
+      164
+     ],
+     "o": [
+      204,
+      152
+     ],
+     "m": [
+      208,
+      233
+     ],
+     "m2": [
+      218,
+      214
+     ],
+     "p": [
+      106,
+      274
+     ],
+     "p2": [
+      84,
+      211
+     ],
+     "c": 52,
+     "pe2": 180
+    },
+    {
+     "o": [
+      204,
+      148
+     ],
+     "m": [
+      174,
+      192
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": 1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      64,
+      254,
+      225
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": true,
+   "braco_atras": false,
+   "dicas": [
+    "Um joelho e uma mão no banco, costas retas",
+    "Puxa o cotovelo em direção ao quadril",
+    "Desce até o braço esticar"
+   ],
+   "evite": "girar o tronco para dar impulso"
+  },
+  "terra_romeno_halteres": {
+   "nome": "Levantamento terra romeno com halteres",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Posterior da coxa e glúteos",
+   "acende": [
+    "posterior",
+    "gluteo"
+   ],
+   "chaves": [
+    [
+     "terra"
+    ],
+    [
+     "stiff"
+    ],
+    [
+     "romeno"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      148,
+      161
+     ],
+     "o": [
+      150,
+      85
+     ],
+     "m": [
+      164,
+      165
+     ],
+     "p": [
+      152,
+      274
+     ]
+    },
+    {
+     "q": [
+      112,
+      176
+     ],
+     "o": [
+      184,
+      152
+     ],
+     "m": [
+      176,
+      232
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Joelho só um pouco dobrado, e fica assim",
+    "Empurra o quadril para trás, como quem fecha uma porta",
+    "Halteres descem perto da perna, até puxar atrás da coxa"
+   ],
+   "evite": "costas arredondando"
+  },
+  "elevacao_lateral_halteres": {
+   "nome": "Elevação lateral com halteres",
+   "vista": "frente",
+   "grupo": "empurra",
+   "musculo": "Ombros",
+   "acende": [
+    "ombro"
+   ],
+   "chaves": [
+    [
+     "elevacao",
+     "lateral"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      170,
+      162
+     ],
+     "o": [
+      170,
+      86
+     ],
+     "m": [
+      207,
+      172
+     ],
+     "p": [
+      187,
+      274
+     ]
+    },
+    {
+     "m": [
+      277,
+      98
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": 1,
+   "cotovelo2": 1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "a"
+    },
+    {
+     "em": "m2",
+     "tipo": "a"
+    }
+   ],
+   "aparelhos": [],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Cotovelo levemente dobrado",
+    "Sobe até a altura do ombro e para",
+    "Desce mais devagar do que subiu"
+   ],
+   "evite": "balançar o corpo para subir"
+  },
+  "prancha": {
+   "nome": "Prancha",
+   "vista": "lado",
+   "grupo": "core",
+   "musculo": "Abdômen",
+   "acende": [
+    "abdomen"
+   ],
+   "chaves": [
+    [
+     "prancha"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "segura",
+     "segundos": 30,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      152,
+      238
+     ],
+     "o": [
+      228,
+      228
+     ],
+     "m": [
+      264,
+      277
+     ],
+     "p": [
+      42,
+      264
+     ],
+     "pe": 62
+    },
+    {
+     "q": [
+      152,
+      239
+     ],
+     "o": [
+      228,
+      228.6
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [],
+   "isometrico": true,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Cotovelos embaixo dos ombros",
+    "Corpo reto da cabeça ao calcanhar",
+    "Aperta a barriga e o glúteo, e continua respirando"
+   ],
+   "evite": "quadril caindo ou empinado"
+  },
+  "leg_press": {
+   "nome": "Leg press",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Coxas e glúteos",
+   "acende": [
+    "coxa",
+    "gluteo"
+   ],
+   "chaves": [
+    [
+     "leg",
+     "press"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      150,
+      232
+     ],
+     "o": [
+      92,
+      183
+     ],
+     "m": [
+      160,
+      230
+     ],
+     "p": [
+      238,
+      172
+     ],
+     "pe": -125
+    },
+    {
+     "p": [
+      206,
+      192
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "encosto",
+     "camada": "tras",
+     "valores": [
+      138,
+      265,
+      63,
+      202,
+      6
+     ]
+    },
+    {
+     "tipo": "encosto",
+     "camada": "tras",
+     "valores": [
+      132,
+      271,
+      190,
+      263,
+      0
+     ]
+    },
+    {
+     "tipo": "plataforma",
+     "camada": "tras",
+     "valores": [
+      "p",
+      -35,
+      17
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Costas e quadril colados no encosto",
+    "Desce até o joelho chegar perto do peito, sem o quadril sair do banco",
+    "Empurra com o pé inteiro"
+   ],
+   "evite": "travar o joelho esticado no fim"
+  },
+  "flexao_maos_no_banco": {
+   "nome": "Flexão de braço com as mãos no banco",
+   "vista": "lado",
+   "grupo": "empurra",
+   "musculo": "Peito e tríceps",
+   "acende": [
+    "peito",
+    "triceps"
+   ],
+   "chaves": [
+    [
+     "flexao",
+     "banco"
+    ],
+    [
+     "flexao"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      172,
+      187
+     ],
+     "o": [
+      226,
+      134
+     ],
+     "m": [
+      230,
+      214
+     ],
+     "p": [
+      91,
+      266
+     ],
+     "pe": 58
+    },
+    {
+     "q": [
+      178,
+      205
+     ],
+     "o": [
+      240,
+      162
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      196,
+      300,
+      223
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": true,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Mãos um pouco mais abertas que os ombros",
+    "Corpo reto, como na prancha",
+    "Peito desce em direção ao banco"
+   ],
+   "evite": "quadril caindo"
+  },
+  "remada_baixa_polia": {
+   "nome": "Remada baixa na polia",
+   "vista": "lado",
+   "grupo": "puxa",
+   "musculo": "Costas",
+   "acende": [
+    "costas"
+   ],
+   "chaves": [
+    [
+     "remada",
+     "baixa"
+    ],
+    [
+     "remada",
+     "polia"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "puxa",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      112,
+      246
+     ],
+     "o": [
+      124,
+      171
+     ],
+     "m": [
+      190,
+      204
+     ],
+     "p": [
+      206,
+      246
+     ],
+     "pe": -90
+    },
+    {
+     "o": [
+      108,
+      172
+     ],
+     "m": [
+      128,
+      208
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      70,
+      150,
+      264
+     ]
+    },
+    {
+     "tipo": "apoio",
+     "camada": "tras",
+     "valores": [
+      224,
+      286,
+      224,
+      226,
+      224,
+      228,
+      224,
+      268
+     ]
+    },
+    {
+     "tipo": "polia",
+     "camada": "tras",
+     "valores": [
+      276,
+      216,
+      "m",
+      "barra"
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Peito aberto e costas retas",
+    "Puxa o cotovelo para trás, rente ao corpo",
+    "Volta devagar até o braço esticar"
+   ],
+   "evite": "deitar o tronco para trás"
+  },
+  "mesa_flexora": {
+   "nome": "Mesa flexora",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Posterior da coxa",
+   "acende": [
+    "posterior"
+   ],
+   "chaves": [
+    [
+     "flexora"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      150,
+      196
+     ],
+     "o": [
+      226,
+      196
+     ],
+     "m": [
+      262,
+      238
+     ],
+     "p": [
+      38,
+      200
+     ],
+     "c": 78,
+     "pe": 105
+    },
+    {
+     "p": [
+      122,
+      146
+     ],
+     "pe": 215
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      88,
+      292,
+      216
+     ]
+    },
+    {
+     "tipo": "rolo",
+     "camada": "frente",
+     "valores": [
+      "p",
+      96,
+      222,
+      20
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Quadril colado no banco",
+    "Traz o calcanhar em direção ao bumbum",
+    "Desce devagar até a perna quase esticar"
+   ],
+   "evite": "levantar o quadril para ajudar"
+  },
+  "elevacao_lateral_polia": {
+   "nome": "Elevação lateral na polia",
+   "vista": "frente",
+   "grupo": "empurra",
+   "musculo": "Ombros",
+   "acende": [
+    "ombro"
+   ],
+   "chaves": [
+    [
+     "elevacao",
+     "lateral",
+     "polia"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      170,
+      162
+     ],
+     "o": [
+      170,
+      86
+     ],
+     "m": [
+      196,
+      174
+     ],
+     "m2": [
+      128,
+      160
+     ],
+     "p": [
+      187,
+      274
+     ]
+    },
+    {
+     "m": [
+      276,
+      98
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": 1,
+   "cotovelo2": 1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "polia",
+     "camada": "meio",
+     "valores": [
+      52,
+      262,
+      "m",
+      ""
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": true,
+   "braco_atras": false,
+   "dicas": [
+    "A polia fica embaixo, do lado oposto ao braço",
+    "Sobe até a altura do ombro",
+    "Desce segurando o cabo"
+   ],
+   "evite": "encolher o ombro em direção à orelha"
+  },
+  "prancha_joelhos": {
+   "nome": "Prancha com joelhos apoiados",
+   "vista": "lado",
+   "grupo": "core",
+   "musculo": "Abdômen",
+   "acende": [
+    "abdomen"
+   ],
+   "chaves": [
+    [
+     "prancha",
+     "joelho"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "segura",
+     "segundos": 30,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      150,
+      238
+     ],
+     "o": [
+      226,
+      225
+     ],
+     "m": [
+      262,
+      277
+     ],
+     "p": [
+      62,
+      246
+     ],
+     "pe": 130
+    },
+    {
+     "q": [
+      150,
+      239
+     ],
+     "o": [
+      226,
+      225.6
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [],
+   "isometrico": true,
+   "peso_do_corpo": true,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Joelhos no chão, pés para cima",
+    "Corpo reto do joelho à cabeça",
+    "Aperta a barriga e continua respirando"
+   ],
+   "evite": "quadril empinado"
+  },
+  "desenvolvimento_halteres_sentado": {
+   "nome": "Desenvolvimento com halteres sentado",
+   "vista": "frente",
+   "grupo": "empurra",
+   "musculo": "Ombros",
+   "acende": [
+    "ombro"
+   ],
+   "chaves": [
+    [
+     "desenvolvimento"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "empurra",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      170,
+      206
+     ],
+     "o": [
+      170,
+      130
+     ],
+     "m": [
+      222,
+      112
+     ],
+     "p": [
+      198,
+      274
+     ]
+    },
+    {
+     "m": [
+      207,
+      52
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    },
+    {
+     "em": "m2",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "assento",
+     "camada": "tras",
+     "valores": [
+      170,
+      222,
+      44,
+      108
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Costas apoiadas no encosto",
+    "Começa com os halteres na altura da orelha",
+    "Empurra para cima sem bater um no outro"
+   ],
+   "evite": "arquear a lombar"
+  },
+  "puxada_polia_alta": {
+   "nome": "Puxada na polia alta",
+   "vista": "frente",
+   "grupo": "puxa",
+   "musculo": "Costas",
+   "acende": [
+    "dorsal"
+   ],
+   "chaves": [
+    [
+     "puxada"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "puxa",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      170,
+      212
+     ],
+     "o": [
+      170,
+      136
+     ],
+     "m": [
+      236,
+      64
+     ],
+     "p": [
+      198,
+      274
+     ]
+    },
+    {
+     "m": [
+      232,
+      132
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "assento",
+     "camada": "tras",
+     "valores": [
+      170,
+      228,
+      40
+     ]
+    },
+    {
+     "tipo": "barramaos",
+     "camada": "meio",
+     "valores": [
+      20,
+      -40
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Pegada mais aberta que os ombros",
+    "Puxa a barra até o alto do peito",
+    "Cotovelo desce apontando para o chão"
+   ],
+   "evite": "jogar o corpo para trás"
+  },
+  "afundo_para_tras_halteres": {
+   "nome": "Afundo para trás com halteres",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Coxas e glúteos",
+   "acende": [
+    "coxa",
+    "gluteo"
+   ],
+   "chaves": [
+    [
+     "afundo"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "passo",
+     "segundos": 0.9,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2,
+     "de": 1,
+     "para": 2,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.3,
+     "de": 2,
+     "para": 2,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.3,
+     "de": 2,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      166,
+      161
+     ],
+     "o": [
+      168,
+      85
+     ],
+     "m": [
+      174,
+      167
+     ],
+     "p": [
+      168,
+      274
+     ],
+     "p2": [
+      173,
+      271
+     ],
+     "pe2": 0
+    },
+    {
+     "q": [
+      152,
+      170
+     ],
+     "o": [
+      155,
+      94
+     ],
+     "m": [
+      160,
+      176
+     ],
+     "p2": [
+      98,
+      268
+     ],
+     "pe2": 38
+    },
+    {
+     "q": [
+      132,
+      212
+     ],
+     "o": [
+      138,
+      136
+     ],
+     "m": [
+      142,
+      218
+     ],
+     "p2": [
+      78,
+      266
+     ],
+     "pe2": 62
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": true,
+   "braco_atras": false,
+   "dicas": [
+    "Dá um passo grande para trás",
+    "Desce reto, o joelho de trás quase toca o chão",
+    "Sobe empurrando o chão com o pé da frente"
+   ],
+   "evite": "joelho da frente caindo para dentro"
+  },
+  "rosca_direta_halteres": {
+   "nome": "Rosca direta com halteres",
+   "vista": "lado",
+   "grupo": "puxa",
+   "musculo": "Bíceps",
+   "acende": [
+    "biceps"
+   ],
+   "chaves": [
+    [
+     "rosca",
+     "direta"
+    ],
+    [
+     "rosca"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      150,
+      161
+     ],
+     "o": [
+      152,
+      85
+     ],
+     "m": [
+      160,
+      166
+     ],
+     "p": [
+      152,
+      274
+     ]
+    },
+    {
+     "m": [
+      178,
+      97
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "o"
+    }
+   ],
+   "aparelhos": [],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Cotovelo parado ao lado do corpo",
+    "Sobe até o halter chegar perto do ombro",
+    "Desce devagar até o braço esticar"
+   ],
+   "evite": "balançar o tronco"
+  },
+  "triceps_frances_halter": {
+   "nome": "Tríceps francês com halter",
+   "vista": "lado",
+   "grupo": "empurra",
+   "musculo": "Tríceps",
+   "acende": [
+    "triceps"
+   ],
+   "chaves": [
+    [
+     "triceps",
+     "frances"
+    ],
+    [
+     "triceps"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      150,
+      214
+     ],
+     "o": [
+      152,
+      138
+     ],
+     "m": [
+      150,
+      57
+     ],
+     "p": [
+      208,
+      274
+     ],
+     "cb": [
+      17,
+      3
+     ]
+    },
+    {
+     "m": [
+      116,
+      104
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "v"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      110,
+      220,
+      236
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Um halter seguro com as duas mãos",
+    "Cotovelos apontam para cima e ficam parados",
+    "Desce o halter atrás da cabeça e estica de volta"
+   ],
+   "evite": "cotovelos abrindo para os lados"
+  },
+  "desenvolvimento_maquina": {
+   "nome": "Desenvolvimento na máquina",
+   "vista": "frente",
+   "grupo": "empurra",
+   "musculo": "Ombros",
+   "acende": [
+    "ombro"
+   ],
+   "chaves": [
+    [
+     "desenvolvimento",
+     "maquina"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "empurra",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      170,
+      206
+     ],
+     "o": [
+      170,
+      130
+     ],
+     "m": [
+      222,
+      112
+     ],
+     "p": [
+      198,
+      274
+     ]
+    },
+    {
+     "m": [
+      212,
+      54
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "assento",
+     "camada": "tras",
+     "valores": [
+      170,
+      222,
+      44,
+      108
+     ]
+    },
+    {
+     "tipo": "trilhos",
+     "camada": "meio",
+     "valores": [
+      170,
+      92,
+      30
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Ajusta o banco para a pegada ficar na altura da orelha",
+    "Empurra para cima sem travar o cotovelo",
+    "Desce devagar"
+   ],
+   "evite": "tirar as costas do encosto"
+  },
+  "barra_fixa_elastico": {
+   "nome": "Barra fixa com elástico",
+   "vista": "frente",
+   "grupo": "puxa",
+   "musculo": "Costas e bíceps",
+   "acende": [
+    "dorsal",
+    "biceps"
+   ],
+   "chaves": [
+    [
+     "barra",
+     "fixa"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "puxa",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      170,
+      158
+     ],
+     "o": [
+      170,
+      82
+     ],
+     "m": [
+      228,
+      6
+     ],
+     "p": [
+      184,
+      266
+     ]
+    },
+    {
+     "q": [
+      170,
+      78
+     ],
+     "o": [
+      170,
+      2
+     ],
+     "p": [
+      184,
+      186
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "barrafixa",
+     "camada": "tras",
+     "valores": [
+      70,
+      270,
+      6
+     ]
+    },
+    {
+     "tipo": "elastico",
+     "camada": "meio",
+     "valores": [
+      170,
+      6
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Elástico preso na barra, com o pé ou o joelho dentro",
+    "Puxa até o queixo passar da barra",
+    "Desce devagar até o braço esticar"
+   ],
+   "evite": "balançar as pernas para subir"
+  },
+  "pullover_halter": {
+   "nome": "Pullover com halter",
+   "vista": "lado",
+   "grupo": "puxa",
+   "musculo": "Costas e peito",
+   "acende": [
+    "costas",
+    "peito"
+   ],
+   "chaves": [
+    [
+     "pullover"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.3,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      194,
+      187
+     ],
+     "o": [
+      118,
+      186
+     ],
+     "m": [
+      122,
+      106
+     ],
+     "p": [
+      234,
+      274
+     ]
+    },
+    {
+     "m": [
+      42,
+      166
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": 1,
+   "cotovelo2": 1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "a"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      46,
+      220,
+      208
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Um halter seguro com as duas mãos, acima do peito",
+    "Leva para trás da cabeça com o cotovelo quase reto",
+    "Volta até o halter ficar acima do peito"
+   ],
+   "evite": "tirar o quadril do banco"
+  },
+  "step_up": {
+   "nome": "Subida no banco",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Coxas e glúteos",
+   "acende": [
+    "coxa",
+    "gluteo"
+   ],
+   "chaves": [
+    [
+     "step"
+    ],
+    [
+     "subida",
+     "banco"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      142,
+      166
+     ],
+     "o": [
+      152,
+      91
+     ],
+     "m": [
+      160,
+      172
+     ],
+     "p": [
+      198,
+      226
+     ],
+     "p2": [
+      128,
+      274
+     ],
+     "pe2": 0
+    },
+    {
+     "q": [
+      192,
+      113
+     ],
+     "o": [
+      194,
+      37
+     ],
+     "m": [
+      200,
+      119
+     ],
+     "p2": [
+      180,
+      223
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "caixa",
+     "camada": "tras",
+     "valores": [
+      166,
+      268,
+      239
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": true,
+   "maquina": false,
+   "por_lado": true,
+   "braco_atras": false,
+   "dicas": [
+    "Pé inteiro em cima do banco",
+    "Sobe empurrando com a perna de cima",
+    "Desce devagar, controlando"
+   ],
+   "evite": "dar impulso com o pé de baixo"
+  },
+  "rosca_martelo": {
+   "nome": "Rosca martelo",
+   "vista": "lado",
+   "grupo": "puxa",
+   "musculo": "Bíceps e antebraço",
+   "acende": [
+    "biceps"
+   ],
+   "chaves": [
+    [
+     "rosca",
+     "martelo"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      150,
+      161
+     ],
+     "o": [
+      152,
+      85
+     ],
+     "m": [
+      160,
+      166
+     ],
+     "p": [
+      152,
+      274
+     ]
+    },
+    {
+     "m": [
+      178,
+      97
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "a"
+    }
+   ],
+   "aparelhos": [],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Palmas viradas uma para a outra o tempo todo",
+    "Cotovelo parado ao lado do corpo",
+    "Desce devagar"
+   ],
+   "evite": "balançar o tronco"
+  },
+  "triceps_polia": {
+   "nome": "Tríceps na polia",
+   "vista": "lado",
+   "grupo": "empurra",
+   "musculo": "Tríceps",
+   "acende": [
+    "triceps"
+   ],
+   "chaves": [
+    [
+     "triceps",
+     "polia"
+    ],
+    [
+     "triceps",
+     "corda"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "empurra",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      146,
+      162
+     ],
+     "o": [
+      156,
+      87
+     ],
+     "m": [
+      188,
+      112
+     ],
+     "p": [
+      150,
+      274
+     ]
+    },
+    {
+     "m": [
+      172,
+      166
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "polia",
+     "camada": "tras",
+     "valores": [
+      262,
+      14,
+      "m",
+      "barra"
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Cotovelo colado no corpo",
+    "Estica o braço até embaixo",
+    "Volta só até o antebraço passar um pouco da horizontal"
+   ],
+   "evite": "afastar o cotovelo do corpo"
+  },
+  "agachamento_bulgaro_halteres": {
+   "nome": "Agachamento búlgaro com halteres",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Coxas e glúteos",
+   "acende": [
+    "coxa",
+    "gluteo"
+   ],
+   "chaves": [
+    [
+     "bulgaro"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      146,
+      170
+     ],
+     "o": [
+      150,
+      94
+     ],
+     "m": [
+      156,
+      176
+     ],
+     "p": [
+      188,
+      274
+     ],
+     "p2": [
+      92,
+      217
+     ],
+     "pe2": 150
+    },
+    {
+     "q": [
+      138,
+      214
+     ],
+     "o": [
+      147,
+      139
+     ],
+     "m": [
+      152,
+      221
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      34,
+      116,
+      231
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": true,
+   "braco_atras": false,
+   "dicas": [
+    "Pé de trás apoiado no banco",
+    "Desce reto, o peso fica na perna da frente",
+    "Joelho da frente na direção da ponta do pé"
+   ],
+   "evite": "tronco caindo para a frente"
+  },
+  "supino_inclinado_halteres": {
+   "nome": "Supino inclinado com halteres",
+   "vista": "lado",
+   "grupo": "empurra",
+   "musculo": "Peito e ombros",
+   "acende": [
+    "peito",
+    "ombro"
+   ],
+   "chaves": [
+    [
+     "supino",
+     "inclinado"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      196,
+      218
+     ],
+     "o": [
+      130,
+      180
+     ],
+     "m": [
+      136,
+      100
+     ],
+     "p": [
+      242,
+      274
+     ]
+    },
+    {
+     "m": [
+      144,
+      172
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      170,
+      244,
+      245
+     ]
+    },
+    {
+     "tipo": "encosto",
+     "camada": "tras",
+     "valores": [
+      190,
+      254,
+      100,
+      202,
+      4
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Banco a 30 graus",
+    "Halteres sobem em linha reta acima do peito",
+    "Desce devagar até a altura do peito"
+   ],
+   "evite": "ombro subindo em direção à orelha"
+  },
+  "remada_curvada_halteres": {
+   "nome": "Remada com o peito apoiado no banco inclinado",
+   "vista": "lado",
+   "grupo": "puxa",
+   "musculo": "Costas",
+   "acende": [
+    "costas"
+   ],
+   "chaves": [
+    [
+     "remada",
+     "curvada"
+    ],
+    [
+     "remada",
+     "peito",
+     "apoiado"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "puxa",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      120,
+      206
+     ],
+     "o": [
+      182,
+      162
+     ],
+     "m": [
+      188,
+      243
+     ],
+     "p": [
+      40,
+      272
+     ],
+     "c": 48,
+     "pe": 30
+    },
+    {
+     "m": [
+      168,
+      205
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "encosto",
+     "camada": "tras",
+     "valores": [
+      134,
+      237,
+      208,
+      185,
+      4
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Peito apoiado no banco, pés firmes no chão",
+    "Puxa os cotovelos para trás e junta as escápulas",
+    "Desce até os braços esticarem"
+   ],
+   "evite": "tirar o peito do banco"
+  },
+  "elevacao_quadril_halter": {
+   "nome": "Elevação de quadril com halter",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Glúteos",
+   "acende": [
+    "gluteo",
+    "posterior"
+   ],
+   "chaves": [
+    [
+     "elevacao",
+     "quadril"
+    ],
+    [
+     "hip",
+     "thrust"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      162,
+      255
+     ],
+     "o": [
+      104,
+      206
+     ],
+     "m": [
+      178,
+      237
+     ],
+     "p": [
+      236,
+      274
+     ]
+    },
+    {
+     "q": [
+      180,
+      205
+     ],
+     "o": [
+      104,
+      205
+     ],
+     "m": [
+      180,
+      182
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      24,
+      112,
+      227
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Costas apoiadas na beira do banco, halter no quadril",
+    "Sobe até o tronco ficar reto",
+    "Aperta o glúteo em cima e desce devagar"
+   ],
+   "evite": "arquear a lombar em cima"
+  },
+  "panturrilha_em_pe_halter": {
+   "nome": "Panturrilha em pé com halter",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Panturrilha",
+   "acende": [
+    "panturrilha"
+   ],
+   "chaves": [
+    [
+     "panturrilha"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      160,
+      139
+     ],
+     "o": [
+      162,
+      63
+     ],
+     "m": [
+      168,
+      145
+     ],
+     "p": [
+      158,
+      252
+     ],
+     "pe": -10
+    },
+    {
+     "q": [
+      166,
+      129
+     ],
+     "o": [
+      168,
+      53
+     ],
+     "m": [
+      174,
+      135
+     ],
+     "p": [
+      169,
+      242
+     ],
+     "pe": 32
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [
+    {
+     "em": "m",
+     "tipo": "h"
+    }
+   ],
+   "aparelhos": [
+    {
+     "tipo": "caixa",
+     "camada": "tras",
+     "valores": [
+      112,
+      196,
+      265
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": false,
+   "por_lado": true,
+   "braco_atras": false,
+   "dicas": [
+    "Ponta do pé no degrau, calcanhar para fora",
+    "Sobe o mais alto que der",
+    "Desce devagar até alongar a panturrilha"
+   ],
+   "evite": "dobrar o joelho para ajudar"
+  },
+  "dead_bug": {
+   "nome": "Abdominal dead bug",
+   "vista": "lado",
+   "grupo": "core",
+   "musculo": "Abdômen",
+   "acende": [
+    "abdomen"
+   ],
+   "chaves": [
+    [
+     "dead",
+     "bug"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "estende",
+     "segundos": 2,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 1.5,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "estende",
+     "segundos": 2,
+     "de": 0,
+     "para": 2,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 1.5,
+     "de": 2,
+     "para": 0,
+     "esforco": true
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      190,
+      264
+     ],
+     "o": [
+      114,
+      264
+     ],
+     "m": [
+      114,
+      184
+     ],
+     "m2": [
+      119,
+      181
+     ],
+     "p": [
+      246,
+      208
+     ],
+     "p2": [
+      251,
+      205
+     ],
+     "pe": -90,
+     "pe2": -90
+    },
+    {
+     "m": [
+      38,
+      238
+     ],
+     "p2": [
+      298,
+      256
+     ],
+     "pe2": -60
+    },
+    {
+     "m2": [
+      43,
+      235
+     ],
+     "p": [
+      294,
+      258
+     ],
+     "pe": -60
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [],
+   "isometrico": false,
+   "peso_do_corpo": true,
+   "maquina": false,
+   "por_lado": true,
+   "braco_atras": false,
+   "dicas": [
+    "Lombar colada no chão o tempo todo",
+    "Estica um braço e a perna do lado oposto",
+    "Volta e troca de lado"
+   ],
+   "evite": "lombar saindo do chão"
+  },
+  "flexao_pes_elevados": {
+   "nome": "Flexão de braço com os pés elevados",
+   "vista": "lado",
+   "grupo": "empurra",
+   "musculo": "Peito e ombros",
+   "acende": [
+    "peito",
+    "triceps"
+   ],
+   "chaves": [
+    [
+     "flexao",
+     "pes",
+     "elevados"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 0,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.4,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 1,
+     "para": 0,
+     "esforco": true
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.6,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      152,
+      202
+     ],
+     "o": [
+      228,
+      198
+     ],
+     "m": [
+      232,
+      279
+     ],
+     "p": [
+      40,
+      208
+     ],
+     "pe": 62
+    },
+    {
+     "q": [
+      152,
+      222
+     ],
+     "o": [
+      228,
+      236
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      6,
+      92,
+      222
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": true,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Pés no banco, mãos no chão",
+    "Corpo reto, como na prancha",
+    "Peito desce em direção ao chão"
+   ],
+   "evite": "quadril caindo"
+  },
+  "remada_maquina": {
+   "nome": "Remada na máquina",
+   "vista": "lado",
+   "grupo": "puxa",
+   "musculo": "Costas",
+   "acende": [
+    "costas"
+   ],
+   "chaves": [
+    [
+     "remada",
+     "maquina"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "puxa",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      126,
+      216
+     ],
+     "o": [
+      136,
+      141
+     ],
+     "m": [
+      212,
+      154
+     ],
+     "p": [
+      196,
+      274
+     ]
+    },
+    {
+     "m": [
+      154,
+      164
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "banco",
+     "camada": "tras",
+     "valores": [
+      90,
+      164,
+      238
+     ]
+    },
+    {
+     "tipo": "apoio",
+     "camada": "tras",
+     "valores": [
+      178,
+      286,
+      178,
+      196,
+      178,
+      150,
+      178,
+      204
+     ]
+    },
+    {
+     "tipo": "alavanca",
+     "camada": "tras",
+     "valores": [
+      "m",
+      250,
+      280
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Peito encostado no apoio",
+    "Puxa o cotovelo para trás",
+    "Volta devagar até o braço esticar"
+   ],
+   "evite": "soltar o peito do apoio"
+  },
+  "panturrilha_leg_press": {
+   "nome": "Panturrilha no leg press",
+   "vista": "lado",
+   "grupo": "perna",
+   "musculo": "Panturrilha",
+   "acende": [
+    "panturrilha"
+   ],
+   "chaves": [
+    [
+     "panturrilha",
+     "leg",
+     "press"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "empurra",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "volta",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      150,
+      232
+     ],
+     "o": [
+      92,
+      183
+     ],
+     "m": [
+      160,
+      230
+     ],
+     "p": [
+      232,
+      174
+     ],
+     "pe": -108
+    },
+    {
+     "p": [
+      240,
+      168
+     ],
+     "pe": -150
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [
+    {
+     "tipo": "encosto",
+     "camada": "tras",
+     "valores": [
+      138,
+      265,
+      63,
+      202,
+      6
+     ]
+    },
+    {
+     "tipo": "encosto",
+     "camada": "tras",
+     "valores": [
+      132,
+      271,
+      190,
+      263,
+      0
+     ]
+    },
+    {
+     "tipo": "plataforma",
+     "camada": "tras",
+     "valores": [
+      "p",
+      -35,
+      17
+     ]
+    }
+   ],
+   "isometrico": false,
+   "peso_do_corpo": false,
+   "maquina": true,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Só a ponta do pé na plataforma",
+    "Joelho quase esticado, sem travar",
+    "Empurra com a ponta do pé e volta devagar"
+   ],
+   "evite": "dobrar o joelho para ajudar"
+  },
+  "abdominal_reto": {
+   "nome": "Abdominal reto no chão",
+   "vista": "lado",
+   "grupo": "core",
+   "musculo": "Abdômen",
+   "acende": [
+    "abdomen"
+   ],
+   "chaves": [
+    [
+     "abdominal",
+     "reto"
+    ],
+    [
+     "abdominal"
+    ]
+   ],
+   "ritmo": [
+    {
+     "rotulo": "sobe",
+     "segundos": 1.2,
+     "de": 0,
+     "para": 1,
+     "esforco": true
+    },
+    {
+     "rotulo": "segura",
+     "segundos": 0.5,
+     "de": 1,
+     "para": 1,
+     "esforco": false
+    },
+    {
+     "rotulo": "desce",
+     "segundos": 2.5,
+     "de": 1,
+     "para": 0,
+     "esforco": false
+    },
+    {
+     "rotulo": "respira",
+     "segundos": 0.5,
+     "de": 0,
+     "para": 0,
+     "esforco": false
+    }
+   ],
+   "poses": [
+    {
+     "q": [
+      176,
+      264
+     ],
+     "o": [
+      100,
+      264
+     ],
+     "m": [
+      124,
+      244
+     ],
+     "p": [
+      250,
+      274
+     ]
+    },
+    {
+     "o": [
+      110,
+      226
+     ],
+     "m": [
+      132,
+      214
+     ]
+    }
+   ],
+   "joelho": 1,
+   "joelho2": 1,
+   "cotovelo": -1,
+   "cotovelo2": -1,
+   "halteres": [],
+   "aparelhos": [],
+   "isometrico": false,
+   "peso_do_corpo": true,
+   "maquina": false,
+   "por_lado": false,
+   "braco_atras": false,
+   "dicas": [
+    "Joelhos dobrados, pés no chão",
+    "Sobe só até as escápulas saírem do chão",
+    "Desce devagar"
+   ],
+   "evite": "puxar o pescoço com as mãos"
+  }
+ }
+}

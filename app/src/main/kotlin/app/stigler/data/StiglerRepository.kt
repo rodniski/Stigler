@@ -330,6 +330,8 @@ class StiglerRepository(
         }
     }
 
+    suspend fun deleteSet(sessionId: Long, exerciseId: String, setIndex: Int) = dao.deleteSet(sessionId, exerciseId, setIndex)
+
     suspend fun clearExercise(sessionId: Long, exerciseId: String) = dao.deleteSets(sessionId, exerciseId)
 
     suspend fun finishSession(sessionId: Long) = dao.finishSession(sessionId)
