@@ -84,6 +84,11 @@ class AppFluxoTest {
         foto("01-boas-vindas")
         toca("Começar")
         espera("pesa")
+        // Valor fora da faixa: o app diz por quê, em vez de só travar o botão.
+        digita("500")
+        espera("de 30 a 300")
+        foto("02a-peso-fora-da-faixa")
+        repeat(3) { rule.onNodeWithContentDescription("Apagar").performClick() }
         digita("82")
         foto("02-peso")
         toca("Continuar")
@@ -179,6 +184,10 @@ class AppFluxoTest {
         foto("19-treino-concluido")
         rule.onNodeWithContentDescription("Voltar para o Stig").performClick()
         espera("Ajustes")
+        // Treino feito vale 50 XP, e o início tem de mostrar.
+        rule.waitUntil(15_000) {
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("50 de 500 XP", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
         foto("20-inicio-final")
 
         // Ajustes, a conta e o avançado

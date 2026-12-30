@@ -165,7 +165,7 @@ internal fun DemoScreen(demo: DemoExercise, onClose: () -> Unit, modifier: Modif
             demo.tips.forEach { tip ->
                 Text("•  $tip", style = StigType.body.copy(fontSize = 14.5.sp), color = StigColors.ink)
             }
-            Text("Evite: ${demo.avoid}", style = StigType.body.copy(fontSize = 14.5.sp), color = StigColors.rubi)
+            Text("Evite: ${demo.avoid}", style = StigType.body.copy(fontSize = 14.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W800), color = StigColors.ink)
         }
     }
 }

@@ -166,6 +166,28 @@ private fun hint(step: OnboardingStep): String = when (step) {
     else -> ""
 }
 
+/** Por que o valor digitado não serve, ou `null` se está vazio, incompleto ou certo. */
+private fun rangeProblem(step: OnboardingStep, a: OnboardingAnswers, today: LocalDate): String? = when (step) {
+    OnboardingStep.WEIGHT -> if (a.weight.isNotEmpty() && a.weightKg == null && a.weight.replace(',', '.').toDoubleOrNull()?.let { it >= 10.0 } != false) "O app aceita de 30 a 300 kg." else null
+    OnboardingStep.HEIGHT -> if (a.height.length == 3 && a.heightCm == null) "O app aceita de 120 a 230 cm." else null
+    OnboardingStep.BIRTH -> if (a.birth.length == 8 && a.birthDate(today) == null) "Essa data não existe ou dá uma idade fora de 14 a 100 anos." else null
+    else -> null
+}
+
+/** Aviso curto de valor fora da faixa. Ocupa o mesmo espaço vazio, para a tela não pular. */
+@Composable
+private fun RangeWarning(text: String?) {
+    Text(
+        text ?: " ",
+        style = StigType.label,
+        color = StigColors.ink,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (text != null) Modifier.background(StigColors.sun, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 5.dp) else Modifier.padding(vertical = 5.dp)),
+    )
+}
+
 private val goalLabels = listOf("LOSE_FAT" to "Perder gordura", "MAINTAIN" to "Manter", "GAIN_MUSCLE" to "Ganhar massa")
 private val sexLabels = listOf("MALE" to "Masculino", "FEMALE" to "Feminino")
 private val meatGroups = setOf(FoodGroup.CARNE_BOVINA, FoodGroup.CARNE_SUINA, FoodGroup.AVES, FoodGroup.MIUDOS, FoodGroup.PEIXES)
@@ -259,16 +281,19 @@ internal fun ColumnScope.OnboardingScreen(
             OnboardingStep.WEIGHT -> {
                 NumberReadout(answers.weight.ifEmpty { "–" }, "kg")
                 Text(hint(step), style = small, color = StigColors.ink, textAlign = TextAlign.Center)
+                RangeWarning(rangeProblem(step, answers, today))
                 NumberPad(answers.weight, { onAnswers(answers.copy(weight = it)) }, decimal = true, maxLength = 5)
             }
             OnboardingStep.HEIGHT -> {
                 NumberReadout(answers.height.ifEmpty { "–" }, "cm")
                 Text(hint(step), style = small, color = StigColors.ink, textAlign = TextAlign.Center)
+                RangeWarning(rangeProblem(step, answers, today))
                 NumberPad(answers.height, { onAnswers(answers.copy(height = it)) }, decimal = false, maxLength = 3)
             }
             OnboardingStep.BIRTH -> {
                 NumberReadout(maskDate(answers.birth), "")
                 Text(hint(step), style = small, color = StigColors.ink, textAlign = TextAlign.Center)
+                RangeWarning(rangeProblem(step, answers, today))
                 NumberPad(answers.birth, { onAnswers(answers.copy(birth = it)) }, decimal = false, maxLength = 8)
             }
             OnboardingStep.SEX -> {

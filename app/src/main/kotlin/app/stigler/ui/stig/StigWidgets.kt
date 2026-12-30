@@ -752,7 +752,8 @@ fun StatTile(
             .semantics(mergeDescendants = true) { },
     ) {
         Text(
-            value.uppercase(PtBr),
+            // A unidade de gramas fica minúscula ("164 g"), como no resto do app.
+            value.uppercase(PtBr).replace(Regex(" G$"), " g"),
             // Valor comprido (ex.: "R$ 118,98") encolhe para caber no cartão, em vez de cortar.
             style = StigType.display.copy(
                 fontSize = when {

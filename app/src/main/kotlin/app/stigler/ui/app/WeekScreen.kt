@@ -58,7 +58,7 @@ internal fun ColumnScope.WeekScreen(
     val days = ui.days
     val day = days.getOrNull(selected) ?: days.firstOrNull()
     Row(
-        Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp),
+        Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -73,7 +73,7 @@ internal fun ColumnScope.GymScreen(
     val done = gym.setsDone
     var caption by remember(demo) { mutableStateOf("") }
     Row(
-        Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 10.dp),
+        Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -176,15 +176,17 @@ internal fun ColumnScope.GymScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val load = gym.loadKg
                 Stepper(
-                    if (load == null) "Carga: só o corpo" else "Carga, kg",
+                    "Carga, kg",
                     if (load == null) "0" else kg(load),
                     { onLoad(if (load == null || load - loadStep <= 0.0) null else load - loadStep) },
                     { onLoad((load ?: 0.0) + loadStep) },
                     Modifier.weight(1f),
+                    valueColor = StigColors.ink,
                 )
                 val stepReps = if (plan.timed) 5 else 1
-                Stepper(if (plan.timed) "Segundos" else "Repetições", "${gym.reps}", { onReps(gym.reps - stepReps) }, { onReps(gym.reps + stepReps) }, Modifier.weight(1f))
+                Stepper(if (plan.timed) "Segundos" else "Repetições", "${gym.reps}", { onReps(gym.reps - stepReps) }, { onReps(gym.reps + stepReps) }, Modifier.weight(1f), valueColor = StigColors.ink)
             }
+            if (gym.loadKg == null) Text("Carga 0 = só o peso do corpo.", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
             Text("Repetições sobrando no fim da série", style = StigType.label, color = StigColors.ink)
             RirChips(selected = gym.rir, onSelect = onRir)
         }

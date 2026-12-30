@@ -40,7 +40,7 @@ import app.stigler.ui.theme.StigType
 internal fun ColumnScope.PosesScreen(onBack: () -> Unit, onOpen: (DemoExercise) -> Unit) {
     val all = remember { DemoLibrary.all.values.toList() }
     Row(
-        Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp),
+        Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

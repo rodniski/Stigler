@@ -1266,7 +1266,11 @@ internal class StigEngine(context: Context) {
             drawStig(canvas)
             if (mode == StigMode.MEAL) {
                 for (i in blobs.indices) if (blobs[i] !== held) drawBlob(canvas, blobs[i])
-                held?.let { drawBlob(canvas, it) }
+                for (i in blobs.indices) if (blobs[i] !== held) drawBlobLabel(canvas, blobs[i])
+                held?.let {
+                    drawBlob(canvas, it)
+                    drawBlobLabel(canvas, it)
+                }
             }
             drawParticles(canvas)
         }
@@ -1599,11 +1603,6 @@ internal class StigEngine(context: Context) {
         c.drawText(b.gramsText, 0f, r * 0.62f, text900)
         c.restore()
         if (!eating) {
-            text700.color = ink
-            text700.alpha = (255f * 0.88f * min(1f, s)).toInt().coerceIn(0, 255)
-            text700.textSize = 11.5f * textScale
-            c.drawText(b.label, x, y + r * s + 13f, text700)
-            text700.alpha = 255
             if (b.locked) {
                 // cadeado: travado neste dia
                 val lxp = x + r * 0.72f
@@ -1617,6 +1616,29 @@ internal class StigEngine(context: Context) {
                 c.drawArc(lxp - 3f, lyp - 4.5f, lxp + 3f, lyp + 1.5f, 180f, 180f, false, stroke)
             }
         }
+    }
+
+    /**
+     * Nome do bichinho, desenhado depois de todos eles: assim nenhum bichinho cobre o nome do
+     * vizinho. Vai sobre uma plaquinha clara e nunca sai pela lateral da tela.
+     */
+    private fun drawBlobLabel(c: Canvas, b: Blob) {
+        if (b.st == Blob.GONE || b.st == Blob.EAT || !b.placed || b.label.isEmpty()) return
+        val s = b.s.x
+        if (s < 0.03f) return
+        text700.textSize = 11.5f * textScale
+        val half = text700.measureText(b.label) / 2f + 5f
+        val x = if (wDp > half * 2f + 8f) b.x.coerceIn(half + 4f, wDp - half - 4f) else b.x
+        val base = b.y + b.r * s + 13f
+        val a = (255f * min(1f, s)).toInt().coerceIn(0, 255)
+        fill.color = cream
+        fill.alpha = a * 200 / 255
+        c.drawRoundRect(x - half, base - 11.5f * textScale, x + half, base + 4.5f * textScale, 8f, 8f, fill)
+        fill.alpha = 255
+        text700.color = ink
+        text700.alpha = a
+        c.drawText(b.label, x, base, text700)
+        text700.alpha = 255
     }
 
     private fun drawParticles(c: Canvas) {

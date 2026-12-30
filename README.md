@@ -63,7 +63,7 @@ abandonada.
 - XP: treino feito +50, proteína batida +30, dia registrado +20, semana fechada +100. Nunca por
   perder peso ou comer menos;
 - em Ajustes, respostas, conta das metas e registro de peso. Em **Ajustes → Avançado**, importar
-  JSON, backup, tolerância de otimalidade, diagnóstico do solver e folha de poses.
+  JSON, backup, folga de custo (tolerância de otimalidade), diagnóstico e folha de poses.
 
 <img src="docs/img/diagnostico.png" width="270" alt="Tela de diagnóstico do solver: aviso de dados fictícios, botões para resolver a dieta de exemplo e o resultado com custo total e porções">
 

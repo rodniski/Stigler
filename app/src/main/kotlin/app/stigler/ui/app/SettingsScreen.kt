@@ -91,7 +91,7 @@ internal fun ColumnScope.SettingsScreen(
     var advanced by rememberSaveable { mutableStateOf(false) }
     val small = StigType.body.copy(fontSize = 13.sp)
     Row(
-        Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp),
+        Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -169,7 +169,7 @@ internal fun ColumnScope.SettingsScreen(
         LinkButton(if (advanced) "Fechar avançado" else "Avançado", onClick = { advanced = !advanced })
         if (advanced) {
             Text(
-                "Importe em JSON seus próprios alimentos com preços e metas, uma ficha de treino ou um backup. O formato de cada arquivo está em docs/formatos.md no repositório.",
+                "Importe em JSON seus próprios alimentos com preços e metas, uma ficha de treino ou um backup. O formato de cada arquivo está descrito na página do projeto.",
                 style = small,
                 color = StigColors.ink,
             )
@@ -180,14 +180,14 @@ internal fun ColumnScope.SettingsScreen(
                 style = small,
                 color = StigColors.ink,
             )
-            Stepper("Tolerância de otimalidade, %", "$tolerance", { onTolerance(tolerance - 1) }, { onTolerance(tolerance + 1) }, valueColor = StigColors.ink)
+            Stepper("Folga de custo, %", "$tolerance", { onTolerance(tolerance - 1) }, { onTolerance(tolerance + 1) }, valueColor = StigColors.ink)
             Text(
-                "O cardápio pode custar até $tolerance% a mais que o mínimo possível. Tolerância maior responde mais rápido; zero procura o mínimo exato. As metas nunca são afrouxadas.",
+                "O cardápio pode custar até $tolerance% a mais que o mínimo possível. Folga maior responde mais rápido; zero procura o mínimo exato. As metas nunca são afrouxadas.",
                 style = small,
                 color = StigColors.ink,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LinkButton("Diagnóstico do solver", onDiagnostics)
+                LinkButton("Diagnóstico", onDiagnostics)
                 LinkButton("Folha de poses", onPoses)
             }
             if (!ui.hasFoods || ui.exampleData) {

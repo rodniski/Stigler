@@ -67,12 +67,18 @@ object DayProgress {
             val amount = total.knownAmount
             val min = total.min
             val max = total.max
+            // Meta que é só teto (sódio, por exemplo): com nada registrado ainda não há o que
+            // comemorar, então o raio começa apagado em vez de já nascer "fechado".
+            val onlyCeiling = (min == null || min <= 0.0) && max != null
+            val nothingYet = onlyCeiling && totals.all { it.knownAmount <= 0.0 }
             val state = when {
                 max != null && amount > max + slack(max) -> RayState.OVER
                 min != null && amount < min - slack(min) -> RayState.IN_PROGRESS
+                nothingYet -> RayState.IN_PROGRESS
                 else -> RayState.CLOSED
             }
             val fraction = when {
+                nothingYet -> 0f
                 min == null || min <= 0.0 || amount >= min - slack(min) -> 1f
                 else -> (amount / min).toFloat().coerceIn(0f, 1f)
             }
