@@ -132,5 +132,9 @@ dependencies {
         testImplementation(libs.robolectric)
         testImplementation(libs.roborazzi)
         testImplementation(libs.roborazzi.compose)
+        // O fluxo do app inteiro em teste: SQLite do Android (o Robolectric não carrega o SQLite embutido) e toque simulado.
+        testImplementation(libs.androidx.sqlite.framework)
+        testImplementation(libs.androidx.compose.ui.test.junit4)
+        debugImplementation(libs.androidx.compose.ui.test.manifest)
     }
 }

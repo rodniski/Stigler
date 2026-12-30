@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -108,6 +109,7 @@ internal fun ColumnScope.GymScreen(
                 Modifier
                     .weight(if (demo != null && demo.poses.isNotEmpty() && isWide(demo)) 1.35f else 1f)
                     .fillMaxHeight()
+                    .testTag("demo")
                     .clip(RoundedCornerShape(26.dp))
                     .clickable(enabled = demo != null, role = Role.Button, onClickLabel = "Abrir a demonstração em tela cheia", onClick = onOpenDemo),
             ) {

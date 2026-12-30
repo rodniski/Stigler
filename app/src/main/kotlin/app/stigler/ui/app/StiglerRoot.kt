@@ -35,6 +35,7 @@ import app.stigler.core.demo.DemoExercise
 import app.stigler.core.demo.DemoRenderer
 import app.stigler.core.model.Meal
 import app.stigler.data.BanUndo
+import app.stigler.data.StiglerRepository
 import app.stigler.ui.MenuLine
 import app.stigler.ui.StiglerViewModel
 import app.stigler.ui.UiEvent
@@ -89,12 +90,17 @@ private suspend fun writeText(context: Context, uri: Uri, text: String): Boolean
     }.getOrDefault(false)
 }
 
-/** Raiz do app: uma cena do Stig por trás e a tela da vez por cima. */
+/**
+ * Raiz do app: uma cena do Stig por trás e a tela da vez por cima.
+ *
+ * @param repository só para testes; por padrão usa o do aplicativo.
+ */
 @Composable
-fun StiglerRoot() {
+fun StiglerRoot(repository: StiglerRepository? = null) {
     val context = LocalContext.current
-    val app = context.applicationContext as StiglerApp
-    val vm: StiglerViewModel = viewModel(factory = StiglerViewModel.factory(app.repository))
+    val vm: StiglerViewModel = viewModel(
+        factory = StiglerViewModel.factory(repository ?: (context.applicationContext as StiglerApp).repository),
+    )
     val ui by vm.ui.collectAsStateWithLifecycle()
     val gym by vm.gym.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
