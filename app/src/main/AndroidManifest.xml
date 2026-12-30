@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Só para o modo "Junto comigo", que marca o ritmo do exercício. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:name=".StiglerApp"
         android:allowBackup="false"
