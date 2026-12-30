@@ -1,6 +1,7 @@
 // Módulo Kotlin puro: domínio + solver. Não pode depender de nada do Android.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 java {
@@ -16,6 +17,8 @@ kotlin {
 
 dependencies {
     implementation(libs.ojalgo)
+    // JSON de importação, exportação e backup. Kotlin puro, sem Android.
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
