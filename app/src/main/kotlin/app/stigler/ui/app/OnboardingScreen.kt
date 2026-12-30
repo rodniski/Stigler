@@ -506,7 +506,7 @@ private fun WorkContent(setup: SetupUi) {
                 StatTile(setup.weekCost?.let { "R$ ${Math.round(it)}" } ?: "sem dado", "na semana, estimado", StigColors.food(5), Modifier.weight(1f))
                 StatTile("${setup.workouts}", if (setup.workouts == 1) "treino" else "treinos", StigColors.food(6), Modifier.weight(1f))
             }
-            Note("Os preços são estimativas até você ler uma nota do mercado. As metas e a ficha são gerais: não substituem nutricionista, médico ou professor.")
+            Note("Os preços são estimativas, só uma ordem de grandeza. As metas e a ficha são gerais: não substituem nutricionista, médico ou professor.")
         }
         SetupUi.State.BLOCKED -> {
             Text(

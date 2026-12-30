@@ -1,5 +1,7 @@
 package app.stigler.core.io
 
+import app.stigler.core.profile.Sex
+import app.stigler.core.profile.Goal
 import app.stigler.core.foods.FoodBase
 import app.stigler.core.menu.MenuGenerator
 import app.stigler.core.menu.MenuRequest
@@ -269,6 +271,12 @@ class JsonTest {
         assertEquals(withBase, ok(BackupJson.decode(BackupJson.encode(withBase))).value)
         val empty = Backup("", "", emptyList(), emptyList(), emptySet(), null, emptyList(), emptyList(), emptyList(), emptyList())
         assertEquals(empty, ok(BackupJson.decode(BackupJson.encode(empty))).value)
+        // Perfil fictício: respostas do onboarding vão e voltam, inclusive as não respondidas.
+        val profile = BackupProfile(100.0, 170.0, "2000-01-01", Sex.FEMALE, Goal.GAIN_MUSCLE, 4, setOf(Allergen.LACTOSE, Allergen.SOJA), setOf(FoodGroup.MIUDOS), true)
+        for (p in listOf(profile, BackupProfile(null, null, null, null, null, null, emptySet(), emptySet(), false))) {
+            val withProfile = backup.copy(profile = p)
+            assertEquals(withProfile, ok(BackupJson.decode(BackupJson.encode(withProfile))).value)
+        }
     }
 
     @Test

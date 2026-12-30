@@ -11,7 +11,7 @@ Há duas chaves possíveis. O workflow **Android** escolhe sozinho:
 | Com `STIGLER_KEYSTORE_BASE64` e `STIGLER_KEYSTORE_PASSWORD` | chave privada dos secrets |
 
 Trocar de uma para a outra muda a assinatura: o app instalado precisa ser **desinstalado uma vez**
-(os dados locais se perdem; exporte o backup antes, quando ele existir).
+(os dados locais se perdem; exporte o backup antes, em Ajustes → Avançado → Salvar backup).
 
 ## Chave de debug pública (`stigler-debug.p12`)
 

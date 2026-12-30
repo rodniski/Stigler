@@ -3,6 +3,7 @@ package app.stigler.data
 import androidx.room3.withWriteTransaction
 import app.stigler.core.io.Backup
 import app.stigler.core.io.BackupJson
+import app.stigler.core.io.BackupProfile
 import app.stigler.core.io.BackupMenuItem
 import app.stigler.core.io.BackupSession
 import app.stigler.core.io.BackupSet
@@ -518,6 +519,19 @@ class StiglerRepository(
             },
             weights = dao.weights().map { BackupWeight(it.date, it.kg) },
             xp = dao.xp().mapNotNull(::toXpEvent),
+            profile = dao.profile()?.let { p ->
+                BackupProfile(
+                    weightKg = p.weightKg,
+                    heightCm = p.heightCm,
+                    birthDate = p.birthDate,
+                    sex = Sex.entries.firstOrNull { it.name == p.sex },
+                    goal = Goal.entries.firstOrNull { it.name == p.goal },
+                    trainingDays = p.trainingDays,
+                    allergens = names(p.allergens, Allergen.entries),
+                    avoidedGroups = names(p.avoidedGroups, FoodGroup.entries),
+                    done = p.done,
+                )
+            },
         )
         BackupJson.encode(backup)
     }
@@ -564,6 +578,27 @@ class StiglerRepository(
             dao.insertWeights(backup.weights.map { WeightEntity(it.date, it.kg) })
             dao.clearXp()
             dao.insertXp(backup.xp.map { XpEntity(it.date.toString(), it.reason.name) })
+            // Backup antigo não tem perfil: as respostas do aparelho ficam, e o onboarding não
+            // reabre, porque o backup já traz alimentos, metas e ficha.
+            val p = backup.profile
+            dao.insertProfile(
+                if (p == null) {
+                    (dao.profile() ?: ProfileEntity()).copy(id = 1, done = true)
+                } else {
+                    ProfileEntity(
+                        id = 1,
+                        weightKg = p.weightKg,
+                        heightCm = p.heightCm,
+                        birthDate = p.birthDate,
+                        sex = p.sex?.name,
+                        goal = p.goal?.name,
+                        trainingDays = p.trainingDays,
+                        allergens = p.allergens.joinToString(",") { it.name },
+                        avoidedGroups = p.avoidedGroups.joinToString(",") { it.name },
+                        done = p.done,
+                    )
+                },
+            )
         }
     }
 

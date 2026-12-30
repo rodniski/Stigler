@@ -3,32 +3,74 @@
 [![Android](https://github.com/rodniski/Stigler/actions/workflows/android.yml/badge.svg)](https://github.com/rodniski/Stigler/actions/workflows/android.yml)
 
 App Android de dieta e treino, offline e em português do Brasil, de código aberto e feito para uso
-pessoal. O nome vem do
+pessoal. Você responde algumas perguntas e ele monta as metas, o cardápio da semana, a lista de
+compras e a ficha de treino. O nome vem do
 [problema da dieta de Stigler](https://pt.wikipedia.org/wiki/Problema_da_dieta): achar a dieta mais
-barata que cumpre as metas nutricionais. Hoje o que existe é a base do projeto e o solver que
-resolve esse problema.
+barata que cumpre as metas nutricionais.
 
 Stigler é uma ferramenta pessoal, não é orientação médica nem nutricional.
 
 ## Estado atual
 
-> **Fase 1.** O app ainda não serve para acompanhar dieta ou treino.
->
-> **Funciona:** uma única tela de diagnóstico, que resolve uma dieta de exemplo no aparelho, mede o
-> tempo, guarda um histórico das execuções e copia um relatório. O solver passa nos testes em JVM e
-> o APK é gerado pelo CI.
->
-> **Ainda não foi confirmado:** o comportamento do solver em um aparelho Android de verdade.
->
-> **Não existe:** cadastro ou importação de alimentos, cardápio, registro de treino, peso ou
-> refeições, backup e XP. Isso está no [roteiro](#roteiro).
+O fluxo completo existe, mas **nada foi visto rodando em um aparelho Android de verdade**.
 
-Os 10 alimentos do app são **dados de exemplo fictícios** (`SampleDiet`): nomes, preços, valores
-nutricionais e metas foram inventados e não servem para montar uma dieta de verdade.
+**Verificado:** os testes de JVM dos módulos `core` e `app` passam, o APK é gerado no GitHub Actions
+e um teste opcional percorre o fluxo inteiro em Robolectric.
 
-<img src="docs/img/diagnostico.png" width="270" alt="Tela de diagnóstico do Stigler: aviso de dados fictícios, botões para resolver a dieta de exemplo e o resultado com custo total e porções">
+**Limitações conhecidas:**
 
-*Tela de diagnóstico com os dados de exemplo, renderizada fora de um aparelho.*
+- O cardápio de menor custo ainda repete muito macarrão e feijão e pode parecer estranho.
+- Não há café da manhã: as refeições são almoço, lanche e jantar.
+- Os preços são estimativas, não preços de mercado. Para usar os seus, é preciso importar um JSON
+  ([formato](docs/formatos.md)).
+
+## O que o app faz
+
+**Primeiro uso.** O Stig, personagem do app, faz uma pergunta por tela: peso, altura, nascimento,
+sexo para a conta, objetivo, dias de treino, alergias e o que você não come. Dá para pular qualquer
+uma ou todas, e rever depois em Ajustes.
+
+**Metas.** São calculadas no aparelho, e o app mostra a conta passo a passo:
+
+- gasto em repouso por Mifflin-St Jeor, vezes um fator de atividade pelos dias de treino;
+- para perder gordura, déficit de 20% limitado a 500 kcal; para ganhar massa, superávit de 10%
+  limitado a 300 kcal;
+- pisos de segurança de energia, faixas de proteína e gordura, mínimos de carboidrato e fibra,
+  vitaminas e minerais.
+
+São estimativas gerais para adultos, que não substituem nutricionista ou médico. Sem peso, altura,
+nascimento ou sexo não há conta: entram valores de referência, e o app avisa. As referências das
+DRIs no código foram escritas de memória e **não foram conferidas contra as fontes**.
+
+**Cardápio, compras e ficha.** O app instala a base de 117 alimentos, gera 7 dias de cardápio pelo
+menor custo que cumpre as metas, a lista de compras e uma ficha de treino conforme os dias
+informados (A/B, A/B/C e assim por diante; com 0 dias, não há treinos). Se não houver solução, ele
+diz qual limite travou, sem afrouxar meta.
+
+O cardápio respeita as alergias e os grupos evitados e tem um teto de gramas por grupo de alimento
+(há também mínimo de verduras e de frutas). Há ainda uma estrutura de prato (porção mínima quando o
+alimento entra e pouca variedade por tipo), que é só preferência: se o dia não fechar com ela, é
+abandonada.
+
+**No dia a dia:**
+
+- início com o Stig e um raio para cada nutriente;
+- registro de refeição, travar um alimento ou banir (com desfazer);
+- semana e lista de compras;
+- treino com carga, repetições e RIR (repetições sobrando), progressão dupla e demonstração
+  animada do exercício;
+- XP: treino feito +50, proteína batida +30, dia registrado +20, semana fechada +100. Nunca por
+  perder peso ou comer menos;
+- em Ajustes, respostas, conta das metas e registro de peso. Em **Ajustes → Avançado**, importar
+  JSON, backup, tolerância de otimalidade, diagnóstico do solver e folha de poses.
+
+<img src="docs/img/diagnostico.png" width="270" alt="Tela de diagnóstico do solver: aviso de dados fictícios, botões para resolver a dieta de exemplo e o resultado com custo total e porções">
+
+*Tela de diagnóstico do solver, hoje em Ajustes → Avançado, com dados de exemplo, renderizada fora
+de um aparelho.*
+
+Os dados de exemplo (usados no diagnóstico e em "Carregar dados de exemplo") são **fictícios**:
+não servem para montar uma dieta de verdade.
 
 ## Instalar
 
@@ -42,8 +84,10 @@ celular:
 4. Abra o arquivo. Na primeira vez, o Android pede para permitir "instalar apps desconhecidos" para
    o navegador ou o gerenciador de arquivos: permita e volte.
 
-Para atualizar, repita os passos e instale **por cima**, sem desinstalar. O histórico da tela deve
-continuar lá. Desinstalar apaga os dados, e não há backup.
+Para atualizar, repita os passos e instale **por cima**, sem desinstalar. Os dados devem continuar
+lá (não conferido em aparelho). Desinstalar apaga os dados: antes, salve um backup em **Ajustes →
+Avançado → Salvar backup**. O backup leva as respostas das perguntas, alimentos, metas, ficha,
+cardápio, treinos, peso e XP. Para restaurar, use **Importar arquivo** no mesmo lugar.
 
 Os artifacts expiram em 30 dias. Para gerar um novo, use **Actions → Android → Run workflow** (exige
 permissão de escrita; fora disso, faça um fork).
@@ -70,8 +114,9 @@ As regras:
 - **A resposta é conferida de novo.** Limites, porções inteiras e nutrientes são recalculados antes
   de a solução ser aceita.
 - **A tolerância vale só para o custo.** `optimalityTolerance = 0.03` aceita uma dieta até 3% acima
-  da mais barata. O padrão é 0 (ótimo exato). Como o ojAlgo só aceita folgas em potências de dez,
-  3% roda internamente como 1%: pode ser mais rigoroso que o pedido, nunca mais frouxo.
+  da mais barata. Na API o padrão é 0 (ótimo exato); o app usa 3%, ajustável em Ajustes →
+  Avançado. Como o ojAlgo só aceita folgas em potências de dez, 3% roda internamente como 1%: pode
+  ser mais rigoroso que o pedido, nunca mais frouxo.
 
 Exemplo de uso da API do módulo `core`, com números fictícios:
 
@@ -122,12 +167,20 @@ when (val solucao = OjAlgoDietSolver().solve(problema)) {
 
 ```
 core/       Kotlin puro, sem Android
-  model/      nutrientes
+  model/      alimentos e nutrientes
+  profile/    perfil, filtro de alergias e grupos, conta das metas
+  foods/      leitura da base de alimentos embarcada
   solver/     DietProblem, DietSolution, DietSolver, OjAlgoDietSolver
-  sample/     dieta de exemplo fictícia
+  menu/       gerador de cardápio, estrutura de prato, diagnóstico de "sem solução"
+  workout/    gerador de ficha e progressão dupla
+  demo/       demonstrações animadas dos exercícios
+  xp/         regras de XP
+  io/         formatos JSON (alimentos, ficha, backup)
+  sample/     dados de exemplo fictícios
 app/        app Android (app.stigler)
-  data/       banco Room com o histórico de execuções
-  ui/         tela de diagnóstico, ViewModel e tema
+  data/       banco Room e repositório
+  ui/         telas (ui/app), Stig, demonstração, diagnóstico e tema
+tools/      gerador da base de alimentos
 keystore/   chave de debug pública e instruções de assinatura
 ```
 
@@ -139,6 +192,7 @@ keystore/   chave de debug pública e instruções de assinatura
 | Jetpack Compose (BOM) + Material 3 | 2026.12.00 |
 | Room / SQLite embutido | 3.0.3 / 2.7.1 |
 | Coroutines | 1.11.0 |
+| kotlinx.serialization (JSON) | 1.13.0 |
 | ojAlgo | 57.7.0 |
 
 As versões das bibliotecas ficam em [`gradle/libs.versions.toml`](gradle/libs.versions.toml). O
@@ -150,17 +204,21 @@ Android.
 O CI usa JDK 21 (Temurin). Só o módulo `:app` precisa do Android SDK.
 
 ```sh
-./gradlew :core:test                 # testes do modelo e do solver (JVM pura)
-./gradlew :app:testDebugUnitTest     # testes do ViewModel
+./gradlew :core:test                 # testes do módulo core (JVM pura)
+./gradlew :app:testDebugUnitTest     # testes do app
 ./gradlew :app:assembleDebug         # APK em app/build/outputs/apk/debug/
+
+# opcional: percorre o fluxo em Robolectric e grava as telas em app/build/capturas/
+./gradlew :app:testDebugUnitTest -Pcapturas --tests '*Capturas*' --tests '*Fluxo*'
 ```
 
 ## Privacidade e dados
 
-- Sem backend, sem login e sem telemetria. O
-  [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) não declara nenhuma permissão, nem a de
-  internet.
-- Os dados ficam no aparelho, e o backup automático do Android está desligado.
+- Funciona offline, sem backend, sem login e sem telemetria. O
+  [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) não pede internet; a única permissão
+  declarada é a de vibrar, para o ritmo na demonstração do exercício.
+- Os dados ficam no aparelho e não saem dele, a não ser no arquivo de backup que você salvar. O
+  backup automático do Android está desligado.
 - O repositório é público e **não recebe dados pessoais**: o [`.gitignore`](.gitignore) bloqueia os
   nomes usuais de fichas, cardápios, preços, bancos, backups e exportações. Isso não substitui
   conferir o que vai no commit.
@@ -170,14 +228,13 @@ O CI usa JDK 21 (Temurin). Só o módulo `:app` precisa do Android SDK.
 
 Nada desta seção está pronto.
 
-- **Fase 2:** importar alimentos, preços e ficha por JSON; backup e restauração; gerar cardápio,
-  travar ou banir alimentos, ver custo e nutrientes do dia; registrar peso, refeições e treino
-  (carga, repetições, RIR) com progressão dupla; XP.
-- **Fase 3** (em planejamento): Thompson sampling para gosto, filtro de Kalman para gasto calórico e
-  Health Connect.
+- Embarcar a TACO (4ª ed., NEPA/Unicamp), que permite reprodução citando a fonte.
+- Atualizar preços lendo o QR code da NFC-e.
+- Café da manhã e cardápios menos repetitivos.
+- Thompson sampling para gosto, filtro de Kalman para gasto calórico e Health Connect.
 
-Uma regra de projeto para a gamificação: XP só por **treino feito**, **proteína batida** e **dia
-registrado**, nunca por perder peso ou comer menos.
+Uma regra de projeto para a gamificação: XP só por **treino feito**, **proteína batida**, **dia
+registrado** e **semana fechada**, nunca por perder peso ou comer menos.
 
 ## Contribuir
 
@@ -216,6 +273,11 @@ pessoais nem dados de tabelas nutricionais licenciadas.
   - Os alergênicos são uma marcação de cautela, não substituem o rótulo do produto.
 
   A curadoria e o script que gera o arquivo estão em [`tools/base-alimentos`](tools/base-alimentos).
-- **TACO e TBCA:** o projeto **não distribui** dados dessas tabelas, e nenhum valor delas foi usado
-  na base embarcada. Quem tiver direito de usar outra fonte importa os próprios dados pelo formato
-  de [docs/formatos.md](docs/formatos.md).
+- **Outras fontes:** nenhum valor delas está na base embarcada hoje.
+  - **TACO** (4ª ed., NEPA/Unicamp) permite reprodução citando a fonte; ainda não está embarcada.
+  - **TBCA** não permite reprodução e não é usada.
+  - **Menor Preço** (Nota Paraná): os termos de uso proíbem acesso automatizado e não há API
+    pública para terceiros; não foi integrado.
+
+  Quem tiver direito de usar outra fonte importa os próprios dados pelo formato de
+  [docs/formatos.md](docs/formatos.md).

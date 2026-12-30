@@ -103,9 +103,16 @@ Exemplo completo: [exemplo-ficha.json](exemplo-ficha.json).
  "sessoes": [{"data": "2000-01-01", "treino": "A", "terminada": true, "series": [
    {"exercicio": "supino", "indice": 0, "carga_kg": null, "repeticoes": 10, "rir": 2}]}],
  "pesos": [{"data": "2000-01-01", "kg": 100}],
- "xp": [{"data": "2000-01-01", "motivo": "workout_done"}]}
+ "xp": [{"data": "2000-01-01", "motivo": "workout_done"}],
+ "perfil": {"peso_kg": 100, "altura_cm": null, "nascimento": "2000-01-01", "sexo": "female",
+            "objetivo": "maintain", "dias_treino": 3, "alergias": ["leite"], "nao_come": [],
+            "concluido": true}}
 ```
 
 - `alimentos`, `metas` e `ficha` seguem os formatos acima.
 - `carga_kg` `null` = peso do corpo.
+- `perfil` (opcional): respostas das perguntas iniciais; `null` = não respondida. `sexo`: `male`
+  ou `female`. `objetivo`: `lose_fat`, `maintain` ou `gain_muscle`. `alergias` e `nao_come` usam
+  os valores de `alergenicos` e `grupo`. `concluido`: se as perguntas foram terminadas (ausente =
+  `true`). Backup sem `perfil` mantém as respostas que estão no aparelho.
 - Um backup de versão mais nova que a do app é recusado: atualize o app.

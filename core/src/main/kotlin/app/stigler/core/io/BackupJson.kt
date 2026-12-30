@@ -8,7 +8,12 @@ import app.stigler.core.solver.NutrientConstraint
 import app.stigler.core.workout.Routine
 import app.stigler.core.xp.XpEvent
 import app.stigler.core.xp.XpReason
+import app.stigler.core.model.Allergen
+import app.stigler.core.model.FoodGroup
+import app.stigler.core.profile.Goal
+import app.stigler.core.profile.Sex
 import java.time.LocalDate
+import kotlinx.serialization.json.putJsonObject
 import java.time.format.DateTimeParseException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.add
@@ -29,6 +34,21 @@ data class Backup(
     val sessions: List<BackupSession>,
     val weights: List<BackupWeight>,
     val xp: List<XpEvent>,
+    /** Respostas do onboarding. `null` = backup antigo, sem perfil. */
+    val profile: BackupProfile? = null,
+)
+
+/** Respostas do onboarding. Campo `null` = não respondido. [done] = onboarding terminado. */
+data class BackupProfile(
+    val weightKg: Double?,
+    val heightCm: Double?,
+    val birthDate: String?,
+    val sex: Sex?,
+    val goal: Goal?,
+    val trainingDays: Int?,
+    val allergens: Set<Allergen>,
+    val avoidedGroups: Set<FoodGroup>,
+    val done: Boolean,
 )
 
 data class BackupMenuItem(
@@ -95,6 +115,27 @@ object BackupJson {
                 }
                 reason?.let { XpEvent(date, it) }
             },
+            profile = root.optObject("perfil")?.let { node ->
+                fun <T : Enum<T>> one(key: String, all: List<T>): T? = node.optString(key)?.let { text ->
+                    all.firstOrNull { it.name.equals(text.trim(), ignoreCase = true) }
+                        ?: null.also { warnings.add("${node.where}: valor desconhecido \"$text\" em \"$key\", ignorado.") }
+                }
+                fun <T : Enum<T>> many(key: String, all: List<T>): Set<T> = node.optStrings(key).orEmpty().mapNotNull { text ->
+                    all.firstOrNull { it.name.equals(text.trim(), ignoreCase = true) }
+                        ?: null.also { warnings.add("${node.where}: valor desconhecido \"$text\" em \"$key\", ignorado.") }
+                }.toSet()
+                BackupProfile(
+                    weightKg = node.optNumber("peso_kg"),
+                    heightCm = node.optNumber("altura_cm"),
+                    birthDate = node.optString("nascimento")?.also { node.date("nascimento") },
+                    sex = one("sexo", Sex.entries),
+                    goal = one("objetivo", Goal.entries),
+                    trainingDays = node.optInt("dias_treino"),
+                    allergens = many("alergias", Allergen.entries),
+                    avoidedGroups = many("nao_come", FoodGroup.entries),
+                    done = node.optBoolean("concluido") ?: true,
+                )
+            },
         )
     }
 
@@ -154,6 +195,19 @@ object BackupJson {
                         put("data", it.date.toString())
                         put("motivo", it.reason.name.lowercase())
                     }
+                }
+            }
+            backup.profile?.let { profile ->
+                putJsonObject("perfil") {
+                    put("peso_kg", profile.weightKg)
+                    put("altura_cm", profile.heightCm)
+                    put("nascimento", profile.birthDate)
+                    put("sexo", profile.sex?.name?.lowercase())
+                    put("objetivo", profile.goal?.name?.lowercase())
+                    put("dias_treino", profile.trainingDays)
+                    putJsonArray("alergias") { Allergen.entries.filter { it in profile.allergens }.forEach { add(it.name.lowercase()) } }
+                    putJsonArray("nao_come") { FoodGroup.entries.filter { it in profile.avoidedGroups }.forEach { add(it.name.lowercase()) } }
+                    put("concluido", profile.done)
                 }
             }
         },

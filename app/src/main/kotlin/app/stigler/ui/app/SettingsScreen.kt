@@ -176,7 +176,7 @@ internal fun ColumnScope.SettingsScreen(
             BigButton("Importar arquivo", onClick = onImport, style = BigButtonStyle.ALT, enabled = !busy)
             BigButton("Salvar backup", onClick = onBackup, style = BigButtonStyle.CREAM, enabled = !busy && ui.hasFoods)
             Text(
-                "O backup leva alimentos, metas, ficha, cardápio, treinos, peso e XP. Ele fica onde você salvar; o app não envia nada. Restaurar um backup substitui o que está no app.",
+                "O backup leva suas respostas, alimentos, metas, ficha, cardápio, treinos, peso e XP. Ele fica onde você salvar; o app não envia nada. Restaurar um backup substitui o que está no app.",
                 style = small,
                 color = StigColors.ink,
             )

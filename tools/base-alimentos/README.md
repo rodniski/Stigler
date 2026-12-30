@@ -37,9 +37,8 @@ a byte.
   `"preco_estimado": true`.
 - Só entram alimentos prontos para comer (cozidos, assados, grelhados, ou crus quando se comem
   crus). Quando o item da USDA é só parecido com o alimento brasileiro, explique em `observacao`.
-- `max_porcoes_dia` é o teto de cada alimento sozinho. O gerador de cardápio não tem teto por
-  grupo: muitos alimentos parecidos e baratos (vários feijões, por exemplo) acabam somados no mesmo
-  dia. Por isso a base tem poucos itens por família.
+- `max_porcoes_dia` é o teto de cada alimento sozinho. O teto por grupo e a variedade por tipo
+  ficam no app, em `MenuShape.kt`, e dependem do campo `grupo` de cada item: preencha sempre.
 - Não use dados da TACO nem da TBCA aqui.
 
 Fonte e licença: USDA FoodData Central, domínio público (CC0 1.0). Veja a seção "Licenças" do
