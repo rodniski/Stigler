@@ -191,6 +191,31 @@ pessoais nem dados de tabelas nutricionais licenciadas.
   [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt); ojAlgo é
   [MIT](https://github.com/optimatika/ojAlgo/blob/master/LICENSE); o SQLite embutido é
   [domínio público](https://www.sqlite.org/copyright.html). JUnit 4 (EPL-1.0) é usado só nos testes.
-- **Tabelas nutricionais (TACO, TBCA, rótulos):** o projeto **não distribui** dados de nenhuma
-  tabela. Cada pessoa importa os próprios dados, da fonte que tiver direito de usar (a importação
-  está prevista para a Fase 2).
+- **Base de alimentos embarcada:** a composição nutricional de
+  [`core/src/main/resources/alimentos/base.json`](core/src/main/resources/alimentos/base.json) vem
+  do [USDA FoodData Central](https://fdc.nal.usda.gov/), conjunto SR Legacy (abril de 2018,
+  [arquivo original](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip)).
+  A USDA declara na [página inicial do FoodData Central](https://fdc.nal.usda.gov/), em
+  "Licensing", que os dados são de domínio público, sem direito autoral, publicados sob
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), e pede que a fonte seja citada.
+  A citação sugerida por ela, com a data em que o arquivo foi baixado:
+
+  > U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition
+  > Research Center. FoodData Central. [Internet]. [cited 2026 Dec 30]. Available from
+  > https://fdc.nal.usda.gov/.
+
+  Cada alimento da base guarda o código do item na USDA, a licença e o link. O que **não** é da
+  USDA:
+  - Os nomes em português, os grupos, os alergênicos, as porções e os limites diários são do
+    projeto. A correspondência com os alimentos brasileiros **pode ser aproximada** (por exemplo,
+    "collards" para couve-manteiga e "pinto beans" para feijão-carioca); quando é, o item leva uma
+    `observacao`. Os alimentos da USDA são preparados sem sal: o sódio não conta o sal de cozinha.
+  - Os **preços são estimativas** de ordem de grandeza feitas pelo projeto, não preços pesquisados,
+    e saem marcados (`"preco_estimado": true`). O rendimento (peso pronto por peso comprado)
+    também é estimado.
+  - Os alergênicos são uma marcação de cautela, não substituem o rótulo do produto.
+
+  A curadoria e o script que gera o arquivo estão em [`tools/base-alimentos`](tools/base-alimentos).
+- **TACO e TBCA:** o projeto **não distribui** dados dessas tabelas, e nenhum valor delas foi usado
+  na base embarcada. Quem tiver direito de usar outra fonte importa os próprios dados pelo formato
+  de [docs/formatos.md](docs/formatos.md).

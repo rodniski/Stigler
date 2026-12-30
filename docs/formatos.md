@@ -21,7 +21,10 @@ Exemplo completo: [exemplo-alimentos.json](exemplo-alimentos.json).
  "alimentos": [
    {"id": "arroz", "nome": "Arroz cozido", "nome_curto": "Arroz", "porcao_g": 100,
     "preco_porcao": 0.50, "refeicoes": ["almoco", "jantar"], "max_porcoes_dia": 4,
-    "nutrientes": {"energia_kcal": 150, "proteina_g": 3, "vitamina_k_ug": null}}],
+    "nutrientes": {"energia_kcal": 150, "proteina_g": 3, "vitamina_k_ug": null},
+    "grupo": "cereais", "alergenicos": [], "preco_estimado": true, "rendimento": 2.5,
+    "fonte": {"nome": "Tabela de exemplo", "id": "123", "licenca": "Licença de exemplo",
+              "url": "https://example.org/123"}}],
  "metas": [{"nutriente": "proteina_g", "min": 120}, {"nutriente": "sodio_mg", "max": 2300}]}
 ```
 
@@ -35,6 +38,36 @@ Exemplo completo: [exemplo-alimentos.json](exemplo-alimentos.json).
   `zinco_mg`, `vitamina_k_ug`.
 - `metas`: por dia, com `min` e/ou `max`. O gerador nunca afrouxa uma meta: se não houver
   cardápio possível, ele avisa.
+
+Campos opcionais de cada alimento (ausentes = não informados):
+
+- `grupo`: `cereais`, `tuberculos`, `leguminosas`, `verduras`, `frutas`, `carne_bovina`,
+  `carne_suina`, `aves`, `miudos`, `peixes`, `ovos`, `laticinios`, `oleaginosas`, `oleos` ou
+  `outros`.
+- `alergenicos`: lista com `leite`, `lactose`, `ovo`, `amendoim`, `castanhas`, `soja`, `gluten`,
+  `peixe`, `crustaceos`, `gergelim`. Leite comum leva `leite` e `lactose`; leite sem lactose, só
+  `leite`.
+- Um `grupo` ou alergênico que o app não conhece vira **aviso** e é ignorado, não recusa o arquivo.
+  Confira a grafia: um alergênico ignorado deixa de filtrar o alimento.
+- `preco_estimado`: `true` = o preço é uma estimativa, ainda não confirmada por uma compra.
+  Ausente = `false`.
+- `rendimento`: gramas prontas para comer por grama comprada, maior que zero (arroz seco rende
+  perto de 2,7; peito de frango cru, perto de 0,7). Serve para a lista de compras e para converter
+  o preço de compra: `preco_porcao = preço por kg comprado ÷ rendimento × porcao_g ÷ 1000`.
+- `fonte`: de onde veio a composição nutricional. `nome` e `licenca` são obrigatórios dentro dela;
+  `id` (código do item na fonte, como texto) e `url` são opcionais. Sem `fonte`, o dado é de quem
+  preencheu o arquivo.
+
+### Base embarcada
+
+O app traz uma base própria nesse mesmo formato, em
+[`core/src/main/resources/alimentos/base.json`](../core/src/main/resources/alimentos/base.json),
+com `"exemplo": false`. Ela é gerada por [`tools/base-alimentos`](../tools/base-alimentos) a partir
+do USDA FoodData Central (SR Legacy) e não é editada à mão. Além dos campos acima, o arquivo leva
+chaves que o app hoje ignora e que servem para auditoria: `fontes` e `notas` no topo, e, em cada
+alimento, `observacao` (quando a correspondência com o alimento brasileiro é aproximada) e, dentro
+de `fonte`, `ndb` e `descricao_original`. Nela, todos os preços são estimativas
+(`"preco_estimado": true`).
 
 ## Ficha de treino (`stigler.ficha`)
 
