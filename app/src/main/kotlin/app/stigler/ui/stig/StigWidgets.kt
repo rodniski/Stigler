@@ -910,15 +910,10 @@ fun Flash(
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                buildAnnotatedString {
-                    append("+$xp")
-                    withStyle(SpanStyle(fontSize = 34.sp)) { append(" XP") }
-                },
-                style = StigType.display.copy(fontSize = 92.sp),
-                color = StigColors.ink,
-                maxLines = 1,
-            )
+            Row {
+                Text("+$xp", modifier = Modifier.alignByBaseline(), style = StigType.display.copy(fontSize = 92.sp), color = StigColors.ink, maxLines = 1)
+                Text(" XP", modifier = Modifier.alignByBaseline(), style = StigType.display.copy(fontSize = 34.sp), color = StigColors.ink, maxLines = 1)
+            }
             Text(
                 caption,
                 modifier = Modifier

@@ -117,7 +117,7 @@ fun StigGalleryScreen(
     var setsDone by remember { mutableIntStateOf(1) }
     var bodyweight by remember { mutableStateOf(false) }
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var xpTarget by remember { mutableStateOf(Offset.Zero) }
+    var xpPill by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     val rays = remember(dinnerDone) {
         if (dinnerDone) DemoRays.map { if (it.fraction == null) it else it.copy(fraction = 1f, lit = true) } else DemoRays
@@ -140,7 +140,14 @@ fun StigGalleryScreen(
         xp += amount
         flash = true
         controller.celebrate()
-        controller.flyXp(xpTarget) { xpShown = xp }
+        val r = root
+        val pill = xpPill
+        if (r != null && pill != null && r.isAttached && pill.isAttached) {
+            val target = r.localPositionOf(pill, Offset.Zero) + with(density) { Offset(60.dp.toPx(), 16.dp.toPx()) }
+            controller.flyXp(target) { xpShown = xp }
+        } else {
+            xpShown = xp
+        }
         scope.launch {
             delay(2200)
             flash = false
@@ -197,12 +204,7 @@ fun StigGalleryScreen(
                         xp = xpShown,
                         hideHeadline = flash,
                         onXp = { party(50) },
-                        onXpPlaced = { coords ->
-                            val r = root
-                            if (r != null && r.isAttached && coords.isAttached) {
-                                xpTarget = r.localPositionOf(coords, Offset.Zero) + with(density) { Offset(60.dp.toPx(), 16.dp.toPx()) }
-                            }
-                        },
+                        onXpPlaced = { xpPill = it },
                         onGo = {
                             selectedRay = null
                             tab = it

@@ -262,6 +262,15 @@ internal class StigEngine(context: Context) {
         }
     }
 
+    /** Tamanho da cena em dp, vindo do layout. */
+    fun setSize(widthDp: Float, heightDp: Float) {
+        if (wDp != widthDp || hDp != heightDp) {
+            wDp = widthDp
+            hDp = heightDp
+            touch()
+        }
+    }
+
     fun setMode(value: StigMode) {
         if (mode != value) {
             mode = value
@@ -438,6 +447,7 @@ internal class StigEngine(context: Context) {
     /** Verdadeiro quando o laço pode dormir: cena parada e escondida (ou sem animação). */
     fun idle(): Boolean {
         if (dirty || pCount > 0 || wipeOn) return false
+        if (!started) return true // ainda sem tamanho ou sem área livre: espera o layout
         if (!(reduced || mode == StigMode.HIDDEN)) return false
         if (clock < happyUntil || clock < liftUntil || arriving >= 0f) return false
         for (i in blobs.indices) if (blobs[i].st == Blob.EAT || blobs[i].eatDelay >= 0f) return false
@@ -805,9 +815,9 @@ internal class StigEngine(context: Context) {
 
     /** Avança a simulação em [dtRaw] segundos. */
     fun step(dtRaw: Float) {
+        dirty = false
         if (wDp <= 0f) return
         val dt = dtRaw.coerceIn(0.001f, 0.034f)
-        dirty = false
         clock += dt
         if (!reduced) time += dt
         if (!started) {
@@ -1223,11 +1233,8 @@ internal class StigEngine(context: Context) {
     fun draw(canvas: Canvas, widthPx: Float, heightPx: Float, density: Float, fontScale: Float) {
         val w = widthPx / density
         val h = heightPx / density
-        if (w != wDp || h != hDp) {
-            wDp = w
-            hDp = h
-            dirty = true
-        }
+        wDp = w
+        hDp = h
         textScale = fontScale.coerceIn(0.85f, 1.3f)
         if (!started) start()
         if (reduced && started) {
@@ -1247,13 +1254,11 @@ internal class StigEngine(context: Context) {
         }
         canvas.save()
         canvas.scale(density, density)
-        fill.color = bg
-        canvas.drawRect(0f, 0f, w, h, fill)
+        canvas.drawColor(bg)
         if (wipeOn) {
             // A cor antiga cobre tudo e a nova abre em círculo a partir do toque.
             val e = 1f - (1f - min(1f, wipeT)).pow(3)
-            fill.color = wipeFrom
-            canvas.drawRect(0f, 0f, w, h, fill)
+            canvas.drawColor(wipeFrom)
             fill.color = bg
             canvas.drawCircle(wipeX, wipeY, e * hypot(w, h) * 1.05f, fill)
         }
@@ -1312,20 +1317,25 @@ internal class StigEngine(context: Context) {
         c.drawPath(path, fill)
         val bd = band.x
         if (bd > 0.04f) {
-            c.save()
-            clip.rewind()
-            clip.addCircle(x, y, r + 0.5f, Path.Direction.CW)
-            c.clipPath(clip)
+            // Faixa da testa: duas tiras recortadas pelo círculo da cabeça. O recorte é feito
+            // por interseção de caminhos (e não por clipPath) para não depender do recorte do canvas.
             val a = (255f * bd.coerceIn(0f, 1f)).toInt()
             val by = y - r * 0.9f
+            clip.rewind()
+            clip.addCircle(x, y, r + 0.5f, Path.Direction.CW)
+            path.rewind()
+            path.addRect(x - r, by, x + r, by + r * 0.24f, Path.Direction.CW)
+            path.op(clip, Path.Op.INTERSECT)
             fill.color = cream
             fill.alpha = a
-            c.drawRect(x - r, by, x + r, by + r * 0.24f, fill)
+            c.drawPath(path, fill)
+            path.rewind()
+            path.addRect(x - r, by + r * 0.08f, x + r, by + r * 0.16f, Path.Direction.CW)
+            path.op(clip, Path.Op.INTERSECT)
             fill.color = bandCol
             fill.alpha = a
-            c.drawRect(x - r, by + r * 0.08f, x + r, by + r * 0.16f, fill)
+            c.drawPath(path, fill)
             fill.alpha = 255
-            c.restore()
         }
         drawFace(c, x, y, r)
         c.restore()
@@ -1505,7 +1515,6 @@ internal class StigEngine(context: Context) {
             val mw = r * (0.24f + 0.17f * min(o, 1f))
             val mh = r * 0.52f * o
             val y0 = my - r * 0.05f
-            c.save()
             clip.rewind()
             clip.moveTo(x - mw, y0)
             clip.lineTo(x + mw, y0)
@@ -1514,16 +1523,21 @@ internal class StigEngine(context: Context) {
             clip.close()
             fill.color = mouthCol
             c.drawPath(clip, fill)
-            c.clipPath(clip)
-            fill.color = tongue
+            // língua e dentes só aparecem dentro da boca: interseção de caminhos
             val ty = y0 + mh * 1.08f
-            c.drawOval(x - mw * 0.66f, ty - mh * 0.44f, x + mw * 0.66f, ty + mh * 0.44f, fill)
-            fill.color = cream
+            path.rewind()
+            path.addOval(x - mw * 0.66f, ty - mh * 0.44f, x + mw * 0.66f, ty + mh * 0.44f, Path.Direction.CW)
+            path.op(clip, Path.Op.INTERSECT)
+            fill.color = tongue
+            c.drawPath(path, fill)
             val tw = mw * 0.34f
             val th = min(mh * 0.34f, r * 0.11f)
-            c.drawRoundRect(x - tw - 1.5f, y0 - 4f, x - 1.5f, y0 + th, 3f, 3f, fill)
-            c.drawRoundRect(x + 1.5f, y0 - 4f, x + 1.5f + tw, y0 + th, 3f, 3f, fill)
-            c.restore()
+            path.rewind()
+            path.addRoundRect(x - tw - 1.5f, y0 - 4f, x - 1.5f, y0 + th, 3f, 3f, Path.Direction.CW)
+            path.addRoundRect(x + 1.5f, y0 - 4f, x + 1.5f + tw, y0 + th, 3f, 3f, Path.Direction.CW)
+            path.op(clip, Path.Op.INTERSECT)
+            fill.color = cream
+            c.drawPath(path, fill)
         }
     }
 

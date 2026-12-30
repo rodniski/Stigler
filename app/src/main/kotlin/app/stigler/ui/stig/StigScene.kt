@@ -298,7 +298,12 @@ fun StigScene(
         }
     }
 
-    Box(modifier.onSizeChanged { size = it }) {
+    Box(
+        modifier.onSizeChanged {
+            size = it
+            engine.setSize(it.width / density.density, it.height / density.density)
+        },
+    ) {
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -443,20 +448,35 @@ fun StigScreenLayout(
     scene: @Composable (stageBounds: Rect) -> Unit,
     content: @Composable ColumnScope.(stage: Modifier) -> Unit,
 ) {
-    var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var bounds by remember { mutableStateOf(Rect.Zero) }
-    val stage = remember {
-        Modifier.onGloballyPositioned { coords ->
-            val parent = root
-            if (parent != null && parent.isAttached && coords.isAttached) {
-                val measured = parent.localBoundingBoxOf(coords, clipBounds = false)
-                if (measured != bounds) bounds = measured
+    // A ordem em que o Compose avisa a raiz e a área livre não é garantida: guarda as duas
+    // coordenadas e refaz a conta quando qualquer uma muda.
+    val probe = remember {
+        object {
+            var root: LayoutCoordinates? = null
+            var stage: LayoutCoordinates? = null
+            fun measure() {
+                val r = root
+                val s = stage
+                if (r != null && s != null && r.isAttached && s.isAttached) {
+                    val measured = r.localBoundingBoxOf(s, clipBounds = false)
+                    if (measured != bounds) bounds = measured
+                }
             }
+        }
+    }
+    val stage = remember {
+        Modifier.onGloballyPositioned {
+            probe.stage = it
+            probe.measure()
         }
     }
     Box(
         modifier
-            .onGloballyPositioned { root = it }
+            .onGloballyPositioned {
+                probe.root = it
+                probe.measure()
+            }
             .pointerInput(controller) {
                 awaitPointerEventScope {
                     while (true) {
