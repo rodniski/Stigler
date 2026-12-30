@@ -2,7 +2,14 @@ package app.stigler.ui.solver
 
 import app.stigler.core.model.Nutrients
 import app.stigler.core.solver.DietSolution
+import java.text.NumberFormat
 import java.util.Locale
+
+/** 0.03 -> "3%", em pt-BR e sem zeros sobrando. */
+internal fun percent(value: Double): String =
+    NumberFormat.getPercentInstance(Locale.forLanguageTag("pt-BR"))
+        .apply { maximumFractionDigits = 6 }
+        .format(value)
 
 /**
  * Relatório em texto puro do que está na tela, para copiar e colar fora do app.
@@ -19,8 +26,12 @@ fun buildReport(state: SolverUiState, appVersion: String, device: String): Strin
         null -> appendLine("Resultado: nenhum")
         is DietSolution.Solved -> {
             appendLine(
-                if (solution.provenOptimal) "Resultado: solução ótima"
-                else "Resultado: solução viável (ótimo não comprovado)",
+                when {
+                    !solution.provenOptimal -> "Resultado: solução viável (ótimo não comprovado)"
+                    solution.optimalityTolerance > 0 ->
+                        "Resultado: solução ótima (tolerância de ${percent(solution.optimalityTolerance)})"
+                    else -> "Resultado: solução ótima"
+                },
             )
             appendLine("Custo total: R$ ${num(solution.totalCost)}")
             solution.portions.forEach { appendLine("- ${it.foodName}: ${num(it.portions)} porções, R$ ${num(it.cost)}") }

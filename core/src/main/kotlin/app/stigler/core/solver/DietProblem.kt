@@ -35,9 +35,14 @@ data class NutrientConstraint(
  *
  * @property timeLimitMillis tempo máximo de busca. Estourou sem solução comprovada → o solver
  *   informa isso no resultado; ele nunca afrouxa restrição para "dar um jeito".
+ * @property optimalityTolerance folga RELATIVA de custo aceita (0.03 = 3%): o solver pode parar
+ *   assim que tiver uma dieta com custo COMPROVADAMENTE no máximo `(1 + tolerância) ×` o menor
+ *   custo possível. Vale só para o custo: nenhuma restrição de nutriente ou de porção é afrouxada.
+ *   0 (padrão) = ótimo exato. Deve estar em `[0, 1)`.
  */
 data class DietProblem(
     val foods: List<FoodOption>,
     val constraints: List<NutrientConstraint>,
     val timeLimitMillis: Long = 10_000,
+    val optimalityTolerance: Double = 0.0,
 )

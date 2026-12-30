@@ -15,3 +15,33 @@ captures/
 *.keystore
 *.p12
 !keystore/stigler-debug.p12
+
+# Dados pessoais NUNCA entram no repositório (ele é público).
+# Backups, exportações e arquivos de importação do usuário ficam só no aparelho.
+# Exemplos fictícios versionados usam o prefixo "exemplo-" (ex.: exemplo-ficha.json).
+stigler-backup*
+stigler-export*
+*.stigler.json
+*.stigler-backup
+ficha*.json
+dieta*.json
+cardapio*.json
+cardapio*.md
+lista_compras*
+treino_export*
+Treino_export*
+alimentos*.csv
+precos*.csv
+/backup/
+/backups/
+/export/
+/exports/
+/exportacoes/
+/dados/
+/dados-pessoais/
+/saida/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

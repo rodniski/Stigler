@@ -11,6 +11,7 @@
     <string name="resolvendo">Resolvendo…</string>
     <string name="resultado">Resultado</string>
     <string name="solucao_otima">Solução ótima</string>
+    <string name="solucao_otima_tolerancia">Solução ótima (tolerância de %1$s)</string>
     <string name="solucao_viavel">Solução viável (ótimo não comprovado)</string>
     <string name="custo_total">Custo total: %1$s</string>
     <string name="tempo_solver">Tempo do solver: %1$s ms</string>

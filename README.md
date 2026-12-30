@@ -1,6 +1,7 @@
 # Stigler
 
-App Android pessoal de dieta + treino, offline, em português do Brasil. O nome vem do
+App Android de dieta + treino, offline, em português do Brasil. Código aberto (licença MIT),
+feito para uso pessoal: sem backend, sem login, sem telemetria. O nome vem do
 [problema da dieta de Stigler](https://pt.wikipedia.org/wiki/Problema_da_dieta): achar a dieta
 mais barata que cumpre as metas nutricionais.
 
@@ -37,6 +38,8 @@ Artifacts expiram em 30 dias; é só rodar o workflow de novo (Actions → Andro
 - Nutriente desconhecido é `null`, nunca zero: não conta para cumprir mínimos e o total daquele
   nutriente aparece como **parcial**.
 - A resposta do ojAlgo é conferida de novo (limites, inteiros, nutrientes) antes de ser aceita.
+- Tolerância de otimalidade configurável (`optimalityTolerance`, ex.: 0.03 = até 3% acima do
+  menor custo). O padrão é 0: ótimo exato. A tolerância vale só para o custo, nunca para restrições.
 
 ## Desenvolvimento
 
@@ -48,6 +51,23 @@ Artifacts expiram em 30 dias; é só rodar o workflow de novo (Actions → Andro
 
 Versões em `gradle/libs.versions.toml`. Atenção: o ojAlgo está em 57.7.0 de propósito — a linha
 58.x é compilada para Java 22 e não roda no Android.
+
+## Dados pessoais
+
+O repositório é público. **Nenhum dado pessoal entra nele**: ficha, cardápio, preços, peso,
+backups e exportações ficam só no aparelho (e o `.gitignore` bloqueia os nomes usuais desses
+arquivos). Exemplos versionados são sempre fictícios e levam o prefixo `exemplo-` ou a marca
+"(exemplo)".
+
+## Licenças
+
+- **Stigler**: [MIT](LICENSE).
+- **Dependências do app**: AndroidX/Jetpack (Compose, Room, SQLite), Kotlin e kotlinx são
+  [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt); ojAlgo é
+  [MIT](https://github.com/optimatika/ojAlgo/blob/master/LICENSE); o SQLite embutido é
+  [domínio público](https://www.sqlite.org/copyright.html). JUnit 4 (EPL-1.0) é usado só nos testes.
+- **Tabelas nutricionais (TACO, TBCA, rótulos)**: o projeto **não distribui** dados de nenhuma
+  tabela. Cada pessoa importa os próprios dados, da fonte que tiver direito de usar.
 
 ## Roteiro
 

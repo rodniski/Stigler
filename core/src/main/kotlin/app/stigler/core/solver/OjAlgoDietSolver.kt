@@ -11,6 +11,30 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.round
 
+private const val GAP_PRECISION = 10
+private const val GAP_SCALE = 9
+
+/**
+ * Traduz a tolerância de [DietProblem.optimalityTolerance] para a folga (gap) do ojAlgo 57.7.0.
+ *
+ * O ojAlgo (`IntegerSolver.isOptimalityProven` e `ModelStrategy.isGoodEnough`) para ou poda quando
+ * `custo - limiteInferior <= custo × r`, ou seja, r é relativo à solução ENCONTRADA, o que garante
+ * `custo <= ótimo / (1 - r)`. Para garantir `custo <= ótimo × (1 + t)` é preciso `r <= t / (1 + t)`.
+ *
+ * `r` só pode ser potência de dez (`10^(1 - precisão)`), então é usada a maior que não passa desse
+ * limite: a busca pode ser mais rigorosa que o pedido, nunca mais frouxa. Ex.: t = 0.03 usa r = 1%,
+ * e t = 0.10 também (10% já passaria de 9,09%). Para t = 0 fica r = 1e-9. A parte absoluta
+ * (escala 9, 5e-10) é desprezível para custos em reais.
+ */
+internal fun gapTolerance(tolerance: Double): NumberContext {
+    val maxRelative = tolerance / (1.0 + tolerance)
+    var precision = 2
+    while (precision < GAP_PRECISION && NumberContext.of(precision, GAP_SCALE).relativeError > maxRelative) {
+        precision++
+    }
+    return NumberContext.of(precision, GAP_SCALE)
+}
+
 /**
  * [DietSolver] com programação linear inteira mista do ojAlgo.
  *
@@ -56,8 +80,8 @@ class OjAlgoDietSolver : DietSolver {
 
         val model = ExpressionsBasedModel()
         model.options.time_abort = problem.timeLimitMillis
-        // A folga padrão (~1e-5) deixaria passar como "ótima" uma dieta um pouco mais cara.
-        model.options.integer(IntegerStrategy.DEFAULT.withGapTolerance(NumberContext.of(GAP_PRECISION, GAP_SCALE)))
+        // A folga padrão do ojAlgo deixaria passar como "ótima" uma dieta um pouco mais cara.
+        model.options.integer(IntegerStrategy.DEFAULT.withGapTolerance(gapTolerance(problem.optimalityTolerance)))
 
         val variables: List<Variable> = foods.mapIndexed { i, food ->
             val variable = model.addVariable("x$i")
@@ -161,12 +185,16 @@ class OjAlgoDietSolver : DietSolver {
         val totalCost = portions.sumOf { it.cost }
         if (!totalCost.isFinite()) return reject("custo total inválido")
 
-        return DietSolution.Solved(portions, totalCost, totals, optimal, elapsed())
+        return DietSolution.Solved(portions, totalCost, totals, optimal, problem.optimalityTolerance, elapsed())
     }
 
     /** Devolve a mensagem do primeiro erro, ou `null` se o problema for válido. */
     private fun validate(problem: DietProblem): String? {
         if (problem.timeLimitMillis <= 0) return "O tempo limite deve ser positivo."
+        // Escrito assim para também recusar NaN.
+        if (!(problem.optimalityTolerance >= 0.0 && problem.optimalityTolerance < 1.0)) {
+            return "A tolerância de otimalidade deve ser pelo menos 0 e menor que 1 (ex.: 0.03 = 3%)."
+        }
         if (problem.foods.isEmpty()) return "Nenhum alimento informado."
 
         val ids = HashSet<String>()
@@ -202,8 +230,6 @@ class OjAlgoDietSolver : DietSolver {
     private companion object {
         const val TOLERANCE = 1e-6
         const val ZERO_PORTION = 1e-7
-        const val GAP_PRECISION = 10
-        const val GAP_SCALE = 9
 
         /** Folga de arredondamento: 1e-6 absoluto ou relativo, o que for maior. */
         fun tolerance(limit: Double): Double = TOLERANCE * max(1.0, abs(limit))

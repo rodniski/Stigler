@@ -34,13 +34,19 @@ sealed interface DietSolution {
     /**
      * Dieta que respeita todas as restrições (conferidas de novo depois do solver).
      *
-     * @property provenOptimal `false` quando o tempo acabou antes de provar que é a mais barata.
+     * @property provenOptimal `true` = o custo está comprovadamente dentro da tolerância pedida
+     *   ([DietProblem.optimalityTolerance]); com tolerância 0, é a dieta mais barata. `false` quando
+     *   o tempo acabou antes dessa prova.
+     * @property optimalityTolerance tolerância relativa para a qual a resposta é garantida:
+     *   `totalCost <= (1 + optimalityTolerance) × menor custo possível`. A garantia só existe quando
+     *   [provenOptimal] é `true`.
      */
     data class Solved(
         val portions: List<FoodPortion>,
         val totalCost: Double,
         val nutrients: List<NutrientTotal>,
         val provenOptimal: Boolean,
+        val optimalityTolerance: Double,
         override val solveTimeMillis: Double,
     ) : DietSolution
 

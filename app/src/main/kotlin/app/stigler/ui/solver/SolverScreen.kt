@@ -268,9 +268,12 @@ private fun ResultCard(solution: DietSolution, wallClockMillis: Double?) {
 @Composable
 private fun SolvedContent(solution: DietSolution.Solved) {
     Text(
-        stringResource(
-            if (solution.provenOptimal) R.string.solucao_otima else R.string.solucao_viavel,
-        ),
+        when {
+            !solution.provenOptimal -> stringResource(R.string.solucao_viavel)
+            solution.optimalityTolerance > 0 ->
+                stringResource(R.string.solucao_otima_tolerancia, percent(solution.optimalityTolerance))
+            else -> stringResource(R.string.solucao_otima)
+        },
         style = MaterialTheme.typography.titleSmall,
     )
     Text(

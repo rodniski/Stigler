@@ -21,6 +21,10 @@ jobs:
     env:
       # Opcional: keystore privado. Sem os secrets, usa o keystore de debug do repositório.
       HAS_PRIVATE_KEYSTORE: ${{ secrets.STIGLER_KEYSTORE_BASE64 != '' && secrets.STIGLER_KEYSTORE_PASSWORD != '' }}
+      # SHA-256 do certificado da chave privada, gravado pelo workflow "Criar chave privada".
+      PINNED_CERT_SHA256: ${{ vars.STIGLER_CERT_SHA256 }}
+      # PRs de forks e do Dependabot não recebem secrets: saem com a chave de debug, e tudo bem.
+      SEM_SECRETS_ESPERADO: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || github.actor == 'dependabot[bot]' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -65,8 +69,18 @@ jobs:
             echo "::error::Não foi possível ler o certificado do APK."
             exit 1
           fi
-          expected="$(tr -d '[:space:]' < keystore/debug-sha256.txt)"
-          if [ "$HAS_PRIVATE_KEYSTORE" != "true" ] && [ "$fingerprint" != "$expected" ]; then
+          if [ "$HAS_PRIVATE_KEYSTORE" = "true" ]; then
+            expected="$PINNED_CERT_SHA256"
+          else
+            expected="$(tr -d '[:space:]' < keystore/debug-sha256.txt)"
+            if [ -n "$PINNED_CERT_SHA256" ] && [ "$SEM_SECRETS_ESPERADO" != "true" ]; then
+              echo "::error::Existe chave privada registrada, mas os secrets do keystore sumiram. O APK sairia com a chave de debug e não atualizaria o app instalado. Veja keystore/README.md."
+              exit 1
+            fi
+          fi
+          if [ -z "$expected" ]; then
+            echo "::warning::Keystore privado sem a variável STIGLER_CERT_SHA256: assinatura não conferida."
+          elif [ "$fingerprint" != "$expected" ]; then
             echo "::error::Assinatura do APK ($fingerprint) difere da esperada ($expected). Atualizar por cima do app instalado falharia."
             exit 1
           fi

@@ -1,5 +1,6 @@
 package app.stigler.ui.solver
 
+import app.stigler.core.sample.SampleDiet
 import app.stigler.core.solver.DietProblem
 import app.stigler.core.solver.DietSolution
 import app.stigler.core.solver.DietSolver
@@ -69,6 +70,17 @@ class SolverViewModelTest {
         val report = buildReport(state, "teste", "aparelho de teste")
         assertTrue("Resultado: solução ótima" in report)
         assertTrue("parcial" in report, "nutriente com valor desconhecido precisa aparecer como parcial")
+    }
+
+    @Test
+    fun relatorioInformaToleranciaSomenteQuandoHa() {
+        val exact = assertIs<DietSolution.Solved>(OjAlgoDietSolver().solve(SampleDiet.problem))
+        fun report(solved: DietSolution.Solved) =
+            buildReport(SolverUiState(solution = solved), "teste", "aparelho de teste")
+
+        assertTrue("Resultado: solução ótima\n" in report(exact))
+        assertTrue("(tolerância de 3%)" in report(exact.copy(optimalityTolerance = 0.03)))
+        assertTrue("(tolerância de 2,5%)" in report(exact.copy(optimalityTolerance = 0.025)))
     }
 
     @Test

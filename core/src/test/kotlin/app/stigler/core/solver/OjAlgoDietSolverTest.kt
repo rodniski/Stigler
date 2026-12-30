@@ -259,6 +259,75 @@ class OjAlgoDietSolverTest {
         assertTrue(feasible > 0 && infeasible > 0)
     }
 
+    // 9. Tolerância de otimalidade.
+    @Test
+    fun toleranciaNuncaPassaDoPedidoContraForcaBruta() {
+        for (tolerance in listOf(0.03, 0.10)) {
+            var feasible = 0
+            var infeasible = 0
+            var aboveOptimum = 0
+            for (seed in 1L..400L) {
+                val label = "tolerância $tolerance, semente $seed"
+                val problem = randomProblem(Random(seed)).copy(optimalityTolerance = tolerance)
+                val best = bruteForce(problem)
+                val result = solver.solve(problem)
+                if (best == null) {
+                    infeasible++
+                    assertIs<DietSolution.Infeasible>(result, label)
+                } else {
+                    feasible++
+                    val s = assertIs<DietSolution.Solved>(result, label)
+                    assertTrue(s.provenOptimal, label)
+                    assertTrue(s.optimalityTolerance <= tolerance, label)
+                    assertTrue(s.totalCost <= best * (1 + tolerance) + EPS, "$label: ótimo $best, veio ${s.totalCost}")
+                    assertIndependentlyValid(problem, s)
+                    if (s.totalCost > best + EPS) aboveOptimum++
+                }
+            }
+            println("Tolerância $tolerance: $feasible viáveis, $infeasible inviáveis, $aboveOptimum acima do ótimo")
+            assertTrue(feasible > 0 && infeasible > 0)
+        }
+    }
+
+    // A folga entregue ao ojAlgo garante custo <= ótimo / (1 - r) <= ótimo × (1 + t).
+    @Test
+    fun folgaDoOjAlgoNuncaEhMaisFrouxaQueATolerancia() {
+        for (step in 1..999) {
+            val tolerance = step / 1000.0
+            val relative = gapTolerance(tolerance).relativeError
+            assertTrue(1.0 / (1.0 - relative) <= 1.0 + tolerance, "tolerância $tolerance usou $relative")
+        }
+        assertEquals(1e-9, gapTolerance(0.0).relativeError, 1e-15)
+    }
+
+    @Test
+    fun toleranciaInvalida() {
+        val problem = DietProblem(
+            listOf(food("a", 1.0, PROTEIN to 10.0)),
+            listOf(NutrientConstraint(PROTEIN, min = 10.0)),
+        )
+        for (tolerance in listOf(-0.01, 1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            val result = solver.solve(problem.copy(optimalityTolerance = tolerance))
+            val failed = assertIs<DietSolution.Failed>(result, "tolerância $tolerance")
+            assertEquals(FailureReason.INVALID_PROBLEM, failed.reason, "tolerância $tolerance")
+        }
+    }
+
+    @Test
+    fun dietaDeExemploComTolerancia() {
+        val problem = SampleDiet.problem.copy(optimalityTolerance = 0.03)
+        val exact = solved(SampleDiet.problem)
+        val s = solved(problem)
+        println("Exemplo exato: R$ %.2f em %.1f ms".format(exact.totalCost, exact.solveTimeMillis))
+        println("Exemplo com 3%%: R$ %.2f em %.1f ms".format(s.totalCost, s.solveTimeMillis))
+        assertEquals(16.40, exact.totalCost, EPS)
+        assertEquals(0.0, exact.optimalityTolerance)
+        assertTrue(s.provenOptimal)
+        assertEquals(0.03, s.optimalityTolerance)
+        assertTrue(s.totalCost <= 16.40 * 1.03 + EPS, "custo ${s.totalCost}")
+        assertIndependentlyValid(problem, s)
+    }
+
     private fun randomProblem(random: Random): DietProblem {
         val foods = List(2 + random.nextInt(4)) { i ->
             food(
