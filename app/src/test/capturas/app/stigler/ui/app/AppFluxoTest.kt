@@ -2,6 +2,8 @@ package app.stigler.ui.app
 
 import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.printToString
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.stigler.data.StiglerDatabase
@@ -26,8 +29,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * O app inteiro, do primeiro uso ao treino concluído, com banco em memória e dados de exemplo.
- * Grava PNGs de cada tela em app/build/capturas/. Roda só com -Pcapturas.
+ * O app inteiro, do primeiro uso ao treino concluído, com banco em memória e a base de alimentos
+ * embarcada. As respostas do onboarding são fictícias. Grava PNGs de cada tela em
+ * app/build/capturas/. Roda só com -Pcapturas.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,9 +45,24 @@ class AppFluxoTest {
         rule.onRoot().captureRoboImage("build/capturas/app-$nome.png")
     }
 
+    private fun tem(texto: String) = rule.onAllNodesWithText(texto, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
+
     private fun espera(texto: String, ms: Long = 30_000) {
-        rule.waitUntil(ms) { rule.onAllNodesWithText(texto, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            rule.waitUntil(ms) { tem(texto) }
+        } catch (e: Throwable) {
+            // Mostra o que havia na tela, para dar para entender a falha pelo relatório.
+            println("ESPERAVA \"$texto\". Na tela:\n" + rule.onRoot().printToString(maxDepth = 40).lines().filter { "Text =" in it || "ContentDescription" in it }.joinToString("\n").take(3000))
+            throw e
+        }
     }
+
+    private fun toca(texto: String) {
+        rule.onNode(hasText(texto, ignoreCase = true) and hasClickAction()).performClick()
+        rule.waitForIdle()
+    }
+
+    private fun digita(numero: String) = numero.forEach { rule.onNodeWithContentDescription(it.toString()).performClick() }
 
     @Test
     fun doPrimeiroUsoAoTreinoConcluido() {
@@ -54,75 +73,116 @@ class AppFluxoTest {
         val repo = StiglerRepository(db, appVersion = "teste")
         rule.setContent { StiglerTheme { StiglerRoot(repo) } }
 
-        espera("Comece")
-        foto("01-primeiro-uso")
-        rule.onNodeWithText("Usar dados de exemplo", ignoreCase = true).performClick()
-        espera("Semana", 60_000)
-        foto("02-inicio")
+        // Onboarding: uma pergunta por tela
+        espera("Começar")
+        foto("01-boas-vindas")
+        toca("Começar")
+        espera("pesa")
+        digita("82")
+        foto("02-peso")
+        toca("Continuar")
+        espera("altura")
+        digita("178")
+        toca("Continuar")
+        espera("nasceu")
+        digita("01051992")
+        foto("03-nascimento")
+        toca("Continuar")
+        espera("Sexo")
+        toca("Masculino")
+        foto("04-sexo")
+        toca("Continuar")
+        espera("objetivo")
+        toca("Perder gordura")
+        foto("05-objetivo")
+        toca("Continuar")
+        espera("dias")
+        toca("3")
+        toca("Continuar")
+        espera("alergia")
+        toca("Lactose")
+        foto("06-alergias")
+        toca("Continuar")
+        espera("não come")
+        foto("07-nao-come")
+        toca("Como de tudo")
+        espera("Montar meu plano")
+        foto("08-a-conta")
+        toca("Montar meu plano")
+        rule.waitUntil(180_000) { tem("Ver meu dia") || tem("Não fechou") || tem("Deu erro") }
+        foto("09-plano-montado")
+        assertTrue("o plano não fechou", tem("Ver meu dia") && !tem("Não fechou"))
+        toca("Ver meu dia")
+        espera("Semana")
+        foto("10-inicio")
 
         // Refeição
         rule.onNodeWithText("Registrar", substring = true, ignoreCase = true).performClick()
-        espera("Tá na mesa")
-        foto("03-refeicao")
-        rule.onNodeWithText("Comer tudo", ignoreCase = true).performClick()
-        espera("Registrado", 30_000)
-        foto("04-refeicao-registrada")
-        rule.onNodeWithText("Voltar para o Stig", ignoreCase = true).performClick()
-        espera("Semana")
-        foto("05-inicio-depois")
-
-        // Semana e folha de comida
-        rule.onNodeWithText("Semana", ignoreCase = true).performClick()
-        espera("toque num dia")
-        foto("06-semana")
-        rule.onNodeWithText("Lista de compras", ignoreCase = true).performScrollTo()
-        foto("07-semana-fim")
-        rule.onNodeWithText("Lista de compras", ignoreCase = true).performClick()
-        foto("08-compras")
-        rule.onNodeWithContentDescription("Fechar", substring = true).performClick()
+        espera("Comer tudo")
+        foto("11-refeicao")
+        toca("Comer tudo")
+        rule.waitUntil(30_000) { !tem("Comer tudo") }
+        foto("12-refeicao-registrada")
         rule.onNodeWithContentDescription("Voltar para o Stig").performClick()
-        espera("Dados")
+        espera("Semana")
+
+        // Semana e compras
+        toca("Semana")
+        espera("toque num dia")
+        foto("13-semana")
+        rule.onNodeWithText("Lista de compras", ignoreCase = true).performScrollTo()
+        foto("14-semana-fim")
+        toca("Lista de compras")
+        foto("15-compras")
+        rule.onNodeWithContentDescription("Fechar").performClick()
+        rule.waitForIdle()
+        foto("15b-compras-fechada")
+        rule.onNodeWithContentDescription("Voltar para o Stig").performClick()
+        rule.waitForIdle()
+        foto("15c-de-volta")
+        espera("Ajustes")
 
         // Treino
-        rule.onAllNodesWithText("Treino", substring = true, ignoreCase = true).fetchSemanticsNodes().let { assertTrue("sem treino na tela inicial", it.isNotEmpty()) }
-        rule.onAllNodesWithText("Treino", substring = true, ignoreCase = true)[0].performClick()
+        rule.onNode(hasText("Treino", substring = true, ignoreCase = true) and hasClickAction()).performClick()
         espera("Série 1 feita")
-        foto("09-treino")
+        foto("16-treino")
         rule.onNodeWithTag("demo").performClick()
         espera("Junto comigo")
-        foto("10-demonstracao")
+        foto("17-demonstracao")
         rule.onNodeWithContentDescription("Fechar a demonstração").performClick()
+        rule.waitForIdle()
+        foto("17b-demonstracao-fechada")
+        espera("Série 1 feita")
+        // Gravar a série é assíncrono: espera o botão da vez aparecer antes de tocar.
+        val serie = hasText("Série", substring = true, ignoreCase = true) and hasText("feita", substring = true, ignoreCase = true) and hasClickAction()
         var guarda = 0
-        while (rule.onAllNodesWithText("Concluir treino", ignoreCase = true).fetchSemanticsNodes().isEmpty() && guarda++ < 40) {
-            val serie = rule.onAllNodesWithText("feita", substring = true, ignoreCase = true).fetchSemanticsNodes()
-            val botao = rule.onAllNodesWithText("Próximo exercício", ignoreCase = true).fetchSemanticsNodes()
-            if (botao.isNotEmpty()) {
-                rule.onNodeWithText("Próximo exercício", ignoreCase = true).performClick()
-            } else {
-                assertTrue("sem botão de série", serie.isNotEmpty())
-                rule.onNode(androidx.compose.ui.test.hasText("Série", substring = true, ignoreCase = true) and androidx.compose.ui.test.hasText("feita", substring = true, ignoreCase = true) and androidx.compose.ui.test.hasClickAction()).performClick()
+        while (guarda++ < 80) {
+            rule.waitUntil(20_000) { tem("Concluir treino") || tem("Próximo exercício") || rule.onAllNodes(serie).fetchSemanticsNodes().isNotEmpty() }
+            if (tem("Concluir treino")) break
+            // Entre a espera e o toque a tela pode ter avançado sozinha: nesse caso, só tenta de novo.
+            try {
+                if (tem("Próximo exercício")) toca("Próximo exercício") else rule.onNode(serie).performClick()
+            } catch (e: AssertionError) {
+                Thread.sleep(50)
             }
             rule.waitForIdle()
-            Thread.sleep(120)
         }
-        foto("11-treino-completo")
-        rule.onNodeWithText("Concluir treino", ignoreCase = true).performClick()
-        espera("treino concluído")
-        foto("12-treino-concluido")
-        rule.onNodeWithText("Voltar para o Stig", ignoreCase = true).performClick()
-        espera("Dados")
-        foto("13-inicio-final")
+        foto("18-treino-completo")
+        rule.onNodeWithText("Concluir treino", substring = true, ignoreCase = true).performClick()
+        rule.waitForIdle()
+        foto("19-treino-concluido")
+        rule.onNodeWithContentDescription("Voltar para o Stig").performClick()
+        espera("Ajustes")
+        foto("20-inicio-final")
 
-        // Dados e poses
-        rule.onNodeWithText("Dados", ignoreCase = true).performClick()
-        espera("Arquivos")
-        foto("14-dados")
-        rule.onNodeWithText("Folha de poses", ignoreCase = true).performScrollTo().performClick()
-        espera("Poses")
-        foto("15-poses")
-        rule.onNodeWithContentDescription("Voltar").performClick()
-        espera("Arquivos")
-        rule.onNodeWithText("Arquivos", ignoreCase = true).assertIsDisplayed()
+        // Ajustes, a conta e o avançado
+        toca("Ajustes")
+        espera("Rever respostas")
+        foto("21-ajustes")
+        rule.onNodeWithText("Avançado", ignoreCase = true).performScrollTo().performClick()
+        rule.onNodeWithText("Folha de poses", ignoreCase = true).performScrollTo()
+        foto("22-avancado")
+        rule.onNodeWithText("Importar arquivo", ignoreCase = true).assertIsDisplayed()
         db.close()
     }
 }

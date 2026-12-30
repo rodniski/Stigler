@@ -43,8 +43,7 @@ internal fun ColumnScope.HomeScreen(
     onWeek: () -> Unit,
     onData: () -> Unit,
     onGenerate: () -> Unit,
-    onImport: () -> Unit,
-    onExample: () -> Unit,
+    onSetup: () -> Unit,
     onPoke: () -> Unit,
 ) {
     val day = ui.day
@@ -78,8 +77,8 @@ internal fun ColumnScope.HomeScreen(
                 else -> "Sol\ninteiro!"
             }
             val sub = when {
-                !ui.hasFoods -> "Importe seus alimentos e sua ficha em JSON, ou conheça o app com dados de exemplo, que são fictícios."
-                !ui.hasMenuToday -> "Gere o cardápio da semana: o solver monta o mais barato que fecha todas as metas."
+                !ui.hasFoods -> "Responda umas perguntas rápidas e eu monto seu cardápio, suas compras e sua ficha."
+                !ui.hasMenuToday -> "Eu monto o cardápio mais barato que fecha todas as suas metas."
                 ray != null -> ray.description.substringAfter(": ")
                 else -> buildString {
                     append(weekdayLong(ui.today))
@@ -104,14 +103,14 @@ internal fun ColumnScope.HomeScreen(
         when {
             !ui.loaded -> Spacer(Modifier.height(120.dp))
             !ui.hasFoods -> {
-                BigButton("Importar arquivo", onClick = onImport, enabled = !busy)
-                BigButton("Usar dados de exemplo", onClick = onExample, style = BigButtonStyle.ALT, enabled = !busy)
+                BigButton("Montar meu plano", onClick = onSetup, enabled = !busy)
+                BigButton("Ajustes", onClick = onData, style = BigButtonStyle.ALT)
             }
             !ui.hasMenuToday -> {
                 BigButton(if (busy) "Gerando…" else "Gerar cardápio", onClick = onGenerate, enabled = !busy)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (workout != null) BigButton(workout.name, onClick = onGym, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)
-                    BigButton("Dados", onClick = onData, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)
+                    BigButton("Ajustes", onClick = onData, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)
                 }
             }
             else -> {
@@ -145,7 +144,7 @@ internal fun ColumnScope.HomeScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BigButton("Semana", onClick = onWeek, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)
-                    BigButton("Dados", onClick = onData, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)
+                    BigButton("Ajustes", onClick = onData, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)
                 }
             }
         }

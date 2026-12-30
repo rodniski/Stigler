@@ -15,7 +15,18 @@ import app.stigler.core.menu.DayProgress
 import app.stigler.core.menu.MenuGenerator
 import app.stigler.core.menu.MenuRequest
 import app.stigler.core.menu.MenuResult
+import app.stigler.core.foods.FoodBase
+import app.stigler.core.menu.InfeasibilityDiagnosis
+import app.stigler.core.menu.MenuShape
+import app.stigler.core.menu.Side
 import app.stigler.core.model.Allergen
+import app.stigler.core.profile.Goal
+import app.stigler.core.profile.Profile
+import app.stigler.core.profile.ProfileFilter
+import app.stigler.core.profile.Sex
+import app.stigler.core.profile.TargetCalculator
+import app.stigler.core.profile.TargetPlan
+import app.stigler.core.workout.RoutineGenerator
 import app.stigler.core.model.Food
 import app.stigler.core.model.FoodGroup
 import app.stigler.core.model.FoodSource
@@ -53,9 +64,14 @@ data class GenerateOutcome(
     val infeasibleDays: Int,
     val failure: String?,
     val skippedNoPrice: List<String>,
+    /** Quando algum dia não fechou: os limites que travaram, em texto para o usuário. */
+    val blocking: List<String> = emptyList(),
 ) {
     val ok: Boolean get() = failure == null && infeasibleDays == 0 && generatedDays > 0
 }
+
+/** Resultado de montar o plano inteiro a partir do perfil. */
+data class SetupOutcome(val menu: GenerateOutcome, val workouts: Int, val weekCost: Double?)
 
 /** Guarda o que existia antes de banir um alimento, para o "Desfazer". */
 class BanUndo internal constructor(
@@ -73,6 +89,7 @@ class StiglerRepository(
     private val appVersion: String,
     private val solver: DietSolver = OjAlgoDietSolver(),
     private val today: () -> LocalDate = { LocalDate.now() },
+    private val baseFoods: () -> List<Food> = { FoodBase.load() },
 ) {
     private val dao = db.stiglerDao()
     private val generator = MenuGenerator(solver)
@@ -96,6 +113,9 @@ class StiglerRepository(
     val routine: Flow<Routine?> = dao.observeRoutine().map { it?.let(::decodeRoutine) }
 
     val weights: Flow<List<WeightEntity>> = dao.observeWeights()
+
+    /** Respostas do onboarding; `null` enquanto o usuário não passou por ele. */
+    val profile: Flow<ProfileEntity?> = dao.observeProfile()
 
     val xp: Flow<List<XpEvent>> = dao.observeXp().map { list -> list.mapNotNull(::toXpEvent) }
 
@@ -187,6 +207,62 @@ class StiglerRepository(
         }
     }
 
+    // ----------------------------------------------------------------- perfil
+
+    suspend fun profileNow(): ProfileEntity? = dao.profile()
+
+    /** A conta das metas para um perfil, sem gravar nada. */
+    fun plan(entity: ProfileEntity): TargetPlan = TargetCalculator.calculate(toProfile(entity), today())
+
+    /**
+     * Monta tudo a partir das respostas: metas, alimentos, cardápio da semana e ficha.
+     *
+     * - Alimentos: a base embarcada entra se o app está vazio ou só com dados de exemplo. Alimentos
+     *   que o usuário já tem (com os preços dele) ficam como estão.
+     * - Ficha: é gerada na primeira vez, quando a atual é de exemplo ou quando os dias de treino
+     *   mudaram. Uma ficha importada não é trocada sem motivo.
+     * - Cardápio: dias com refeição registrada ficam como estão.
+     *
+     * [onStage] recebe o índice da etapa (0 a 4), para a tela mostrar o andamento.
+     */
+    suspend fun setup(entity: ProfileEntity, onStage: (Int) -> Unit = {}): SetupOutcome = withContext(Dispatchers.Default) {
+        onStage(0)
+        val before = dao.profile()
+        val plan = plan(entity)
+        onStage(1)
+        val current = dao.foods()
+        if (current.isEmpty() || current.all { it.example }) {
+            replaceFoods(FoodsFile(baseFoods(), plan.targets, example = false))
+        } else {
+            db.withWriteTransaction {
+                dao.clearTargets()
+                dao.insertTargets(plan.targets.mapIndexed { i, t -> TargetEntity(t.nutrient.value, t.min, t.max, i) })
+            }
+        }
+        dao.insertProfile(entity.copy(id = 1, done = true))
+        onStage(2)
+        val menu = generate(today(), 7, diagnose = true)
+        onStage(3)
+        val routine = dao.routine()?.let(::decodeRoutine)
+        val days = entity.trainingDays ?: Profile().trainingDays
+        val daysChanged = before?.done == true && (before.trainingDays ?: Profile().trainingDays) != days
+        if (routine == null || routine.example || before?.done != true || daysChanged) {
+            replaceRoutine(RoutineGenerator.generate(days))
+        }
+        onStage(4)
+        val items = dao.menu(today().toString(), today().plusDays(6).toString())
+        SetupOutcome(
+            menu = menu,
+            workouts = dao.routine()?.let(::decodeRoutine)?.workouts?.size ?: 0,
+            weekCost = items.takeIf { it.isNotEmpty() }?.sumOf { it.cost },
+        )
+    }
+
+    /** Marca o onboarding como visto sem mudar alimentos, metas nem ficha. */
+    suspend fun markProfileDone() {
+        dao.insertProfile((dao.profile() ?: ProfileEntity()).copy(id = 1, done = true))
+    }
+
     suspend fun replaceRoutine(routine: Routine) {
         dao.insertRoutine(RoutineEntity(json = RoutineJson.encode(routine)))
     }
@@ -198,14 +274,20 @@ class StiglerRepository(
      * estão. Para variar, cada dia evita os dois alimentos mais caros do dia anterior; se isso
      * tornar o dia inviável, tenta de novo sem evitar nada. As metas nunca são afrouxadas.
      */
-    suspend fun generate(start: LocalDate = today(), days: Int = 7): GenerateOutcome = withContext(Dispatchers.Default) {
-        val foods = toFoods(dao.foods(), dao.foodNutrients())
-        val targets = dao.targets().map(::toConstraint)
-        if (foods.isEmpty() || targets.isEmpty()) {
-            return@withContext GenerateOutcome(0, 0, 0, "Importe alimentos e metas antes de gerar o cardápio.", emptyList())
+    suspend fun generate(start: LocalDate = today(), days: Int = 7, diagnose: Boolean = false): GenerateOutcome = withContext(Dispatchers.Default) {
+        val profile = toProfile(dao.profile())
+        // Alergia e "não como" tiram o alimento antes de o solver ver; os limites por grupo
+        // entram como metas a mais, só para a conta, e não são gravados.
+        val allFoods = ProfileFilter.allowed(toFoods(dao.foods(), dao.foodNutrients()), profile)
+        val realTargets = dao.targets().map(::toConstraint)
+        if (allFoods.isEmpty() || realTargets.isEmpty()) {
+            return@withContext GenerateOutcome(0, 0, 0, "Sem alimentos ou sem metas: refaça as perguntas em Ajustes.", emptyList())
         }
+        val (foods, targets) = MenuShape.apply(allFoods, realTargets)
+        val allowedIds = foods.map { it.id }.toSet()
         val banned = dao.foods().filter { it.banned }.map { it.id }.toSet()
-        val locked = dao.locks().associate { it.foodId to it.portions }.filterKeys { it !in banned }
+        val locked = dao.locks().associate { it.foodId to it.portions }.filterKeys { it !in banned && it in allowedIds }
+        var blocking: List<String> = emptyList()
         val existing = dao.menu(start.toString(), start.plusDays(days - 1L).toString()).groupBy { it.date }
 
         var generated = 0
@@ -265,6 +347,7 @@ class StiglerRepository(
                     skipped = result.skippedNoPrice
                     infeasible++
                     avoid = emptySet()
+                    if (diagnose && blocking.isEmpty()) blocking = explain(request(emptySet()))
                 }
                 is MenuResult.Failed -> {
                     failure = result.message
@@ -272,7 +355,17 @@ class StiglerRepository(
                 }
             }
         }
-        GenerateOutcome(generated, kept, infeasible, failure, skipped)
+        GenerateOutcome(generated, kept, infeasible, failure, skipped, blocking)
+    }
+
+    /** Quais limites travaram um dia sem solução, em texto para o usuário. */
+    private fun explain(request: MenuRequest): List<String> {
+        val diagnosis = InfeasibilityDiagnosis.diagnose(request, solver)
+        val lines = diagnosis.blocking.map { limit ->
+            val group = limit.nutrient?.let(MenuShape::groupOf)
+            if (group != null) MenuShape.describe(group, limit.side == Side.MIN, MenuShape.limitsFor(request.foods)) else limit.text
+        }
+        return lines.ifEmpty { listOf(diagnosis.summary) }
     }
 
     suspend fun setEaten(itemId: Long, eaten: Boolean) = dao.setEaten(itemId, eaten)
@@ -488,6 +581,25 @@ class StiglerRepository(
                 source = f.sourceName?.let { FoodSource(it, f.sourceItemId, f.sourceLicense ?: "", f.sourceUrl) },
             )
         }
+    }
+
+    private fun <E : Enum<E>> names(text: String, values: List<E>): Set<E> =
+        text.split(',').mapNotNull { n -> values.firstOrNull { it.name == n.trim() } }.toSet()
+
+    /** Perfil do núcleo a partir das respostas gravadas. Sem resposta, valem os padrões. */
+    fun toProfile(e: ProfileEntity?): Profile {
+        if (e == null) return Profile()
+        val default = Profile()
+        return Profile(
+            weightKg = e.weightKg,
+            heightCm = e.heightCm,
+            birthDate = e.birthDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            sex = Sex.entries.firstOrNull { it.name == e.sex },
+            goal = Goal.entries.firstOrNull { it.name == e.goal } ?: default.goal,
+            trainingDays = e.trainingDays ?: default.trainingDays,
+            allergens = names(e.allergens, Allergen.entries),
+            avoidedGroups = names(e.avoidedGroups, FoodGroup.entries),
+        )
     }
 
     private fun toConstraint(t: TargetEntity) = NutrientConstraint(NutrientId(t.nutrientId), t.min, t.max)

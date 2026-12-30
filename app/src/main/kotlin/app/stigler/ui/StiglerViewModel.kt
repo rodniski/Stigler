@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stigler.data.BanUndo
 import app.stigler.data.ImportOutcome
 import app.stigler.data.MenuItemEntity
+import app.stigler.data.ProfileEntity
 import app.stigler.data.SessionEntity
 import app.stigler.data.SetEntity
 import app.stigler.data.StiglerRepository
@@ -18,7 +19,13 @@ import app.stigler.core.menu.RayState
 import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrients
+import app.stigler.core.profile.TargetPlan
 import app.stigler.core.solver.NutrientConstraint
+import app.stigler.ui.app.CalcLine
+import app.stigler.ui.app.OnboardingAnswers
+import app.stigler.ui.app.PlanNote
+import app.stigler.ui.app.PlanUi
+import app.stigler.ui.app.SetupUi
 import app.stigler.core.workout.DoubleProgression
 import app.stigler.core.workout.ExercisePlan
 import app.stigler.core.workout.Routine
@@ -31,6 +38,7 @@ import app.stigler.core.xp.XpReason
 import app.stigler.core.xp.XpRules
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,6 +103,11 @@ data class AppUi(
     val xpToday: Set<XpReason> = emptySet(),
     val weights: List<WeightEntity> = emptyList(),
     val shopping: List<ShopLine> = emptyList(),
+    /** `true` depois que o onboarding terminou (respondido ou pulado). */
+    val profileDone: Boolean = false,
+    val profile: ProfileEntity? = null,
+    /** Quantos alimentos ainda estão com preço estimado. */
+    val estimatedPrices: Int = 0,
 ) {
     val hasFoods: Boolean get() = foods.isNotEmpty()
     val day: DayUi? get() = days.firstOrNull()
@@ -167,7 +180,9 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
         combine(repo.menu(d, d.plusDays(DAYS - 1L)), repo.sessions(monday, d.plusDays(DAYS - 1L)), repo.xp, repo.weights) { m, s, x, w -> Logs(m, s, x, w, d) }
     }
 
-    val ui: StateFlow<AppUi> = combine(base, logs) { b, l -> build(b, l) }
+    val ui: StateFlow<AppUi> = combine(base, logs, repo.profile) { b, l, p ->
+        build(b, l).copy(profileDone = p?.done == true, profile = p, estimatedPrices = b.foods.count { it.priceEstimated && it.pricePerPortion != null })
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUi())
 
     private fun build(b: Base, l: Logs): AppUi {
@@ -263,6 +278,108 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
         if (gained.isNotEmpty()) eventFlow.tryEmit(UiEvent.Xp(gained))
     }
 
+    // ------------------------------------------------------------ onboarding
+
+    private val answersState = MutableStateFlow(OnboardingAnswers())
+    val answers: StateFlow<OnboardingAnswers> = answersState
+
+    private val planState = MutableStateFlow<PlanUi?>(null)
+    val plan: StateFlow<PlanUi?> = planState
+
+    private val setupState = MutableStateFlow(SetupUi())
+    val setup: StateFlow<SetupUi> = setupState
+
+    /** Abre o onboarding com as respostas já gravadas, se houver. */
+    fun startOnboarding() {
+        planState.value = null
+        setupState.value = SetupUi()
+        viewModelScope.launch { answersState.value = repo.profileNow()?.let(::toAnswers) ?: OnboardingAnswers() }
+    }
+
+    fun setAnswers(answers: OnboardingAnswers) {
+        answersState.value = answers
+    }
+
+    private fun entity(a: OnboardingAnswers) = ProfileEntity(
+        weightKg = a.weightKg,
+        heightCm = a.heightCm,
+        birthDate = a.birthDate(today.value)?.toString(),
+        sex = a.sex,
+        goal = a.goal,
+        trainingDays = a.trainingDays,
+        allergens = a.allergens.joinToString(",") { it.name },
+        avoidedGroups = a.avoided.joinToString(",") { it.name },
+    )
+
+    private fun toAnswers(e: ProfileEntity): OnboardingAnswers {
+        val p = repo.toProfile(e)
+        return OnboardingAnswers(
+            weight = e.weightKg?.let { if (it % 1.0 == 0.0) it.toInt().toString() else "%.1f".format(Locale.ROOT, it).replace('.', ',') } ?: "",
+            height = e.heightCm?.toInt()?.toString() ?: "",
+            birth = p.birthDate?.let { "%02d%02d%04d".format(it.dayOfMonth, it.monthValue, it.year) } ?: "",
+            sex = p.sex?.name,
+            goal = e.goal,
+            trainingDays = e.trainingDays,
+            allergens = p.allergens,
+            avoided = p.avoidedGroups,
+        )
+    }
+
+    private fun toPlanUi(plan: TargetPlan): PlanUi {
+        fun n(v: Double) = String.format(Locale.forLanguageTag("pt-BR"), "%,.0f", v)
+        return PlanUi(
+            lines = plan.steps.map { CalcLine(it.title, it.formula, it.result) },
+            targets = plan.targets.mapNotNull { t ->
+                val nutrient = Nutrients.find(t.nutrient) ?: return@mapNotNull null
+                val min = t.min
+                val max = t.max
+                val text = when {
+                    min != null && max != null -> "${n(min)}–${n(max)} ${nutrient.unit}"
+                    min != null -> "≥ ${n(min)} ${nutrient.unit}"
+                    max != null -> "≤ ${n(max)} ${nutrient.unit}"
+                    else -> return@mapNotNull null
+                }
+                nutrient.name to text
+            },
+            notes = plan.notes.map { PlanNote(it.text, it.limited) },
+            usedDefaults = plan.usedDefaults,
+        )
+    }
+
+    /** Faz a conta das metas com as respostas atuais, sem gravar nada. */
+    fun computePlan() {
+        planState.value = toPlanUi(repo.plan(entity(answersState.value)))
+    }
+
+    /** A conta das metas do perfil gravado, para a tela de Ajustes. */
+    fun savedPlan(profile: ProfileEntity?): PlanUi = toPlanUi(repo.plan(profile ?: ProfileEntity()))
+
+    /** Grava as respostas e monta metas, alimentos, cardápio e ficha. */
+    fun buildPlan() {
+        if (setupState.value.state == SetupUi.State.RUNNING) return
+        setupState.value = SetupUi(SetupUi.State.RUNNING)
+        viewModelScope.launch {
+            try {
+                val out = repo.setup(entity(answersState.value)) { stage -> setupState.update { it.copy(stageIndex = stage) } }
+                val menu = out.menu
+                val days = menu.generatedDays + menu.keptDays
+                setupState.value = when {
+                    menu.failure != null -> SetupUi(SetupUi.State.FAILED, message = menu.failure, workouts = out.workouts)
+                    menu.infeasibleDays > 0 -> SetupUi(SetupUi.State.BLOCKED, blocking = menu.blocking, workouts = out.workouts)
+                    else -> SetupUi(SetupUi.State.DONE, stageIndex = SetupUi.stages.size, menuDays = days, weekCost = out.weekCost, workouts = out.workouts)
+                }
+            } catch (e: Exception) {
+                setupState.value = SetupUi(SetupUi.State.FAILED, message = "Não consegui montar o plano: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** Pula todas as perguntas: monta o plano com os valores de referência. */
+    fun skipAll() {
+        answersState.value = OnboardingAnswers()
+        buildPlan()
+    }
+
     // ----------------------------------------------------------------- dados
 
     fun loadExample() = work {
@@ -294,10 +411,11 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
     fun generate() = work { generateNow() }
 
     private suspend fun generateNow() {
-        val r = repo.generate(today.value, DAYS)
+        val r = repo.generate(today.value, DAYS, diagnose = true)
         val text = when {
             r.failure != null -> r.failure
-            r.generatedDays == 0 && r.infeasibleDays > 0 -> "Não existe cardápio que feche todas as metas com esses alimentos. Nada foi afrouxado."
+            r.generatedDays == 0 && r.infeasibleDays > 0 ->
+                "Não existe cardápio que feche todas as metas com esses alimentos. Nada foi afrouxado. " + r.blocking.take(2).joinToString(" ")
             r.generatedDays == 0 -> "Nenhum dia foi gerado: os dias já têm refeição registrada."
             else -> buildString {
                 append("Cardápio de ${r.generatedDays} ${if (r.generatedDays == 1) "dia" else "dias"} pronto.")

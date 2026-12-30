@@ -1,5 +1,7 @@
 package app.stigler.ui.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -74,6 +81,19 @@ data class OnboardingAnswers(
         }.getOrNull() ?: return null
         val age = java.time.Period.between(date, today).years
         return date.takeIf { age in 14..100 }
+    }
+
+    /** As respostas sem a do passo [step], para quando o usuário pula a pergunta. */
+    fun cleared(step: OnboardingStep): OnboardingAnswers = when (step) {
+        OnboardingStep.WEIGHT -> copy(weight = "")
+        OnboardingStep.HEIGHT -> copy(height = "")
+        OnboardingStep.BIRTH -> copy(birth = "")
+        OnboardingStep.SEX -> copy(sex = null)
+        OnboardingStep.GOAL -> copy(goal = null)
+        OnboardingStep.DAYS -> copy(trainingDays = null)
+        OnboardingStep.ALLERGIES -> copy(allergens = emptySet())
+        OnboardingStep.AVOID -> copy(avoided = emptySet())
+        else -> this
     }
 
     /** Verdadeiro se a pergunta deste passo foi respondida com um valor que o app aceita. */
@@ -196,7 +216,10 @@ internal fun ColumnScope.OnboardingScreen(
                 modifier = Modifier.clearAndSetSemantics { contentDescription = "Pergunta ${questionIndex + 1} de $total" },
             )
             Spacer(Modifier.width(6.dp))
-            LinkButton("Pular", onNext)
+            LinkButton("Pular", {
+                onAnswers(answers.cleared(step))
+                onNext()
+            })
         }
     }
 
@@ -277,7 +300,7 @@ internal fun ColumnScope.OnboardingScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         line.forEach { a ->
                             val on = a in answers.allergens
-                            Chip(a.label, { onAnswers(answers.copy(allergens = if (on) answers.allergens - a else answers.allergens + a)) }, Modifier.weight(1f), selected = on)
+                            Chip(shortLabel(a), { onAnswers(answers.copy(allergens = if (on) answers.allergens - a else answers.allergens + a)) }, Modifier.weight(1f), selected = on)
                         }
                         if (line.size == 1) Spacer(Modifier.weight(1f))
                     }
@@ -308,13 +331,13 @@ internal fun ColumnScope.OnboardingScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         line.forEach { g ->
                             val on = g in answers.avoided
-                            Chip(g.label, { onAnswers(answers.copy(avoided = if (on) answers.avoided - g else answers.avoided + g)) }, Modifier.weight(1f), selected = on)
+                            Chip(shortLabel(g), { onAnswers(answers.copy(avoided = if (on) answers.avoided - g else answers.avoided + g)) }, Modifier.weight(1f), selected = on)
                         }
                     }
                 }
                 Text(hint(step), style = small, color = StigColors.ink, textAlign = TextAlign.Center)
             }
-            OnboardingStep.MATH -> MathContent(plan)
+            OnboardingStep.MATH -> if (plan == null) Text("Fazendo a conta…", style = StigType.body, color = StigColors.ink) else PlanDetails(plan)
             OnboardingStep.WORK -> WorkContent(setup)
             else -> Unit
         }
@@ -364,6 +387,20 @@ internal fun ColumnScope.OnboardingScreen(
     }
 }
 
+/** Rótulos que cabem em meia largura de tela. */
+private fun shortLabel(a: Allergen): String = when (a) {
+    Allergen.CRUSTACEOS -> "Frutos do mar"
+    Allergen.CASTANHAS -> "Castanhas"
+    else -> a.label
+}
+
+private fun shortLabel(g: FoodGroup): String = when (g) {
+    FoodGroup.PEIXES -> "Peixes"
+    FoodGroup.OLEAGINOSAS -> "Castanhas"
+    FoodGroup.LATICINIOS -> "Leite e queijos"
+    else -> g.label
+}
+
 private fun maskDate(digits: String): String {
     val d = digits.padEnd(8, '_')
     return "${d.substring(0, 2)}/${d.substring(2, 4)}/${d.substring(4, 8)}"
@@ -372,7 +409,7 @@ private fun maskDate(digits: String): String {
 @Composable
 private fun NumberReadout(value: String, unit: String) {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        DisplayText(value, fontSize = 50.sp, color = StigColors.stig, maxLines = 1)
+        DisplayText(value, fontSize = 50.sp, color = StigColors.cream, maxLines = 1)
         if (unit.isNotEmpty()) Text(unit, style = StigType.label.copy(fontSize = 18.sp), color = StigColors.ink, modifier = Modifier.padding(bottom = 9.dp))
     }
 }
@@ -397,7 +434,26 @@ private fun NumberPad(value: String, onChange: (String) -> Unit, decimal: Boolea
                     if (key.isEmpty()) {
                         Spacer(Modifier.weight(1f))
                     } else {
-                        Chip(if (key == "apagar") "⌫" else key, { press(key) }, Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (key == "apagar") "Apagar" else if (key == ",") "Vírgula" else key })
+                        val description = if (key == "apagar") "Apagar" else if (key == ",") "Vírgula" else key
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(52.dp)
+                                .clip(RoundedCornerShape(26.dp))
+                                .background(StigColors.creamPill)
+                                .clickable(role = Role.Button, onClickLabel = description) { press(key) }
+                                .clearAndSetSemantics {
+                                    contentDescription = description
+                                    role = Role.Button
+                                    onClick(label = description) {
+                                        press(key)
+                                        true
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(if (key == "apagar") "⌫" else key, style = StigType.button.copy(fontSize = 21.sp), color = StigColors.ink)
+                        }
                     }
                 }
             }
@@ -405,12 +461,9 @@ private fun NumberPad(value: String, onChange: (String) -> Unit, decimal: Boolea
     }
 }
 
+/** A conta das metas: avisos, cada etapa com a fórmula, e as metas do dia. */
 @Composable
-private fun MathContent(plan: PlanUi?) {
-    if (plan == null) {
-        Text("Fazendo a conta…", style = StigType.body, color = StigColors.ink)
-        return
-    }
+internal fun ColumnScope.PlanDetails(plan: PlanUi) {
     if (plan.usedDefaults) {
         Note("Faltou dado para a conta completa. O que faltou entrou com valor de referência para adulto, que não é calculado para você. Dá para completar depois em Ajustes.")
     }
@@ -418,11 +471,15 @@ private fun MathContent(plan: PlanUi?) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         plan.lines.forEach { line ->
             Column {
+                val bold = StigType.body.copy(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W900)
+                // Resultado curto vai ao lado do título; texto longo vai embaixo, na largura toda.
+                val short = line.result.length <= 14
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(line.title, style = StigType.label, color = StigColors.ink, modifier = Modifier.weight(1f))
-                    Text(line.result, style = StigType.body.copy(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W900), color = StigColors.ink)
+                    if (short) Text(line.result, style = bold, color = StigColors.ink)
                 }
                 if (line.formula.isNotBlank()) Text(line.formula, style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
+                if (!short) Text(line.result, style = bold.copy(fontSize = 14.sp), color = StigColors.ink)
             }
         }
     }
@@ -446,7 +503,7 @@ private fun WorkContent(setup: SetupUi) {
         SetupUi.State.DONE -> {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 StatTile("${setup.menuDays} dias", "de cardápio", StigColors.sun, Modifier.weight(1f))
-                StatTile(setup.weekCost?.let { money(it) } ?: "sem dado", "na semana, estimado", StigColors.food(5), Modifier.weight(1f))
+                StatTile(setup.weekCost?.let { "R$ ${Math.round(it)}" } ?: "sem dado", "na semana, estimado", StigColors.food(5), Modifier.weight(1f))
                 StatTile("${setup.workouts}", if (setup.workouts == 1) "treino" else "treinos", StigColors.food(6), Modifier.weight(1f))
             }
             Note("Os preços são estimativas até você ler uma nota do mercado. As metas e a ficha são gerais: não substituem nutricionista, médico ou professor.")

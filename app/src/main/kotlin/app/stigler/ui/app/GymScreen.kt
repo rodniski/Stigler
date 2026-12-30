@@ -176,8 +176,8 @@ internal fun ColumnScope.GymScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val load = gym.loadKg
                 Stepper(
-                    if (load == null) "Carga" else "Carga, kg",
-                    if (load == null) "corpo" else kg(load),
+                    if (load == null) "Carga: só o corpo" else "Carga, kg",
+                    if (load == null) "0" else kg(load),
                     { onLoad(if (load == null || load - loadStep <= 0.0) null else load - loadStep) },
                     { onLoad((load ?: 0.0) + loadStep) },
                     Modifier.weight(1f),

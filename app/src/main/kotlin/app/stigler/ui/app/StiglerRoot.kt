@@ -123,6 +123,13 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
     var pendingRestore by remember { mutableStateOf<String?>(null) }
     var pendingBackup by remember { mutableStateOf<String?>(null) }
     var demoOpen by remember { mutableStateOf<DemoExercise?>(null) }
+    // Onboarding: `null` = fechado. Abre sozinho no primeiro uso e por Ajustes para rever.
+    var onboarding by rememberSaveable { mutableStateOf<OnboardingStep?>(null) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val answers by vm.answers.collectAsStateWithLifecycle()
+    val plan by vm.plan.collectAsStateWithLifecycle()
+    val setup by vm.setup.collectAsStateWithLifecycle()
+    var mathOpen by remember { mutableStateOf(false) }
 
     fun say(text: String, undo: BanUndo? = null) {
         toast = text
@@ -192,13 +199,57 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
         }
     }
 
+    LaunchedEffect(ui.loaded, ui.profileDone) {
+        if (ui.loaded && !ui.profileDone && onboarding == null) {
+            editing = false
+            vm.startOnboarding()
+            onboarding = OnboardingStep.WELCOME
+        }
+    }
+    // Se o processo voltou no meio da montagem, a conta e a montagem recomeçam do que foi gravado.
+    LaunchedEffect(onboarding) {
+        if (onboarding == OnboardingStep.MATH && vm.plan.value == null) vm.computePlan()
+        if (onboarding == OnboardingStep.WORK && vm.setup.value.state == SetupUi.State.IDLE) onboarding = OnboardingStep.MATH
+    }
+    LaunchedEffect(onboarding, setup.state) {
+        if (onboarding != OnboardingStep.WORK) return@LaunchedEffect
+        when (setup.state) {
+            SetupUi.State.RUNNING -> while (true) {
+                controller.lift()
+                delay(1400)
+                controller.sweat()
+                delay(900)
+            }
+            SetupUi.State.DONE -> {
+                controller.celebrate()
+                controller.confetti()
+            }
+            else -> Unit
+        }
+    }
+    fun onboardingNext() {
+        val step = onboarding ?: return
+        controller.poke()
+        if (step == OnboardingStep.AVOID) vm.computePlan()
+        onboarding = OnboardingStep.entries[(step.ordinal + 1).coerceAtMost(OnboardingStep.MATH.ordinal)]
+    }
+    fun onboardingBack() {
+        val step = onboarding ?: return
+        when {
+            step == OnboardingStep.WORK -> if (setup.state != SetupUi.State.RUNNING) onboarding = OnboardingStep.MATH
+            step == OnboardingStep.WELCOME -> if (editing) onboarding = null
+            else -> onboarding = OnboardingStep.entries[step.ordinal - 1]
+        }
+    }
+
     fun home() {
         selectedRay = null
         if (screen == Screen.GYM) vm.closeWorkout()
         screen = Screen.HOME
     }
     BackHandler(enabled = demoOpen != null) { demoOpen = null }
-    BackHandler(enabled = demoOpen == null && screen != Screen.HOME) {
+    BackHandler(enabled = demoOpen == null && onboarding != null && (editing || onboarding != OnboardingStep.WELCOME)) { onboardingBack() }
+    BackHandler(enabled = demoOpen == null && onboarding == null && screen != Screen.HOME) {
         if (screen == Screen.POSES || screen == Screen.DIAGNOSTICS) screen = Screen.DATA else home()
     }
 
@@ -207,15 +258,23 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
     val rays = remember(ui.rays) { ui.rays.map { it.toUi() } }
     val g = gym
     val gymDemo = remember(g?.plan?.id, g?.usingAlternative) { g?.let { demoFor(it.plan, it.usingAlternative) } }
-    val mode = when (screen) {
-        Screen.HOME -> StigMode.HOME
-        Screen.MEAL -> StigMode.MEAL
+    val step = onboarding
+    val mode = when {
+        step != null -> StigMode.HOME
+        screen == Screen.HOME -> StigMode.HOME
+        screen == Screen.MEAL -> StigMode.MEAL
         else -> StigMode.HIDDEN
     }
-    val full = ui.full && screen == Screen.HOME
-    val background = when (screen) {
-        Screen.HOME, Screen.MEAL -> stigBackground(mode, full)
-        Screen.GYM -> gymDemo?.let { Color(DemoRenderer.background(it)) } ?: StigColors.bgLilac
+    val full = step == null && ui.full && screen == Screen.HOME
+    val background = when {
+        step != null -> when {
+            step == OnboardingStep.WORK && setup.state == SetupUi.State.DONE -> StigColors.bgFull
+            step == OnboardingStep.WORK || step == OnboardingStep.MATH -> StigColors.bgMint
+            step.ordinal % 2 == 0 -> StigColors.bgPink
+            else -> StigColors.bgLilac
+        }
+        screen == Screen.HOME || screen == Screen.MEAL -> stigBackground(mode, full)
+        screen == Screen.GYM -> gymDemo?.let { Color(DemoRenderer.background(it)) } ?: StigColors.bgLilac
         else -> StigColors.bgPaper
     }
     val blobs = remember(meal) {
@@ -225,7 +284,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (screen == Screen.DIAGNOSTICS) {
+        if (step == null && screen == Screen.DIAGNOSTICS) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) { SolverRoute() }
             }
@@ -236,15 +295,15 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
                 scene = { bounds ->
                     StigScene(
                         mode = mode,
-                        rays = if (ui.hasMenuToday) rays else emptyList(),
-                        selectedRay = selectedRay,
-                        onRayTap = { selectedRay = it },
+                        rays = if (step == null && ui.hasMenuToday) rays else emptyList(),
+                        selectedRay = if (step == null) selectedRay else null,
+                        onRayTap = { if (step == null) selectedRay = it },
                         stageBounds = bounds,
                         modifier = Modifier.fillMaxSize(),
-                        blobs = if (mode == StigMode.MEAL) blobs else emptyList(),
+                        blobs = if (step == null && mode == StigMode.MEAL) blobs else emptyList(),
                         onBlobTap = { id -> sheetFood = meal?.lines?.firstOrNull { it.itemId.toString() == id } },
                         onBlobEaten = { id -> id.toLongOrNull()?.let(vm::eat) },
-                        happy = flash,
+                        happy = flash || (step == OnboardingStep.WORK && setup.state == SetupUi.State.DONE),
                         full = full,
                         background = background,
                         controller = controller,
@@ -252,7 +311,35 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
                 },
             ) { stage ->
                 Column(Modifier.weight(1f)) {
-                    when (screen) {
+                    if (step != null) {
+                        OnboardingScreen(
+                            stage = stage,
+                            step = step,
+                            answers = answers,
+                            today = ui.today,
+                            editing = editing,
+                            plan = plan,
+                            setup = setup,
+                            onAnswers = vm::setAnswers,
+                            onNext = ::onboardingNext,
+                            onBack = ::onboardingBack,
+                            onSkipAll = {
+                                onboarding = OnboardingStep.WORK
+                                vm.skipAll()
+                            },
+                            onBuild = {
+                                onboarding = OnboardingStep.WORK
+                                vm.buildPlan()
+                            },
+                            onAdjust = { onboarding = OnboardingStep.WEIGHT },
+                            onFinish = {
+                                onboarding = null
+                                selectedRay = null
+                                screen = Screen.HOME
+                            },
+                            onClose = if (editing) ({ onboarding = null }) else null,
+                        )
+                    } else when (screen) {
                         Screen.HOME -> HomeScreen(
                             stage = stage,
                             ui = ui,
@@ -274,8 +361,11 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
                             onWeek = { screen = Screen.WEEK },
                             onData = { screen = Screen.DATA },
                             onGenerate = vm::generate,
-                            onImport = pickFile,
-                            onExample = vm::loadExample,
+                            onSetup = {
+                                editing = ui.profileDone
+                                vm.startOnboarding()
+                                onboarding = OnboardingStep.WELCOME
+                            },
                             onPoke = { controller.poke() },
                         )
                         Screen.MEAL -> if (meal != null) {
@@ -325,10 +415,16 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
                                 screen = Screen.GYM
                             },
                         )
-                        Screen.DATA -> DataScreen(
+                        Screen.DATA -> SettingsScreen(
                             ui = ui,
                             busy = busy,
                             tolerance = tolerance,
+                            onProfile = {
+                                editing = true
+                                vm.startOnboarding()
+                                onboarding = OnboardingStep.WELCOME
+                            },
+                            onMath = { mathOpen = true },
                             version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" },
                             onBack = ::home,
                             onImport = pickFile,
@@ -400,6 +496,10 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
             DisplayText(money(ui.shopping.sumOf { it.cost }), fontSize = 30.sp, color = StigColors.stig)
         }
 
+        StigSheet(visible = mathOpen, title = "A conta das metas", onClose = { mathOpen = false }) {
+            if (mathOpen) PlanDetails(remember(ui.profile) { vm.savedPlan(ui.profile) })
+        }
+
         val restore = pendingRestore
         StigSheet(visible = restore != null, title = "Restaurar backup?", onClose = { pendingRestore = null }) {
             Text(
@@ -424,7 +524,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
         val demo = demoOpen
         if (demo != null) DemoScreen(demo, onClose = { demoOpen = null })
 
-        if (screen == Screen.DIAGNOSTICS) {
+        if (step == null && screen == Screen.DIAGNOSTICS) {
             RoundButton(RoundIcon.CLOSE, "Fechar o diagnóstico", { screen = Screen.DATA }, Modifier.padding(start = 12.dp, top = 44.dp))
         }
 
