@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Silhueta do Stig para o ícone temático: olhos e boca vazados. -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,31.8L54,24.4M65.4,34.85L69.1,28.45M73.75,43.2L80.15,39.5M76.8,54.6L84.2,54.6M73.75,66L80.15,69.7M65.4,74.35L69.1,80.75M54,77.4L54,84.8M42.6,74.35L38.9,80.75M34.25,66L27.85,69.7M31.2,54.6L23.8,54.6M34.25,43.2L27.85,39.5M42.6,34.85L38.9,28.45" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M34,54.6a20,20 0 1,0 40,0a20,20 0 1,0 -40,0zM41,48.6a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0zM56.6,48.6a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0zM46,57L62,57C62,66.5 58.4,67 54,67C49.6,67 46,66.5 46,57z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43.91,49.12a2.91,2.91 0 1,0 5.82,0a2.91,2.91 0 1,0 -5.82,0zM59.51,49.12a2.91,2.91 0 1,0 5.82,0a2.91,2.91 0 1,0 -5.82,0z" />
+</vector>

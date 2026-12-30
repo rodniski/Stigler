@@ -4,14 +4,34 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Halter dentro da zona segura -->
+    <!-- O Stig: cabeça com a juba de sol, tudo dentro da zona segura (círculo de 66 dp). -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M40,50h28v8h-28z" />
+        android:strokeColor="#FFD86B"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,31.8L54,24.4M65.4,34.85L69.1,28.45M73.75,43.2L80.15,39.5M76.8,54.6L84.2,54.6M73.75,66L80.15,69.7M65.4,74.35L69.1,80.75M54,77.4L54,84.8M42.6,74.35L38.9,80.75M34.25,66L27.85,69.7M31.2,54.6L23.8,54.6M34.25,43.2L27.85,39.5M42.6,34.85L38.9,28.45" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M32,38h8v32h-8z M68,38h8v32h-8z" />
+        android:fillColor="#EB5B30"
+        android:pathData="M34,54.6a20,20 0 1,0 40,0a20,20 0 1,0 -40,0z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M25,45h5v18h-5z M78,45h5v18h-5z" />
+        android:fillColor="#FF8A5C"
+        android:pathData="M37.2,55a2.8,1.8 0 1,0 5.6,0a2.8,1.8 0 1,0 -5.6,0zM65.2,55a2.8,1.8 0 1,0 5.6,0a2.8,1.8 0 1,0 -5.6,0z" />
+    <path
+        android:fillColor="#FFF4E4"
+        android:pathData="M41,48.6a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0zM56.6,48.6a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0z" />
+    <path
+        android:fillColor="#3B1F2B"
+        android:pathData="M43.91,49.12a2.91,2.91 0 1,0 5.82,0a2.91,2.91 0 1,0 -5.82,0zM59.51,49.12a2.91,2.91 0 1,0 5.82,0a2.91,2.91 0 1,0 -5.82,0z" />
+    <path
+        android:fillColor="#FFF4E4"
+        android:pathData="M47.08,47.87a0.88,0.88 0 1,0 1.77,0a0.88,0.88 0 1,0 -1.77,0zM62.68,47.87a0.88,0.88 0 1,0 1.77,0a0.88,0.88 0 1,0 -1.77,0z" />
+    <path
+        android:fillColor="#6E1C32"
+        android:pathData="M46,57L62,57C62,66.5 58.4,67 54,67C49.6,67 46,66.5 46,57z" />
+    <group>
+        <clip-path android:pathData="M46,57L62,57C62,66.5 58.4,67 54,67C49.6,67 46,66.5 46,57z" />
+        <path
+            android:fillColor="#FF8FA3"
+            android:pathData="M49.04,67.2a4.96,4.2 0 1,0 9.92,0a4.96,4.2 0 1,0 -9.92,0z" />
+    </group>
 </vector>
