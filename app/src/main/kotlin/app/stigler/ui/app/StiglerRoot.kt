@@ -235,7 +235,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
     fun onboardingNext() {
         val step = onboarding ?: return
         controller.poke()
-        if (step == OnboardingStep.AVOID) vm.computePlan()
+        if (step == OnboardingStep.STYLE) vm.computePlan()
         onboarding = OnboardingStep.entries[(step.ordinal + 1).coerceAtMost(OnboardingStep.MATH.ordinal)]
     }
     fun onboardingBack() {

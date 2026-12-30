@@ -162,7 +162,7 @@ object TargetCalculator {
                 if (age == null) add("data de nascimento")
                 if (sex == null) add("sexo")
             }
-            account.reference(missing, sex, age)
+            account.reference(missing, sex, age, profile.menuStyle)
         }
         account.notes += SafetyNote(DISCLAIMER, limited = false)
 
@@ -209,6 +209,14 @@ object TargetCalculator {
         )
         return null
     }
+
+    private fun fatMaxFraction(style: MenuStyle): Double =
+        if (style == MenuStyle.LOW_CARB) MenuStyle.LOW_CARB_FAT_MAX_FRACTION else FAT_MAX_FRACTION
+
+    private fun carbsMin(style: MenuStyle): Double =
+        if (style == MenuStyle.LOW_CARB) MenuStyle.LOW_CARB_MIN_GRAMS else CARBS_MIN_G
+
+    private fun percent(fraction: Double): String = "${Math.round(fraction * 100)}%"
 
     private fun activityFactor(trainingDays: Int): Double = when (trainingDays) {
         0 -> 1.2
@@ -386,11 +394,13 @@ object TargetCalculator {
                 "no máximo ${grams(proteinMax)} por dia",
             )
 
+            val style = profile.menuStyle
             val fatMin = whole(energy * FAT_MIN_FRACTION / KCAL_PER_G_FAT)
-            val fatMax = whole(energy * FAT_MAX_FRACTION / KCAL_PER_G_FAT)
+            val fatMax = whole(energy * fatMaxFraction(style) / KCAL_PER_G_FAT)
+            val carbsMin = carbsMin(style)
 
             // Os três mínimos precisam caber na energia alvo.
-            val otherKcal = CARBS_MIN_G * KCAL_PER_G_CARBS + fatMin * KCAL_PER_G_FAT
+            val otherKcal = carbsMin * KCAL_PER_G_CARBS + fatMin * KCAL_PER_G_FAT
             if (proteinMin * KCAL_PER_G_PROTEIN + otherKcal > energy) {
                 val fits = floor((energy - otherKcal) / KCAL_PER_G_PROTEIN)
                 val reduced = max(fits, whole(PROTEIN_RDA_PER_KG * proteinWeight))
@@ -402,7 +412,7 @@ object TargetCalculator {
                     )
                     step(
                         "Ajuste da proteína",
-                        "O que cabe na energia: (${kcal(energy)} − ${grams(CARBS_MIN_G)} de carboidrato × 4 − " +
+                        "O que cabe na energia: (${kcal(energy)} − ${grams(carbsMin)} de carboidrato × 4 − " +
                             "${grams(fatMin)} de gordura × 9) ÷ 4",
                         "${grams(reduced)} ou mais por dia",
                     )
@@ -411,12 +421,12 @@ object TargetCalculator {
             }
             target(Nutrients.PROTEIN, proteinMin, proteinMax)
 
-            macros(energy, fatMin, fatMax)
+            macros(energy, fatMin, fatMax, style)
             micronutrients(sex, age)
         }
 
         /** Sem conta: valores gerais de referência. */
-        fun reference(missing: List<String>, sex: Sex?, age: Int?) {
+        fun reference(missing: List<String>, sex: Sex?, age: Int?, style: MenuStyle) {
             // Sem conta, nenhum número mudou por causa da idade; o aviso entra do mesmo jeito.
             if (age != null && age < ADULT_AGE) notes += SafetyNote(MINOR_NOTE, limited = false)
             step(
@@ -437,22 +447,54 @@ object TargetCalculator {
             macros(
                 energy,
                 fatMin = whole(energy * FAT_MIN_FRACTION / KCAL_PER_G_FAT),
-                fatMax = whole(energy * FAT_MAX_FRACTION / KCAL_PER_G_FAT),
+                fatMax = whole(energy * fatMaxFraction(style) / KCAL_PER_G_FAT),
+                style = style,
             )
             micronutrients(sex, age)
         }
 
-        /** Gordura, carboidrato e fibra, iguais com ou sem conta. */
-        private fun macros(energy: Double, fatMin: Double, fatMax: Double) {
+        /** Gordura, carboidrato e fibra, iguais com ou sem conta. O [style] muda gordura e carboidrato. */
+        private fun macros(energy: Double, fatMin: Double, fatMax: Double, style: MenuStyle) {
+            val lowCarb = style == MenuStyle.LOW_CARB
             step(
                 "Gordura",
-                "20% a 35% de ${kcal(energy)}, a 9 kcal por grama",
+                "20% a ${percent(fatMaxFraction(style))} de ${kcal(energy)}, a 9 kcal por grama" +
+                    if (lowCarb) " (teto mais alto por causa do pouco carboidrato)" else "",
                 "${whole0(fatMin)} a ${grams(fatMax)} por dia",
             )
             target(Nutrients.FAT, fatMin, fatMax)
 
-            step("Carboidrato", "Mínimo recomendado (RDA), sem máximo", "${grams(CARBS_MIN_G)} ou mais por dia")
-            target(Nutrients.CARBS, min = CARBS_MIN_G)
+            if (lowCarb) {
+                val carbsMax = max(whole(energy * MenuStyle.LOW_CARB_MAX_FRACTION / KCAL_PER_G_CARBS), MenuStyle.LOW_CARB_MIN_GRAMS + 30.0)
+                step(
+                    "Carboidrato (pouco carboidrato)",
+                    "No máximo ${percent(MenuStyle.LOW_CARB_MAX_FRACTION)} de ${kcal(energy)}, a 4 kcal por grama, " +
+                        "e nunca menos que ${grams(MenuStyle.LOW_CARB_MIN_GRAMS)}",
+                    "${whole0(MenuStyle.LOW_CARB_MIN_GRAMS)} a ${grams(carbsMax)} por dia",
+                )
+                target(Nutrients.CARBS, MenuStyle.LOW_CARB_MIN_GRAMS, carbsMax)
+                notes += SafetyNote(
+                    "Pouco carboidrato aqui é moderado, não cetogênico: o cardápio fica com menos de " +
+                        "${percent(MenuStyle.LOW_CARB_MAX_FRACTION)} da energia em carboidrato e mais gordura. " +
+                        "Quem tem diabetes ou usa remédio para glicemia ou pressão deve falar com o médico antes.",
+                    limited = false,
+                )
+            } else {
+                step("Carboidrato", "Mínimo recomendado (RDA), sem máximo", "${grams(CARBS_MIN_G)} ou mais por dia")
+                target(Nutrients.CARBS, min = CARBS_MIN_G)
+            }
+            if (style == MenuStyle.MORE_MEAT) {
+                step(
+                    "Mais carne",
+                    "Preferência de cardápio, não meta de nutriente",
+                    "pelo menos ${grams(MenuStyle.MORE_MEAT_MIN_GRAMS)} de carne pronta por dia, sem contar miúdos, se você come carne",
+                )
+                notes += SafetyNote(
+                    "Mais carne não é dieta só de carne: verdura, fruta, fibra, vitaminas e minerais " +
+                        "continuam com os mesmos mínimos.",
+                    limited = false,
+                )
+            }
 
             val fiber = whole(FIBER_G_PER_1000_KCAL * energy / 1000.0)
             step("Fibra", "14 g a cada 1.000 kcal: 14 × ${whole0(energy)} ÷ 1.000", "${grams(fiber)} ou mais por dia")

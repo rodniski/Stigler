@@ -29,8 +29,15 @@ e um teste opcional percorre o fluxo inteiro em Robolectric.
 ## O que o app faz
 
 **Primeiro uso.** O Stig, personagem do app, faz uma pergunta por tela: peso, altura, nascimento,
-sexo para a conta, objetivo, dias de treino, alergias e o que você não come. Dá para pular qualquer
-uma ou todas, e rever depois em Ajustes.
+sexo para a conta, objetivo, dias de treino, alergias, o que você não come e como prefere comer. Dá
+para pular qualquer uma ou todas, e rever depois em Ajustes.
+
+**Estilo do cardápio.** São três: equilibrado, mais carne e pouco carboidrato. O estilo muda a forma
+do cardápio e não afrouxa nenhuma meta. "Mais carne" pede pelo menos 300 g de carne pronta por dia,
+sem contar miúdos, e mantém verdura, fruta e fibra; não é dieta só de carne. "Pouco carboidrato" limita o carboidrato a
+26% da energia (nunca abaixo de 50 g por dia) e sobe o teto de gordura para 50%; é moderado, não
+cetogênico. Quem tem diabetes ou usa remédio para glicemia ou pressão deve falar com o médico antes
+de reduzir carboidrato.
 
 **Metas.** São calculadas no aparelho, e o app mostra a conta passo a passo:
 

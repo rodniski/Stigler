@@ -41,6 +41,31 @@ class TargetCalculatorTest {
         assertEquals(NutrientConstraint(nutrient.id, min, max), plan.of(nutrient), nutrient.name)
 
     @Test
+    fun poucoCarboidratoLimitaCarboidratoESobeOTetoDeGordura() {
+        val base = plan(profile())
+        val low = plan(profile().copy(menuStyle = MenuStyle.LOW_CARB))
+        val energy = low.of(Nutrients.ENERGY)
+        val carbs = low.of(Nutrients.CARBS)
+        assertEquals(MenuStyle.LOW_CARB_MIN_GRAMS, carbs.min)
+        assertNotNull(carbs.max)
+        assertTrue(carbs.max!! * 4.0 <= MenuStyle.LOW_CARB_MAX_FRACTION * energy.max!! + 4.0, "teto de carboidrato: ${carbs.max}")
+        assertNull(base.of(Nutrients.CARBS).max)
+        assertTrue(low.of(Nutrients.FAT).max!! > base.of(Nutrients.FAT).max!!)
+        // O estilo não mexe em energia, proteína nem fibra.
+        for (n in listOf(Nutrients.ENERGY, Nutrients.PROTEIN, Nutrients.FIBER)) assertEquals(base.of(n), low.of(n), n.name)
+        assertTrue(low.notes.any { "não cetogênico" in it.text && "médico" in it.text })
+    }
+
+    @Test
+    fun maisCarneNaoMudaNenhumaMeta() {
+        val base = plan(profile())
+        val meat = plan(profile().copy(menuStyle = MenuStyle.MORE_MEAT))
+        assertEquals(base.targets, meat.targets)
+        assertNotNull(meat.step("Mais carne"))
+        assertTrue(meat.notes.any { "não é dieta só de carne" in it.text })
+    }
+
+    @Test
     fun contaCompletaDePerderGordura() {
         val plan = plan(profile(goal = Goal.LOSE_FAT))
 

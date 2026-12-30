@@ -4,6 +4,7 @@ import app.stigler.core.foods.FoodBase
 import app.stigler.core.model.FoodGroup
 import app.stigler.core.model.Nutrients
 import app.stigler.core.profile.Goal
+import app.stigler.core.profile.MenuStyle
 import app.stigler.core.profile.Profile
 import app.stigler.core.profile.ProfileFilter
 import app.stigler.core.profile.Sex
@@ -42,7 +43,7 @@ class MenuShapeTest {
     private fun check(profile: Profile) {
         val plan = TargetCalculator.calculate(profile, today)
         val foods = ProfileFilter.allowed(FoodBase.load(), profile)
-        val (shaped, targets) = MenuShape.apply(foods, plan.targets)
+        val (shaped, targets) = MenuShape.apply(foods, plan.targets, profile.menuStyle)
         val structure = MenuShape.structure(shaped)
         val outcome = MenuGenerator(OjAlgoDietSolver()).generateShaped(
             MenuRequest(shaped, targets, timeLimitMillis = 20_000, minPortionsIfUsed = structure.minPortionsIfUsed, countLimits = structure.countLimits),
@@ -59,11 +60,43 @@ class MenuShapeTest {
         }
         val byId = foods.associateBy { it.id }
         val grams = result.items.groupBy { byId.getValue(it.foodId).group }.mapValues { (_, v) -> v.sumOf { it.grams } }
-        val beanCap = MenuShape.limitsFor(foods).first { it.group == FoodGroup.LEGUMINOSAS }.maxGrams!!
+        val beanCap = MenuShape.limitsFor(foods, profile.menuStyle).first { it.group == FoodGroup.LEGUMINOSAS }.maxGrams!!
         assertTrue((grams[FoodGroup.LEGUMINOSAS] ?: 0.0) <= beanCap + 1e-6, "leguminosas demais: $grams")
         if (FoodGroup.VERDURAS in grams.keys || foods.any { it.group == FoodGroup.VERDURAS }) {
             assertTrue((grams[FoodGroup.VERDURAS] ?: 0.0) >= 200.0 - 1e-6, "verdura de menos: $grams")
         }
+        val meatGrams = grams.filterKeys { it in MenuShape.meatCuts }.values.sum()
+        if (profile.menuStyle == MenuStyle.MORE_MEAT && foods.any { it.group in MenuShape.meatCuts }) {
+            assertTrue(meatGrams >= MenuStyle.MORE_MEAT_MIN_GRAMS - 1e-6, "carne de menos no estilo mais carne: $grams")
+        }
+        if (profile.menuStyle == MenuStyle.LOW_CARB) {
+            val carbs = result.nutrients.first { it.nutrient == Nutrients.CARBS.id }
+            val cap = plan.targets.first { it.nutrient == Nutrients.CARBS.id }.max
+            assertTrue(cap != null && carbs.knownAmount <= cap + 1e-6, "carboidrato acima do teto: ${carbs.knownAmount} de $cap")
+            val energy = plan.targets.first { it.nutrient == Nutrients.ENERGY.id }
+            assertTrue(cap!! * 4.0 <= 0.27 * energy.max!!, "o teto de carboidrato passou de 26% da energia")
+        }
+    }
+
+    /** Os estilos mudam a forma do cardápio e continuam fechando todas as metas. */
+    @Test
+    fun `estilos mais carne e pouco carboidrato fecham com a base embarcada`() {
+        for (style in listOf(MenuStyle.MORE_MEAT, MenuStyle.LOW_CARB)) {
+            check(Profile(82.0, 178.0, LocalDate.of(1992, 5, 1), Sex.MALE, Goal.LOSE_FAT, 3, menuStyle = style))
+            check(Profile(60.0, 165.0, LocalDate.of(1996, 5, 1), Sex.FEMALE, Goal.MAINTAIN, 2, menuStyle = style))
+            check(Profile(95.0, 185.0, LocalDate.of(1985, 5, 1), Sex.MALE, Goal.GAIN_MUSCLE, 5, menuStyle = style))
+            check(Profile(menuStyle = style))
+        }
+    }
+
+    /** Quem não come carne e marca "mais carne" recebe o cardápio sem carne, não um erro. */
+    @Test
+    fun `mais carne sem carne disponivel vale como equilibrado`() {
+        val meat = setOf(FoodGroup.CARNE_BOVINA, FoodGroup.CARNE_SUINA, FoodGroup.AVES, FoodGroup.MIUDOS, FoodGroup.PEIXES)
+        val foods = ProfileFilter.allowed(FoodBase.load(), Profile(avoidedGroups = meat))
+        assertTrue(MenuShape.setLimitsFor(foods, MenuStyle.MORE_MEAT).isEmpty())
+        assertEquals(MenuShape.withoutMeat, MenuShape.limitsFor(foods, MenuStyle.MORE_MEAT))
+        check(Profile(70.0, 172.0, LocalDate.of(1990, 5, 1), Sex.FEMALE, Goal.MAINTAIN, 3, avoidedGroups = meat, menuStyle = MenuStyle.MORE_MEAT))
     }
 
     @Test

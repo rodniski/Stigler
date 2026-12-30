@@ -11,6 +11,7 @@ import app.stigler.core.xp.XpReason
 import app.stigler.core.model.Allergen
 import app.stigler.core.model.FoodGroup
 import app.stigler.core.profile.Goal
+import app.stigler.core.profile.MenuStyle
 import app.stigler.core.profile.Sex
 import java.time.LocalDate
 import kotlinx.serialization.json.putJsonObject
@@ -49,6 +50,8 @@ data class BackupProfile(
     val allergens: Set<Allergen>,
     val avoidedGroups: Set<FoodGroup>,
     val done: Boolean,
+    /** `null` = não escolhido (equilibrado). */
+    val menuStyle: MenuStyle? = null,
 )
 
 data class BackupMenuItem(
@@ -134,6 +137,7 @@ object BackupJson {
                     allergens = many("alergias", Allergen.entries),
                     avoidedGroups = many("nao_come", FoodGroup.entries),
                     done = node.optBoolean("concluido") ?: true,
+                    menuStyle = one("estilo", MenuStyle.entries),
                 )
             },
         )
@@ -208,6 +212,7 @@ object BackupJson {
                     putJsonArray("alergias") { Allergen.entries.filter { it in profile.allergens }.forEach { add(it.name.lowercase()) } }
                     putJsonArray("nao_come") { FoodGroup.entries.filter { it in profile.avoidedGroups }.forEach { add(it.name.lowercase()) } }
                     put("concluido", profile.done)
+                    profile.menuStyle?.let { put("estilo", it.name.lowercase()) }
                 }
             }
         },

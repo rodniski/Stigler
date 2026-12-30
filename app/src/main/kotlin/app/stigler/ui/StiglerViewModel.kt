@@ -314,6 +314,7 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
         trainingDays = a.trainingDays,
         allergens = a.allergens.joinToString(",") { it.name },
         avoidedGroups = a.avoided.joinToString(",") { it.name },
+        menuStyle = a.style,
     )
 
     private fun toAnswers(e: ProfileEntity): OnboardingAnswers {
@@ -327,6 +328,7 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
             trainingDays = e.trainingDays,
             allergens = p.allergens,
             avoided = p.avoidedGroups,
+            style = e.menuStyle,
         )
     }
 

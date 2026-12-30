@@ -117,6 +117,14 @@ class AppFluxoTest {
         espera("não come")
         foto("07-nao-come")
         toca("Como de tudo")
+        espera("prefere comer")
+        toca("Pouco carboidrato")
+        espera("não cetogênico")
+        foto("07a-estilo-pouco-carboidrato")
+        toca("Mais carne")
+        espera("de carne pronta por dia")
+        foto("07b-estilo-mais-carne")
+        toca("Continuar")
         espera("Montar meu plano")
         foto("08-a-conta")
         toca("Montar meu plano")
@@ -150,6 +158,9 @@ class AppFluxoTest {
         foto("13b-preco")
         rule.onNode(hasText("Salvar preço", ignoreCase = true) and hasClickAction()).assertIsDisplayed().performClick()
         rule.waitUntil(15_000) { !tem("Salvar preço") }
+        // O aviso de preço salvo some sozinho depois de uns segundos.
+        espera("salvo")
+        rule.waitUntil(15_000) { !tem("Gere o cardápio de novo para refazer") }
         rule.onNodeWithText("Lista de compras", ignoreCase = true).performScrollTo()
         foto("14-semana-fim")
         toca("Lista de compras")
@@ -202,6 +213,7 @@ class AppFluxoTest {
         // Ajustes, a conta e o avançado
         toca("Ajustes")
         espera("Rever respostas")
+        espera("Cardápio: mais carne")
         // A base do teste tem um alimento a menos, e um preço foi informado.
         espera("${base.size - 2} alimentos estão com preço estimado")
         foto("21-ajustes")

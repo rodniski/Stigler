@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stigler.core.foods.FoodBase
+import app.stigler.core.profile.MenuStyle
 import app.stigler.core.model.Allergen
 import app.stigler.core.model.FoodGroup
 import app.stigler.data.ProfileEntity
@@ -65,6 +66,7 @@ private fun profileLines(p: ProfileEntity?, today: LocalDate): List<String> {
         "Treino: ${p.trainingDays?.let { if (it == 1) "1 dia por semana" else "$it dias por semana" } ?: "não informado (valem 3 dias)"}.",
         "Alergias: ${if (allergens.isEmpty()) "nenhuma" else allergens.joinToString(", ")}.",
         "Não como: ${if (avoided.isEmpty()) "nada marcado" else avoided.joinToString(", ")}.",
+        "Cardápio: ${(MenuStyle.entries.firstOrNull { it.name == p.menuStyle } ?: MenuStyle.BALANCED).label.lowercase()}.",
     )
 }
 

@@ -107,7 +107,7 @@ Exemplo completo: [exemplo-ficha.json](exemplo-ficha.json).
  "xp": [{"data": "2000-01-01", "motivo": "workout_done"}],
  "perfil": {"peso_kg": 100, "altura_cm": null, "nascimento": "2000-01-01", "sexo": "female",
             "objetivo": "maintain", "dias_treino": 3, "alergias": ["leite"], "nao_come": [],
-            "concluido": true}}
+            "concluido": true, "estilo": "balanced"}}
 ```
 
 - `alimentos`, `metas` e `ficha` seguem os formatos acima.
@@ -115,5 +115,5 @@ Exemplo completo: [exemplo-ficha.json](exemplo-ficha.json).
 - `perfil` (opcional): respostas das perguntas iniciais; `null` = não respondida. `sexo`: `male`
   ou `female`. `objetivo`: `lose_fat`, `maintain` ou `gain_muscle`. `alergias` e `nao_come` usam
   os valores de `alergenicos` e `grupo`. `concluido`: se as perguntas foram terminadas (ausente =
-  `true`). Backup sem `perfil` mantém as respostas que estão no aparelho.
+  `true`). `estilo` (opcional): `balanced`, `more_meat` ou `low_carb`; ausente = equilibrado. Backup sem `perfil` mantém as respostas que estão no aparelho.
 - Um backup de versão mais nova que a do app é recusado: atualize o app.

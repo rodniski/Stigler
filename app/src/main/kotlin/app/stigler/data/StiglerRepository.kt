@@ -23,6 +23,7 @@ import app.stigler.core.menu.MenuShape
 import app.stigler.core.menu.Side
 import app.stigler.core.model.Allergen
 import app.stigler.core.profile.Goal
+import app.stigler.core.profile.MenuStyle
 import app.stigler.core.profile.Profile
 import app.stigler.core.profile.ProfileFilter
 import app.stigler.core.profile.Sex
@@ -326,7 +327,7 @@ class StiglerRepository(
         if (allFoods.isEmpty() || realTargets.isEmpty()) {
             return@withContext GenerateOutcome(0, 0, 0, "Sem alimentos ou sem metas: refaça as perguntas em Ajustes.", emptyList())
         }
-        val (foods, targets) = MenuShape.apply(allFoods, realTargets)
+        val (foods, targets) = MenuShape.apply(allFoods, realTargets, profile.menuStyle)
         val allowedIds = foods.map { it.id }.toSet()
         val structure = MenuShape.structure(foods)
         val banned = dao.foods().filter { it.banned }.map { it.id }.toSet()
@@ -401,7 +402,7 @@ class StiglerRepository(
                     skipped = result.skippedNoPrice
                     infeasible++
                     avoid = emptySet()
-                    if (diagnose && blocking.isEmpty()) blocking = explain(request(emptySet(), shaped = false))
+                    if (diagnose && blocking.isEmpty()) blocking = explain(request(emptySet(), shaped = false), profile.menuStyle)
                 }
                 is MenuResult.Failed -> {
                     failure = result.message
@@ -413,11 +414,10 @@ class StiglerRepository(
     }
 
     /** Quais limites travaram um dia sem solução, em texto para o usuário. */
-    private fun explain(request: MenuRequest): List<String> {
+    private fun explain(request: MenuRequest, style: MenuStyle): List<String> {
         val diagnosis = InfeasibilityDiagnosis.diagnose(request, solver)
         val lines = diagnosis.blocking.map { limit ->
-            val group = limit.nutrient?.let(MenuShape::groupOf)
-            if (group != null) MenuShape.describe(group, limit.side == Side.MIN, MenuShape.limitsFor(request.foods)) else limit.text
+            limit.nutrient?.let { MenuShape.describe(it, limit.side == Side.MIN, request.foods, style) } ?: limit.text
         }
         return lines.ifEmpty { listOf(diagnosis.summary) }
     }
@@ -575,6 +575,7 @@ class StiglerRepository(
                     allergens = names(p.allergens, Allergen.entries),
                     avoidedGroups = names(p.avoidedGroups, FoodGroup.entries),
                     done = p.done,
+                    menuStyle = MenuStyle.entries.firstOrNull { it.name == p.menuStyle },
                 )
             },
         )
@@ -641,6 +642,7 @@ class StiglerRepository(
                         allergens = p.allergens.joinToString(",") { it.name },
                         avoidedGroups = p.avoidedGroups.joinToString(",") { it.name },
                         done = p.done,
+                        menuStyle = p.menuStyle?.name,
                     )
                 },
             )
@@ -687,6 +689,7 @@ class StiglerRepository(
             trainingDays = e.trainingDays ?: default.trainingDays,
             allergens = names(e.allergens, Allergen.entries),
             avoidedGroups = names(e.avoidedGroups, FoodGroup.entries),
+            menuStyle = MenuStyle.entries.firstOrNull { it.name == e.menuStyle } ?: default.menuStyle,
         )
     }
 

@@ -272,7 +272,7 @@ class JsonTest {
         val empty = Backup("", "", emptyList(), emptyList(), emptySet(), null, emptyList(), emptyList(), emptyList(), emptyList())
         assertEquals(empty, ok(BackupJson.decode(BackupJson.encode(empty))).value)
         // Perfil fictício: respostas do onboarding vão e voltam, inclusive as não respondidas.
-        val profile = BackupProfile(100.0, 170.0, "2000-01-01", Sex.FEMALE, Goal.GAIN_MUSCLE, 4, setOf(Allergen.LACTOSE, Allergen.SOJA), setOf(FoodGroup.MIUDOS), true)
+        val profile = BackupProfile(100.0, 170.0, "2000-01-01", Sex.FEMALE, Goal.GAIN_MUSCLE, 4, setOf(Allergen.LACTOSE, Allergen.SOJA), setOf(FoodGroup.MIUDOS), true, app.stigler.core.profile.MenuStyle.LOW_CARB)
         for (p in listOf(profile, BackupProfile(null, null, null, null, null, null, emptySet(), emptySet(), false))) {
             val withProfile = backup.copy(profile = p)
             assertEquals(withProfile, ok(BackupJson.decode(BackupJson.encode(withProfile))).value)

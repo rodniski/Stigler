@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stigler.core.model.Allergen
 import app.stigler.core.model.FoodGroup
+import app.stigler.core.profile.MenuStyle
 import app.stigler.ui.stig.BigButton
 import app.stigler.ui.stig.BigButtonStyle
 import app.stigler.ui.stig.Chip
@@ -48,9 +49,9 @@ import java.time.LocalDate
 
 /** Passos do onboarding, na ordem. Uma pergunta por tela. */
 enum class OnboardingStep {
-    WELCOME, WEIGHT, HEIGHT, BIRTH, SEX, GOAL, DAYS, ALLERGIES, AVOID, MATH, WORK;
+    WELCOME, WEIGHT, HEIGHT, BIRTH, SEX, GOAL, DAYS, ALLERGIES, AVOID, STYLE, MATH, WORK;
 
-    val isQuestion: Boolean get() = this in WEIGHT..AVOID
+    val isQuestion: Boolean get() = this in WEIGHT..STYLE
 
     companion object {
         val questions: List<OnboardingStep> = entries.filter { it.isQuestion }
@@ -70,6 +71,8 @@ data class OnboardingAnswers(
     val trainingDays: Int? = null,
     val allergens: Set<Allergen> = emptySet(),
     val avoided: Set<FoodGroup> = emptySet(),
+    /** Nome de `MenuStyle`; `null` = não escolhido, vale equilibrado. */
+    val style: String? = null,
 ) {
     val weightKg: Double? get() = weight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 30.0..300.0 }
     val heightCm: Double? get() = height.toDoubleOrNull()?.takeIf { it in 120.0..230.0 }
@@ -94,6 +97,7 @@ data class OnboardingAnswers(
         OnboardingStep.DAYS -> copy(trainingDays = null)
         OnboardingStep.ALLERGIES -> copy(allergens = emptySet())
         OnboardingStep.AVOID -> copy(avoided = emptySet())
+        OnboardingStep.STYLE -> copy(style = null)
         else -> this
     }
 
@@ -151,6 +155,7 @@ internal fun onboardingTitle(step: OnboardingStep, editing: Boolean): String = w
     OnboardingStep.DAYS -> "Quantos dias\nde treino?"
     OnboardingStep.ALLERGIES -> "Alguma\nalergia?"
     OnboardingStep.AVOID -> "O que você\nnão come?"
+    OnboardingStep.STYLE -> "Como você\nprefere comer?"
     OnboardingStep.MATH -> "A conta"
     OnboardingStep.WORK -> "Montando"
 }
@@ -164,6 +169,7 @@ private fun hint(step: OnboardingStep): String = when (step) {
     OnboardingStep.DAYS -> "Por semana. A ficha de treino e o gasto de energia saem daqui."
     OnboardingStep.ALLERGIES -> "O que você marcar nunca entra no cardápio. Pode marcar mais de um."
     OnboardingStep.AVOID -> "Grupos inteiros que você não come. Um alimento só você bane depois, no cardápio."
+    OnboardingStep.STYLE -> "Muda a forma do cardápio. Energia, proteína, fibra, vitaminas e minerais valem nos três."
     else -> ""
 }
 
@@ -188,6 +194,12 @@ private fun RangeWarning(text: String?) {
             .then(if (text != null) Modifier.background(StigColors.sun, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 5.dp) else Modifier.padding(vertical = 5.dp)),
     )
 }
+
+private val styleOptions = listOf(
+    MenuStyle.BALANCED to "O mais barato que fecha as metas, com um pouco de tudo.",
+    MenuStyle.MORE_MEAT to "Pelo menos ${MenuStyle.MORE_MEAT_MIN_GRAMS.toInt()} g de carne pronta por dia, sem contar miúdos. Verdura, fruta e fibra continuam no prato. Costuma sair mais caro.",
+    MenuStyle.LOW_CARB to "Carboidrato até ${Math.round(MenuStyle.LOW_CARB_MAX_FRACTION * 100)}% da energia e mais gordura. É moderado, não cetogênico.",
+)
 
 private val goalLabels = listOf("LOSE_FAT" to "Perder gordura", "MAINTAIN" to "Manter", "GAIN_MUSCLE" to "Ganhar massa")
 private val sexLabels = listOf("MALE" to "Masculino", "FEMALE" to "Feminino")
@@ -271,7 +283,7 @@ internal fun ColumnScope.OnboardingScreen(
                     if (editing) {
                         "Mude o que quiser. No fim eu refaço a conta e monto o plano de novo."
                     } else {
-                        "Eu monto seu cardápio, sua lista de compras e sua ficha de treino. São oito perguntas rápidas, e dá para pular qualquer uma."
+                        "Eu monto seu cardápio, sua lista de compras e sua ficha de treino. São nove perguntas rápidas, e dá para pular qualquer uma."
                     },
                     style = StigType.body.copy(fontSize = 15.sp),
                     color = StigColors.ink,
@@ -329,6 +341,22 @@ internal fun ColumnScope.OnboardingScreen(
                             Chip(shortLabel(a), { onAnswers(answers.copy(allergens = if (on) answers.allergens - a else answers.allergens + a)) }, Modifier.weight(1f), selected = on)
                         }
                         if (line.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                Text(hint(step), style = small, color = StigColors.ink, textAlign = TextAlign.Center)
+            }
+            OnboardingStep.STYLE -> {
+                val noMeat = answers.avoided.containsAll(meatGroups)
+                styleOptions.forEach { (style, text) ->
+                    val picked = (answers.style ?: MenuStyle.BALANCED.name) == style.name
+                    Chip(style.label, { onAnswers(answers.copy(style = style.name)) }, Modifier.fillMaxWidth(), selected = picked)
+                    if (picked) {
+                        Text(
+                            if (style == MenuStyle.MORE_MEAT && noMeat) "Você marcou que não come carne: o cardápio sai sem carne mesmo assim." else text,
+                            style = small,
+                            color = StigColors.ink,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
                 Text(hint(step), style = small, color = StigColors.ink, textAlign = TextAlign.Center)

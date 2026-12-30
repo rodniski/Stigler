@@ -56,6 +56,8 @@ data class ProfileEntity(
     @ColumnInfo(defaultValue = "") val avoidedGroups: String = "",
     /** `true` depois que o onboarding terminou (respondido ou pulado). */
     @ColumnInfo(defaultValue = "0") val done: Boolean = false,
+    /** Nome de [app.stigler.core.profile.MenuStyle]; `null` = equilibrado. */
+    val menuStyle: String? = null,
 )
 
 /** Um nutriente de um alimento, por porção. [amount] `null` = DESCONHECIDO, nunca zero. */
