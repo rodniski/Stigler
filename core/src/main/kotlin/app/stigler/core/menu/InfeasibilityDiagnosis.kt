@@ -61,7 +61,8 @@ object InfeasibilityDiagnosis {
 
     private const val FEASIBLE_SUMMARY = "Há cardápio com os limites atuais: nenhum limite travou."
 
-    private data class Limit(val nutrient: NutrientId, val side: Side, val value: Double)
+    /** [meal] = nome da exigência de refeição ([MealShape.label]), se o limite for uma delas. */
+    private data class Limit(val nutrient: NutrientId, val side: Side, val value: Double, val meal: String? = null)
 
     private enum class Outcome { FEASIBLE, INFEASIBLE, INVALID, UNKNOWN }
 
@@ -81,10 +82,12 @@ object InfeasibilityDiagnosis {
         }
 
         // Mínimo zero nunca trava: nenhum alimento tem nutriente negativo.
-        val limits = request.targets.flatMap { target ->
+        // A comida das refeições leves ([MenuRequest.mealTargets]) entra na análise como as metas.
+        val limits = (request.targets + request.mealTargets).flatMap { target ->
+            val meal = MealShape.label(target.nutrient, request.meals)
             listOfNotNull(
-                target.min?.takeIf { it > 0.0 }?.let { Limit(target.nutrient, Side.MIN, it) },
-                target.max?.let { Limit(target.nutrient, Side.MAX, it) },
+                target.min?.takeIf { it > 0.0 }?.let { Limit(target.nutrient, Side.MIN, it, meal) },
+                target.max?.let { Limit(target.nutrient, Side.MAX, it, meal) },
             )
         }
 
@@ -157,7 +160,7 @@ object InfeasibilityDiagnosis {
         /** O pedido sem os limites de [relaxed]. */
         fun outcome(relaxed: Set<Limit>): Outcome {
             solves++
-            val targets = request.targets.map { target ->
+            fun without(targets: List<NutrientConstraint>) = targets.map { target ->
                 NutrientConstraint(
                     nutrient = target.nutrient,
                     min = target.min.takeUnless { relaxed.any { it.nutrient == target.nutrient && it.side == Side.MIN } },
@@ -165,7 +168,8 @@ object InfeasibilityDiagnosis {
                 )
             }
             val copy = request.copy(
-                targets = targets,
+                targets = without(request.targets),
+                mealTargets = without(request.mealTargets),
                 optimalityTolerance = FEASIBILITY_TOLERANCE,
                 timeLimitMillis = minOf(request.timeLimitMillis, SOLVE_TIME_LIMIT_MILLIS),
             )
@@ -193,11 +197,19 @@ object InfeasibilityDiagnosis {
 
     private fun single(limit: Limit): Diagnosis = blocking(limit).let { Diagnosis(listOf(it), it.text) }
 
-    private fun blocking(limit: Limit): BlockingLimit =
-        BlockingLimit(limit.nutrient, limit.side, "O ${describe(limit)} não fecha com os alimentos disponíveis.")
+    private fun blocking(limit: Limit): BlockingLimit = BlockingLimit(
+        limit.nutrient,
+        limit.side,
+        if (limit.meal != null) {
+            "Não dá para fechar ${describe(limit)} com as outras metas e os alimentos disponíveis."
+        } else {
+            "O ${describe(limit)} não fecha com os alimentos disponíveis."
+        },
+    )
 
-    /** "mínimo de cálcio (1.000 mg)". */
+    /** "mínimo de cálcio (1.000 mg)", ou "café da manhã com comida de café (pelo menos 300 kcal)". */
     private fun describe(limit: Limit): String {
+        if (limit.meal != null) return "${limit.meal} (pelo menos ${PtBrNumbers.number(limit.value, 0)} kcal)"
         val nutrient = Nutrients.find(limit.nutrient)
         // "Vitamina C" vira "vitamina C": só a primeira letra baixa.
         val name = nutrient?.name?.replaceFirstChar { it.lowercase() } ?: limit.nutrient.value

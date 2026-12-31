@@ -19,6 +19,7 @@ import app.stigler.core.menu.MenuRequest
 import app.stigler.core.menu.MenuResult
 import app.stigler.core.foods.FoodBase
 import app.stigler.core.menu.InfeasibilityDiagnosis
+import app.stigler.core.menu.MealShape
 import app.stigler.core.menu.MenuShape
 import app.stigler.core.menu.Side
 import app.stigler.core.model.Allergen
@@ -72,6 +73,8 @@ data class GenerateOutcome(
     val skippedNoPrice: List<String>,
     /** Quando algum dia não fechou: os limites que travaram, em texto para o usuário. */
     val blocking: List<String> = emptyList(),
+    /** Dias que saíram sem a comida de alguma refeição leve ([MealShape]), em texto para o usuário. */
+    val mealNotes: List<String> = emptyList(),
 ) {
     val ok: Boolean get() = failure == null && infeasibleDays == 0 && generatedDays > 0
 }
@@ -371,7 +374,11 @@ class StiglerRepository(
         if (allFoods.isEmpty() || realTargets.isEmpty()) {
             return@withContext GenerateOutcome(0, 0, 0, "Sem alimentos ou sem metas: refaça as perguntas em Ajustes.", emptyList())
         }
-        val (foods, targets) = MenuShape.apply(allFoods, realTargets, profile.menuStyle)
+        val (grouped, targets) = MenuShape.apply(allFoods, realTargets, profile.menuStyle)
+        // Comida para as refeições leves escolhidas. É preferência: o dia que não fecha com ela
+        // sai sem, e o aviso vai em mealNotes.
+        val mealShape = MealShape.apply(grouped, targets, profile.meals)
+        val foods = mealShape.foods
         val allowedIds = foods.map { it.id }.toSet()
         val structure = MenuShape.structure(foods)
         val banned = dao.foods().filter { it.banned }.map { it.id }.toSet()
@@ -385,6 +392,7 @@ class StiglerRepository(
         var failure: String? = null
         var skipped: List<String> = emptyList()
         var avoid: Set<String> = emptySet()
+        val droppedDays = LinkedHashMap<NutrientId, Int>()
 
         for (i in 0 until days) {
             val date = start.plusDays(i.toLong()).toString()
@@ -405,14 +413,17 @@ class StiglerRepository(
                 minPortionsIfUsed = if (shaped) structure.minPortionsIfUsed else emptyMap(),
                 countLimits = if (shaped) structure.countLimits else emptyList(),
                 meals = profile.meals,
+                mealTargets = mealShape.targets,
             )
             // Com cara de prato (porção mínima, pouca variedade por tipo). Isso é preferência:
             // se não fechar assim, generateShaped devolve o cardápio sem essa estrutura. As
             // metas e os limites de segurança valem sempre.
-            var result = generator.generateShaped(request(avoid, shaped = true)).result
-            if (result !is MenuResult.Ok && avoid.isNotEmpty()) result = generator.generateShaped(request(emptySet(), shaped = true)).result
-            when (result) {
+            // Evitar os alimentos de ontem vale menos que fechar o dia e que a comida das
+            // refeições: generateVaried tenta de novo sem evitar nada quando precisa.
+            val outcome = generator.generateVaried(request(emptySet(), shaped = true), avoid)
+            when (val result = outcome.result) {
                 is MenuResult.Ok -> {
+                    outcome.droppedMealTargets.forEach { droppedDays.merge(it, 1, Int::plus) }
                     skipped = result.skippedNoPrice
                     db.withWriteTransaction {
                         dao.deleteMenu(date)
@@ -447,7 +458,9 @@ class StiglerRepository(
                     skipped = result.skippedNoPrice
                     infeasible++
                     avoid = emptySet()
-                    if (diagnose && blocking.isEmpty()) blocking = explain(request(emptySet(), shaped = false), profile.menuStyle)
+                    // A comida das refeições já saiu da conta e o dia continuou sem solução:
+                    // o que trava são as metas de verdade, e é delas o diagnóstico.
+                    if (diagnose && blocking.isEmpty()) blocking = explain(request(emptySet(), shaped = false).copy(mealTargets = emptyList()), profile.menuStyle)
                 }
                 is MenuResult.Failed -> {
                     failure = result.message
@@ -455,7 +468,8 @@ class StiglerRepository(
                 }
             }
         }
-        GenerateOutcome(generated, kept, infeasible, failure, skipped, blocking)
+        val mealNotes = droppedDays.mapNotNull { (id, n) -> MealShape.droppedNote(id, profile.meals, n) }
+        GenerateOutcome(generated, kept, infeasible, failure, skipped, blocking, mealNotes)
     }
 
     /** Quais limites travaram um dia sem solução, em texto para o usuário. */

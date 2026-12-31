@@ -23,6 +23,8 @@ e um teste opcional percorre o fluxo inteiro em Robolectric.
   feijão, miúdos) e pode parecer estranho. Um dia evita as bases do dia anterior para variar.
 - Café da manhã, lanche da manhã e ceia não vêm marcados alimento por alimento: o app decide o
   que cabe neles por uma regra de grupo (`MealFit.kt`), que pode errar em casos particulares.
+- O app garante comida de café e de lanche no dia, mas não monta combinações: pode sair margarina
+  num dia sem pão, ou um café só de aveia.
 - Os preços são estimativas, não preços de mercado. Para usar os seus, toque no alimento na tela
   da semana e informe o preço por kg que você paga (ou importe um JSON, [formato](docs/formatos.md)).
   A leitura do QR code da nota fiscal ainda não existe.
@@ -40,6 +42,13 @@ e verdura cozida ficam neles, e pão, leite, fruta e castanhas vão para o café
 Mudar a escolha em Ajustes não mexe no cardápio pronto: é preciso gerar de novo, e os dias com
 refeição registrada ficam como estão. Quem já usava o app continua com almoço, lanche e jantar até
 mudar.
+
+Para o café e os lanches não ficarem só com um punhado de sementes, o cardápio do dia precisa ter
+comida dessas refeições: 15% da energia do dia em comida de café da manhã (pão, aveia, cuscuz,
+tapioca, raiz, ovo, leite, queijo, fruta) e mais 8% para cada lanche ou ceia marcados. Manteiga e
+margarina não contam, e sementes e castanhas não contam para o café. É uma preferência, como a
+estrutura de prato: se o dia não fecha assim, o app gera sem essa regra e avisa. As metas nunca
+são afrouxadas por causa dela.
 
 **Estilo do cardápio.** São três: equilibrado, mais carne e pouco carboidrato. O estilo muda a forma
 do cardápio e não afrouxa nenhuma meta. "Mais carne" pede pelo menos 300 g de carne pronta por dia,

@@ -181,6 +181,28 @@ class MealSplitTest {
     }
 
     @Test
+    fun aEnergiaTambemPesaNaDivisao() {
+        // Quatro alimentos de café e lanche, sem proteína conhecida: um de 300 kcal e três de 100.
+        fun light(id: String, kcal: Double?) = Food(
+            id, id, portionGrams = 50.0, pricePerPortion = 1.0,
+            nutrients = mapOf(Nutrients.ENERGY.id to kcal, Nutrients.PROTEIN.id to null), meals = snack,
+        )
+        val foods = listOf(light("grande", 300.0), light("p1", 100.0), light("p2", 100.0), light("p3", 100.0)).associateBy { it.id }
+        val result = MealSplit.split(foods.keys.associateWith { 1.0 }, foods, setOf(Meal.CAFE, Meal.LANCHE))
+        fun kcal(meal: Meal) = result.filter { it.meal == meal }.sumOf { it.portions * foods.getValue(it.foodId).nutrients[Nutrients.ENERGY.id]!! }
+        // O café pesa o dobro do lanche: 400 e 200 kcal. Contando só alimentos, seriam 500 e 100.
+        assertEquals(400.0, kcal(Meal.CAFE), 1e-9)
+        assertEquals(200.0, kcal(Meal.LANCHE), 1e-9)
+        assertTrue("grande" in result.foodsIn(Meal.CAFE))
+
+        // Energia desconhecida não vira zero: o alimento é só espalhado, e nada some.
+        val unknown = foods + ("misterio" to light("misterio", null))
+        val spread = MealSplit.split(unknown.keys.associateWith { 1.0 }, unknown, setOf(Meal.CAFE, Meal.LANCHE))
+        assertEquals(5.0, spread.sumOf { it.portions }, 1e-9)
+        assertEquals(1, spread.count { it.foodId == "misterio" })
+    }
+
+    @Test
     fun semMigalhaENoMaximoDuasRefeicoes() {
         // Arroz em porções de 25 g: duas metades, cada uma com pelo menos 50 g (a porção mínima
         // de prato do grupo), uma no almoço e outra no jantar.

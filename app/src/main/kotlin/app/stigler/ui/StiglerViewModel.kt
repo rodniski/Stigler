@@ -449,6 +449,7 @@ class StiglerViewModel(
                 if (r.keptDays > 0) append(" ${r.keptDays} com registro ficaram como estavam.")
                 if (r.infeasibleDays > 0) append(" ${r.infeasibleDays} sem solução.")
                 if (r.skippedNoPrice.isNotEmpty()) append(" Sem preço, ficaram de fora: ${r.skippedNoPrice.size}.")
+                r.mealNotes.forEach { append(" $it") }
             }
         }
         eventFlow.tryEmit(UiEvent.Message(text))
