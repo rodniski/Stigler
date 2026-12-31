@@ -4,34 +4,26 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- O Stig: cabeça com a juba de sol, tudo dentro da zona segura (círculo de 66 dp). -->
-    <path
-        android:strokeColor="#FFD86B"
-        android:strokeWidth="5.4"
-        android:strokeLineCap="round"
-        android:pathData="M54,31.8L54,24.4M65.4,34.85L69.1,28.45M73.75,43.2L80.15,39.5M76.8,54.6L84.2,54.6M73.75,66L80.15,69.7M65.4,74.35L69.1,80.75M54,77.4L54,84.8M42.6,74.35L38.9,80.75M34.25,66L27.85,69.7M31.2,54.6L23.8,54.6M34.25,43.2L27.85,39.5M42.6,34.85L38.9,28.45" />
+    <!-- O Stig como aparece na primeira tela: a cúpula saindo do chão, olhos, bochechas e sorriso.
+         O rosto fica dentro da zona segura (círculo de 66 dp); o corpo vai até a borda de propósito. -->
     <path
         android:fillColor="#EB5B30"
-        android:pathData="M34,54.6a20,20 0 1,0 40,0a20,20 0 1,0 -40,0z" />
+        android:pathData="M-4,71.5L15.25,71.5C27,71.5 29,67 29,61.5L29,56A25,25 0 0,1 79,56L79,61.5C79,67 81,71.5 92.75,71.5L112,71.5L112,112L-4,112z" />
     <path
-        android:fillColor="#FF8A5C"
-        android:pathData="M37.2,55a2.8,1.8 0 1,0 5.6,0a2.8,1.8 0 1,0 -5.6,0zM65.2,55a2.8,1.8 0 1,0 5.6,0a2.8,1.8 0 1,0 -5.6,0z" />
+        android:fillColor="#F57F55"
+        android:pathData="M33,56.5a3.5,2.25 0 1,0 7,0a3.5,2.25 0 1,0 -7,0zM68,56.5a3.5,2.25 0 1,0 7,0a3.5,2.25 0 1,0 -7,0z" />
     <path
         android:fillColor="#FFF4E4"
-        android:pathData="M41,48.6a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0zM56.6,48.6a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0z" />
+        android:pathData="M36.75,47a7.25,7.25 0 1,0 14.5,0a7.25,7.25 0 1,0 -14.5,0zM56.75,47a7.25,7.25 0 1,0 14.5,0a7.25,7.25 0 1,0 -14.5,0z" />
     <path
         android:fillColor="#3B1F2B"
-        android:pathData="M43.91,49.12a2.91,2.91 0 1,0 5.82,0a2.91,2.91 0 1,0 -5.82,0zM59.51,49.12a2.91,2.91 0 1,0 5.82,0a2.91,2.91 0 1,0 -5.82,0z" />
+        android:pathData="M40.59,47.29a3.99,3.99 0 1,0 7.97,0a3.99,3.99 0 1,0 -7.97,0zM60.59,47.29a3.99,3.99 0 1,0 7.97,0a3.99,3.99 0 1,0 -7.97,0z" />
     <path
         android:fillColor="#FFF4E4"
-        android:pathData="M47.08,47.87a0.88,0.88 0 1,0 1.77,0a0.88,0.88 0 1,0 -1.77,0zM62.68,47.87a0.88,0.88 0 1,0 1.77,0a0.88,0.88 0 1,0 -1.77,0z" />
+        android:pathData="M45.09,45.55a1.09,1.09 0 1,0 2.17,0a1.09,1.09 0 1,0 -2.17,0zM65.09,45.55a1.09,1.09 0 1,0 2.17,0a1.09,1.09 0 1,0 -2.17,0z" />
     <path
-        android:fillColor="#6E1C32"
-        android:pathData="M46,57L62,57C62,66.5 58.4,67 54,67C49.6,67 46,66.5 46,57z" />
-    <group>
-        <clip-path android:pathData="M46,57L62,57C62,66.5 58.4,67 54,67C49.6,67 46,66.5 46,57z" />
-        <path
-            android:fillColor="#FF8FA3"
-            android:pathData="M49.04,67.2a4.96,4.2 0 1,0 9.92,0a4.96,4.2 0 1,0 -9.92,0z" />
-    </group>
+        android:strokeColor="#3B1F2B"
+        android:strokeWidth="2.12"
+        android:strokeLineCap="round"
+        android:pathData="M47.75,58.5Q54,66.5 60.25,58.5" />
 </vector>
