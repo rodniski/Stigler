@@ -21,13 +21,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stigler.core.recipe.Recipe
@@ -36,13 +44,17 @@ import app.stigler.ui.theme.StigColors
 import app.stigler.ui.theme.StigType
 
 /**
- * A refeição como prato: situação e preço numa linha miúda, o nome do prato como manchete, os
- * alimentos com as gramas logo abaixo e o "Como fazer", que abre os passos no toque.
+ * A refeição como prato: situação e preço numa linha miúda, o nome do prato como manchete e o
+ * "Como fazer", que abre os passos no toque.
  *
- * Sem receita (prato vazio), a manchete é a própria situação, como era antes.
+ * A lista de alimentos com gramas só aparece com [showFoods]: antes do registro, os bichinhos da
+ * cena já mostram cada alimento, e a lista só faria o painel crescer e apertar a cena. Para o
+ * leitor de tela ela está sempre na descrição do nome do prato.
+ *
+ * Sem receita (prato vazio), a manchete é a própria situação e [foods] é o recado da tela.
  */
 @Composable
-internal fun RecipeBlock(recipe: Recipe?, status: String, price: String?, foods: String, modifier: Modifier = Modifier) {
+internal fun RecipeBlock(recipe: Recipe?, status: String, price: String?, foods: String, showFoods: Boolean, modifier: Modifier = Modifier) {
     var open by rememberSaveable(recipe?.title) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -54,16 +66,17 @@ internal fun RecipeBlock(recipe: Recipe?, status: String, price: String?, foods:
             if (price != null) Text(price, style = StigType.label, color = StigColors.ink)
         }
         if (recipe != null) {
-            // Nome comprido de prato ganha letra menor, para caber em três linhas.
-            val size = when {
-                recipe.title.length <= 22 -> 30.sp
-                recipe.title.length <= 48 -> 24.sp
-                else -> 20.sp
-            }
-            DisplayText(recipe.title, fontSize = size, color = StigColors.cream, maxLines = 3)
+            DisplayText(
+                recipe.title,
+                modifier = Modifier.semantics { contentDescription = "${recipe.title}. $foods" },
+                fontSize = dishTitleSize(recipe.title),
+                color = StigColors.cream,
+                maxLines = 2,
+            )
         }
-        // Aberto, os passos já dizem cada alimento com as gramas: a lista some e sobra espaço para ler.
-        if (!open) Text(foods, style = StigType.body.copy(fontSize = 13.sp), color = StigColors.ink, modifier = Modifier.heightIn(min = if (recipe == null) 36.dp else 0.dp))
+        if (recipe == null || (showFoods && !open)) {
+            Text(foods, style = StigType.body.copy(fontSize = 13.sp), color = StigColors.ink, modifier = Modifier.heightIn(min = if (recipe == null) 36.dp else 0.dp))
+        }
         if (recipe != null) {
             Row(
                 Modifier
@@ -84,22 +97,59 @@ internal fun RecipeBlock(recipe: Recipe?, status: String, price: String?, foods:
                 // A setinha é só desenho: o leitor de tela já ouve "aberto" ou "fechado".
                 Text(if (open) "▴" else "▾", style = StigType.body.copy(fontWeight = FontWeight.W900), color = StigColors.ink, modifier = Modifier.clearAndSetSemantics { })
             }
-            AnimatedVisibility(open) {
-                // Com muitos passos a lista rola aqui dentro, para o botão de comer não sair da tela.
-                Column(
-                    Modifier.heightIn(max = 230.dp).verticalScroll(rememberScrollState()).padding(bottom = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    Text(Recipe.LABEL.uppercase(), style = StigType.label, color = StigColors.ink)
-                    recipe.steps.forEachIndexed { i, step ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("${i + 1}", style = StigType.body.copy(fontSize = 14.sp, fontWeight = FontWeight.W900), color = StigColors.cream, modifier = Modifier.width(14.dp))
-                            Text(step, style = StigType.body.copy(fontSize = 14.sp, lineHeight = 19.sp), color = StigColors.ink)
-                        }
-                    }
-                    Text(Recipe.NOTE, style = StigType.body.copy(fontSize = 12.sp, lineHeight = 16.sp), color = StigColors.ink, overflow = TextOverflow.Clip)
-                }
-            }
+            AnimatedVisibility(open) { RecipeSteps(recipe) }
         }
     }
+}
+
+/**
+ * Os passos, numa área de altura limitada que rola por dentro: o painel não empurra a cena para
+ * fora da tela nem esconde o botão de comer. Onde ainda há texto para lá da borda, a borda
+ * esmaece, para a última linha não parecer cortada e ficar claro que a lista continua.
+ */
+@Composable
+private fun RecipeSteps(recipe: Recipe) {
+    val scroll = rememberScrollState()
+    // Pouco mais de um quinto da altura da tela, para a cena dos bichinhos continuar com espaço.
+    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.22f).coerceIn(120f, 200f).dp
+    Column(
+        Modifier
+            .heightIn(max = maxHeight)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val edge = 30.dp.toPx().coerceAtMost(size.height / 2f)
+                if (scroll.canScrollBackward) {
+                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = edge), blendMode = BlendMode.DstIn)
+                }
+                if (scroll.canScrollForward) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - edge, endY = size.height),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            }
+            .verticalScroll(scroll)
+            .padding(bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Text(Recipe.LABEL.uppercase(), style = StigType.label, color = StigColors.ink)
+        recipe.steps.forEachIndexed { i, step ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${i + 1}", style = StigType.body.copy(fontSize = 14.sp, fontWeight = FontWeight.W900), color = StigColors.cream, modifier = Modifier.width(14.dp))
+                Text(step, style = StigType.body.copy(fontSize = 14.sp, lineHeight = 19.sp), color = StigColors.ink)
+            }
+        }
+        Text(Recipe.NOTE, style = StigType.body.copy(fontSize = 12.sp, lineHeight = 16.sp), color = StigColors.ink)
+    }
+}
+
+/**
+ * Tamanho da letra do nome do prato para ele caber em duas linhas na largura de um celular. O
+ * construtor de receitas não passa de 50 letras; nome curto ganha letra maior.
+ */
+internal fun dishTitleSize(title: String): TextUnit = when {
+    title.length <= 20 -> 30.sp
+    title.length <= 38 -> 24.sp
+    else -> 20.sp
 }

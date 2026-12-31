@@ -14,8 +14,10 @@ import app.stigler.core.model.Meal
  * @property title nome do prato, em português, com a primeira letra maiúscula.
  * @property steps passos na ordem de fazer, uma frase cada.
  * @property minutes tempo total aproximado, em minutos.
+ * @property shortTitle o mesmo prato num nome mais enxuto (até umas 36 letras), para lugares
+ * estreitos como o widget; igual a [title] quando ele já é curto.
  */
-data class Recipe(val title: String, val steps: List<String>, val minutes: Int) {
+data class Recipe(val title: String, val steps: List<String>, val minutes: Int, val shortTitle: String = title) {
     /** "cerca de 35 min". */
     val time: String get() = "cerca de $minutes min"
 
@@ -60,14 +62,11 @@ data class RecipeItem(
  * refeições leves há mistura de verdade: mingau, iogurte com fruta, vitamina, pão recheado.
  */
 object RecipeBuilder {
-    /** Refeições principais; qualquer outra refeição é tratada como leve. */
-    private val mainMeals = setOf("ALMOCO", "JANTAR")
-
     /**
      * @param items alimentos da refeição, na ordem do cardápio. Item sem gramas é ignorado.
      * @return `null` se a refeição não tem alimento.
      */
-    fun build(meal: Meal, items: List<RecipeItem>): Recipe? = build(meal.name in mainMeals, items)
+    fun build(meal: Meal, items: List<RecipeItem>): Recipe? = build(meal.main, items)
 
     /** @param main `true` = almoço ou jantar; `false` = refeição leve. */
     fun build(main: Boolean, items: List<RecipeItem>): Recipe? {

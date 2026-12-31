@@ -816,11 +816,40 @@ internal class StigEngine(context: Context) {
         cy.t = stageBottom - r * 0.35f
         yb.t = stageBottom
         if (mode == StigMode.MEAL) {
+            val oldY = arenaY
+            val oldB = arenaB
             arenaX = 8f
             arenaW = wDp - 16f
             arenaY = stageTop + 4f
             arenaB = stageBottom - r * 0.35f - r * 1.13f - r * 0.5f * 0.45f - r * 0.1f - 4f
-            if (fresh) spread() else placeNew()
+            when {
+                fresh -> spread()
+                oldY != arenaY || oldB != arenaB -> {
+                    refit(oldY, oldB)
+                    placeNew()
+                }
+                else -> placeNew()
+            }
+        }
+    }
+
+    /**
+     * A área dos bichinhos mudou (o painel de baixo cresceu ou encolheu, ou a tela acabou de
+     * abrir e a medida certa só chegou agora): leva cada um para o lugar equivalente na área
+     * nova, em vez de deixá-lo onde estava, por cima do painel. Sem animação não há física para
+     * desencostá-los depois, então eles voltam para a grade.
+     */
+    private fun refit(oldY: Float, oldB: Float) {
+        if (reduced) {
+            if (held == null && blobs.any { it.placed }) spread()
+            return
+        }
+        val oldH = max(1f, oldB - oldY)
+        val h = max(0f, arenaB - arenaY)
+        for (i in blobs.indices) {
+            val b = blobs[i]
+            if (!b.placed || b === held || b.st == Blob.EAT) continue
+            b.y = arenaY + ((b.y - oldY) / oldH).coerceIn(0f, 1f) * h
         }
     }
 

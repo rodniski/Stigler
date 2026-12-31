@@ -139,10 +139,13 @@ internal enum class Raw {
  * refeição usada no preparo; sem gordura sobrando, `{g}` vira [noFat].
  *
  * @property minutes tempo típico, aproximado; conhecimento geral de cozinha.
- * @property dry `true` = grelhado, assado ou dourado (cabe numa "tábua de grelhados").
+ * @property dry `true` = grelhado, assado ou dourado; `false` = cozido em água, pressão ou molho.
  */
 internal data class Cook(val text: String, val minutes: Int, val noFat: String? = null, val dry: Boolean = true) {
     val usesFat: Boolean get() = "{g}" in text
+
+    /** Passa pela frigideira ou pela grelha (cabe numa "tábua de grelhados"); só de forno não conta. */
+    val grilled: Boolean get() = dry && (usesFat || "grelhe" in text.lowercase())
 }
 
 /**
@@ -317,6 +320,12 @@ internal class Fats(private val fats: List<Part>) {
 
     /** Gorduras que nenhum preparo usou. */
     fun unused(): List<Part> = fats.filter { it !in granted }
+
+    companion object {
+        /** Gordura que não tem onde entrar na refeição (nem pão, nem panela, nem nada quente). */
+        fun nowhere(spare: List<Part>): String =
+            "Use ${PtBr.list(spare.map { it.full })} no preparo de outra refeição do dia: nesta não há onde pôr"
+    }
 }
 
 /** Passos de preparo, com o tempo do mais demorado. */

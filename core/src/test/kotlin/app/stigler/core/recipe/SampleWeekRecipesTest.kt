@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * Semanas inteiras geradas como o app gera, com a receita de cada refeição. O teste imprime
- * tudo (para ler como soa) e cobra o que vale para qualquer refeição: tem título, tem de um a
+ * tudo (para ler como soa) e cobra o que vale para qualquer refeição: tem título que cabe em duas linhas, tem de um a
  * seis passos, usa todos os alimentos com a quantidade e nunca manda fazer omelete.
  */
 class SampleWeekRecipesTest {
@@ -26,6 +26,7 @@ class SampleWeekRecipesTest {
     @Test
     fun `toda refeicao da semana vira receita`() {
         var meals = 0
+        val titles = ArrayList<String>()
         for ((profile, days) in profiles) {
             println("=== ${profile.menuStyle} ${profile.goal}")
             val week = SampleWeek.generate(profile, days)
@@ -40,6 +41,9 @@ class SampleWeekRecipesTest {
                     val where = "dia ${day + 1}, ${meal.name}: ${recipe.title}"
                     val text = recipe.steps.joinToString(" ")
                     assertTrue(recipe.title.isNotBlank(), where)
+                    assertTrue(recipe.title.length <= MAX_TITLE, "$where: título com ${recipe.title.length} letras")
+                    assertTrue(recipe.shortTitle.length <= MAX_SHORT_TITLE, "$where: título curto ${recipe.shortTitle}")
+                    titles += "${profile.menuStyle} dia ${day + 1} ${meal.label}: ${recipe.title}"
                     assertTrue(recipe.steps.size in 1..6, "$where tem ${recipe.steps.size} passos")
                     assertTrue(recipe.steps.all { it.endsWith(".") && it.first().isUpperCase() }, where)
                     for (item in list) assertTrue("${item.grams.toInt()} g" in text, "$where não usa ${item.foodId}")
@@ -48,6 +52,8 @@ class SampleWeekRecipesTest {
                 }
             }
         }
+        println("=== TÍTULOS")
+        titles.forEach(::println)
         assertTrue(meals >= 30, "poucas refeições geradas: $meals")
     }
 }

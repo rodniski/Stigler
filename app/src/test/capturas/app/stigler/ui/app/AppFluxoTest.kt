@@ -194,6 +194,20 @@ class AppFluxoTest {
         rule.onNodeWithContentDescription("Voltar para o Stig").performClick()
         espera("Semana")
 
+        // Almoço: o prato com mais alimentos, para ver a cena cheia com o preparo fechado e aberto.
+        toca("Almoço")
+        espera("Comer tudo")
+        rule.mainClock.advanceTimeBy(2_000)
+        foto("12a-almoco")
+        toca("Como fazer")
+        espera("Sugestão de preparo")
+        rule.mainClock.advanceTimeBy(2_000)
+        foto("12b-almoco-como-fazer")
+        toca("Como fazer")
+        rule.waitUntil(30_000) { !tem("Sugestão de preparo") }
+        rule.onNodeWithContentDescription("Voltar para o Stig").performClick()
+        espera("Semana")
+
         // Semana e compras
         toca("Semana")
         espera("toque num dia")

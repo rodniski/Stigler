@@ -1,5 +1,6 @@
 package app.stigler.core.today
 
+import app.stigler.core.foods.FoodBase
 import app.stigler.core.menu.RayState
 import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
@@ -48,6 +49,17 @@ class TodaySummaryTest {
         assertEquals(Meal.LANCHE, next.meal)
         assertEquals(listOf("a", "b", "c"), next.foods.map { it.name })
         assertEquals(1, next.more)
+    }
+
+    @Test
+    fun `próxima refeição traz o nome do prato, o da refeição inteira`() {
+        val base = FoodBase.load().associateBy { it.id }
+        fun line(id: String, grams: Double, eaten: Boolean = false) = TodayItem(Meal.ALMOCO, id, grams / base.getValue(id).portionGrams, grams, eaten)
+        val menu = listOf(line("peito_de_frango_grelhado", 150.0), line("arroz_branco_cozido", 150.0, eaten = true), line("feijao_carioca_cozido", 100.0))
+        val next = TodaySummary.of(monday, true, menu, base, targets, routine, emptyList(), emptySet()).let { it as TodaySummary.Ready }.next as NextMeal.Pending
+        assertEquals("Frango grelhado com arroz e feijão", next.dish)
+        // A lista continua só com o que falta comer.
+        assertEquals(listOf("Peito de frango", "Feijão-carioca"), next.foods.map { it.name })
     }
 
     @Test
