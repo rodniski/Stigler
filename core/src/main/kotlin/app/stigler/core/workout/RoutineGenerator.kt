@@ -178,20 +178,43 @@ object RoutineGenerator {
     private val pullB = listOf(machineRow, bandPullUp, only("remada_unilateral_halter"), hammerCurl, deadBug)
 
     /**
-     * Fichas geradas por versões antigas chamavam os treinos de "Empurrar" e "Puxar", tradução ao
-     * pé da letra que ninguém usa na academia. Devolve a ficha com os nomes de agora, ou `null`
-     * se não há o que trocar. Só mexe em ficha gerada pelo app; ids e exercícios não mudam.
+     * Fichas geradas por versões antigas têm nomes traduzidos ao pé da letra, que ninguém usa na
+     * academia: os treinos "Empurrar" e "Puxar" e alguns exercícios. Devolve a ficha com os nomes
+     * de agora, ou `null` se não há o que trocar. Só mexe em ficha gerada pelo app; ids, séries e
+     * o resto não mudam.
      */
     fun renamed(routine: Routine): Routine? {
-        if (routine.example || !routine.name.startsWith(LEGACY_SPLIT)) return null
-        fun fix(name: String) = name.replace(Regex("^Empurrar"), "Peito e ombro").replace(Regex("^Puxar"), "Costas e bíceps")
-        return routine.copy(
-            name = routine.name.replace(LEGACY_SPLIT, "Peito, costas e pernas"),
-            workouts = routine.workouts.map { it.copy(name = fix(it.name)) },
+        if (routine.example) return null
+        fun workout(name: String) = name.replace(Regex("^Empurrar"), "Peito e ombro").replace(Regex("^Puxar"), "Costas e bíceps")
+        val legacySplit = routine.name.startsWith(LEGACY_SPLIT)
+        val fixed = routine.copy(
+            name = if (legacySplit) routine.name.replace(LEGACY_SPLIT, "Peito, costas e pernas") else routine.name,
+            workouts = routine.workouts.map { w ->
+                w.copy(
+                    name = if (legacySplit) workout(w.name) else w.name,
+                    exercises = w.exercises.map { e ->
+                        e.copy(
+                            name = LEGACY_EXERCISES[e.name] ?: e.name,
+                            alternative = e.alternative?.let { LEGACY_EXERCISES[it] ?: it },
+                        )
+                    },
+                )
+            },
         )
+        return fixed.takeIf { it != routine }
     }
 
     private const val LEGACY_SPLIT = "Empurrar, puxar e pernas"
+
+    /** Nome antigo do exercício -> nome de agora, o mesmo da biblioteca de demonstrações. */
+    private val LEGACY_EXERCISES = mapOf(
+        "Supino com halteres no banco reto" to "Supino reto com halteres",
+        "Flexão de braço com as mãos no banco" to "Flexão com as mãos no banco",
+        "Puxada na polia alta" to "Puxada alta",
+        "Remada com o peito apoiado no banco inclinado" to "Remada com peito apoiado",
+        "Elevação de quadril com halter" to "Elevação pélvica com halter",
+        "Flexão de braço com os pés elevados" to "Flexão com os pés elevados",
+    )
 
     /**
      * @param trainingDays dias de treino por semana. Abaixo de 0 vale 0; acima de 6 vale 6, porque

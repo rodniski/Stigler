@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
@@ -58,28 +57,25 @@ internal fun ColumnScope.MealScreen(
     }
     Spacer(stage.fillMaxWidth().weight(1f))
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DisplayText(
-                when {
-                    meal.empty -> "Prato vazio"
-                    meal.eaten -> "Registrado"
-                    eaten > 0 -> "$eaten de ${meal.lines.size}"
-                    else -> "Tá na mesa"
-                },
-                modifier = Modifier.weight(1f),
-                color = StigColors.cream,
-            )
-            if (!meal.empty) Text(money(meal.lines.sumOf { it.cost }), style = StigType.label, color = StigColors.ink)
+        val status = when {
+            meal.empty -> "Prato vazio"
+            meal.eaten -> "Registrado"
+            eaten > 0 -> "$eaten de ${meal.lines.size}"
+            else -> "Tá na mesa"
         }
-        Text(
-            if (meal.empty) {
-                "Este prato ficou sem alimentos. Gere o cardápio de novo na tela da semana. Nada foi registrado."
-            } else {
-                meal.lines.joinToString(" · ") { "${it.shortName} ${it.grams} g" }
-            },
-            style = StigType.body.copy(fontSize = 13.sp),
-            color = StigColors.ink,
-            modifier = Modifier.heightIn(min = 36.dp),
+        val foods = if (meal.empty) {
+            "Este prato ficou sem alimentos. Gere o cardápio de novo na tela da semana. Nada foi registrado."
+        } else {
+            meal.lines.joinToString(" · ") { "${it.shortName} ${it.grams} g" }
+        }
+        // O nome do prato é a manchete e o preparo abre no toque. A lista com gramas só entra
+        // depois do registro, quando não há mais bichinhos na cena para mostrá-la.
+        RecipeBlock(
+            recipe = meal.recipe,
+            status = status,
+            price = if (meal.empty) null else money(meal.lines.sumOf { it.cost }),
+            foods = foods,
+            showFoods = meal.eaten,
         )
         Spacer(Modifier.height(4.dp))
         if (meal.eaten || meal.empty) {

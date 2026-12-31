@@ -62,6 +62,29 @@ class RoutineGeneratorTest {
     }
 
     @Test
+    fun exercicioComNomeAntigoGanhaONomeDaBiblioteca() {
+        val now = RoutineGenerator.generate(4)
+        val old = now.copy(
+            workouts = now.workouts.map { w ->
+                w.copy(
+                    exercises = w.exercises.map {
+                        it.copy(
+                            name = it.name.replace("Supino reto com halteres", "Supino com halteres no banco reto")
+                                .replace("Puxada alta", "Puxada na polia alta"),
+                            alternative = it.alternative?.replace("Supino reto com halteres", "Supino com halteres no banco reto"),
+                        )
+                    },
+                )
+            },
+        )
+        assertTrue(old != now, "a ficha de 4 dias deveria ter supino reto ou puxada alta")
+        assertEquals(now, RoutineGenerator.renamed(old))
+        // Os nomes de agora são os da biblioteca de demonstrações.
+        val library = DemoLibrary.all.values.map { it.name }.toSet()
+        assertTrue(now.workouts.flatMap { it.exercises }.all { it.name in library })
+    }
+
+    @Test
     fun divisaoPorNumeroDeDias() {
         fun names(days: Int) = RoutineGenerator.generate(days).workouts.map { it.name }
         assertEquals(listOf("Corpo inteiro"), names(1))

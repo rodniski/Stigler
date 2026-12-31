@@ -108,7 +108,7 @@
    "evite": "calcanhar subindo"
   },
   "supino_halteres_reto": {
-   "nome": "Supino com halteres no banco reto",
+   "nome": "Supino reto com halteres",
    "vista": "lado",
    "grupo": "empurra",
    "musculo": "Peito e tríceps",
@@ -337,7 +337,7 @@
    "nome": "Levantamento terra romeno com halteres",
    "vista": "lado",
    "grupo": "perna",
-   "musculo": "Posterior da coxa e glúteos",
+   "musculo": "Posterior de coxa e glúteos",
    "acende": [
     "posterior",
     "gluteo"
@@ -735,7 +735,7 @@
    "evite": "travar o joelho esticado no fim"
   },
   "flexao_maos_no_banco": {
-   "nome": "Flexão de braço com as mãos no banco",
+   "nome": "Flexão com as mãos no banco",
    "vista": "lado",
    "grupo": "empurra",
    "musculo": "Peito e tríceps",
@@ -978,7 +978,7 @@
    "nome": "Mesa flexora",
    "vista": "lado",
    "grupo": "perna",
-   "musculo": "Posterior da coxa",
+   "musculo": "Posterior de coxa",
    "acende": [
     "posterior"
    ],
@@ -1080,7 +1080,7 @@
    "braco_atras": false,
    "dicas": [
     "Quadril colado no banco",
-    "Traz o calcanhar em direção ao bumbum",
+    "Traz o calcanhar em direção ao glúteo",
     "Desce devagar até a perna quase esticar"
    ],
    "evite": "levantar o quadril para ajudar"
@@ -1186,7 +1186,7 @@
    "dicas": [
     "A polia fica embaixo, do lado oposto ao braço",
     "Sobe até a altura do ombro",
-    "Desce segurando o cabo"
+    "Desce controlando o peso"
    ],
    "evite": "encolher o ombro em direção à orelha"
   },
@@ -1372,7 +1372,7 @@
    "evite": "arquear a lombar"
   },
   "puxada_polia_alta": {
-   "nome": "Puxada na polia alta",
+   "nome": "Puxada alta",
    "vista": "frente",
    "grupo": "puxa",
    "musculo": "Costas",
@@ -1817,7 +1817,7 @@
    "um_halter": false,
    "braco_atras": false,
    "dicas": [
-    "Um halter seguro com as duas mãos",
+    "Segura um halter com as duas mãos",
     "Cotovelos apontam para cima e ficam parados",
     "Desce o halter atrás da cabeça e estica de volta"
    ],
@@ -2147,8 +2147,8 @@
    "um_halter": false,
    "braco_atras": false,
    "dicas": [
-    "Um halter seguro com as duas mãos, acima do peito",
-    "Leva para trás da cabeça com o cotovelo quase reto",
+    "Segura um halter com as duas mãos, acima do peito",
+    "Leva para trás da cabeça com o braço quase esticado",
     "Volta até o halter ficar acima do peito"
    ],
    "evite": "tirar o quadril do banco"
@@ -2709,7 +2709,7 @@
    "evite": "ombro subindo em direção à orelha"
   },
   "remada_curvada_halteres": {
-   "nome": "Remada com o peito apoiado no banco inclinado",
+   "nome": "Remada com peito apoiado",
    "vista": "lado",
    "grupo": "puxa",
    "musculo": "Costas",
@@ -2822,7 +2822,7 @@
    "evite": "tirar o peito do banco"
   },
   "elevacao_quadril_halter": {
-   "nome": "Elevação de quadril com halter",
+   "nome": "Elevação pélvica com halter",
    "vista": "lado",
    "grupo": "perna",
    "musculo": "Glúteos",
@@ -2834,6 +2834,10 @@
     [
      "elevacao",
      "quadril"
+    ],
+    [
+     "elevacao",
+     "pelvica"
     ],
     [
      "hip",
@@ -2933,7 +2937,7 @@
    "braco_atras": false,
    "dicas": [
     "Costas apoiadas na beira do banco, halter no quadril",
-    "Sobe até o tronco ficar reto",
+    "Sobe até alinhar ombro, quadril e joelho",
     "Aperta o glúteo em cima e desce devagar"
    ],
    "evite": "arquear a lombar em cima"
@@ -3049,7 +3053,7 @@
    "um_halter": false,
    "braco_atras": false,
    "dicas": [
-    "Ponta do pé no degrau, calcanhar para fora",
+    "Ponta do pé no degrau, calcanhar no ar",
     "Sobe o mais alto que der",
     "Desce devagar até alongar a panturrilha"
    ],
@@ -3171,7 +3175,7 @@
    "evite": "lombar saindo do chão"
   },
   "flexao_pes_elevados": {
-   "nome": "Flexão de braço com os pés elevados",
+   "nome": "Flexão com os pés elevados",
    "vista": "lado",
    "grupo": "empurra",
    "musculo": "Peito e ombros",
@@ -3396,7 +3400,7 @@
     "Puxa o cotovelo para trás",
     "Volta devagar até o braço esticar"
    ],
-   "evite": "soltar o peito do apoio"
+   "evite": "tirar o peito do apoio"
   },
   "panturrilha_leg_press": {
    "nome": "Panturrilha no leg press",
