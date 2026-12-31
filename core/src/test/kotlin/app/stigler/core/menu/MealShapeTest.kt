@@ -6,6 +6,7 @@ import app.stigler.core.model.Food
 import app.stigler.core.model.FoodGroup
 import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrients
+import app.stigler.core.profile.ReferenceIntakes
 import app.stigler.core.profile.Goal
 import app.stigler.core.profile.MenuStyle
 import app.stigler.core.profile.Profile
@@ -384,7 +385,7 @@ class MealShapeTest {
         )
         for (profile in profiles) {
             val plan = TargetCalculator.calculate(profile, today)
-            val (grouped, targets) = MenuShape.apply(ProfileFilter.allowed(FoodBase.load(), profile), plan.targets, profile.menuStyle)
+            val (grouped, targets) = MenuShape.apply(ProfileFilter.allowed(FoodBase.load(), profile), ReferenceIntakes.solverTargets(plan.targets), profile.menuStyle)
             val applied = MealShape.apply(grouped, targets, profile.meals)
             val structure = MenuShape.structure(applied.foods)
             val outcome = generator.generateShaped(

@@ -9,6 +9,7 @@ import app.stigler.core.menu.MenuResult
 import app.stigler.core.menu.MenuShape
 import app.stigler.core.model.Food
 import app.stigler.core.model.FoodGroup
+import app.stigler.core.profile.ReferenceIntakes
 import app.stigler.core.profile.Profile
 import app.stigler.core.profile.ProfileFilter
 import app.stigler.core.profile.TargetCalculator
@@ -27,7 +28,7 @@ internal object SampleWeek {
     fun generate(profile: Profile, days: Int = 7, today: LocalDate = LocalDate.of(2026, 1, 5)): List<List<MenuItem>> {
         val plan = TargetCalculator.calculate(profile, today)
         val allowed = ProfileFilter.allowed(FoodBase.load(), profile)
-        val (grouped, targets) = MenuShape.apply(allowed, plan.targets, profile.menuStyle)
+        val (grouped, targets) = MenuShape.apply(allowed, ReferenceIntakes.solverTargets(plan.targets), profile.menuStyle)
         val shaped = MealShape.apply(grouped, targets, profile.meals)
         val foods = shaped.foods
         val structure = MenuShape.structure(foods)
