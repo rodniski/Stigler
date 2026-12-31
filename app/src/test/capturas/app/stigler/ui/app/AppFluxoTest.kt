@@ -2,6 +2,8 @@ package app.stigler.ui.app
 
 import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -125,6 +127,22 @@ class AppFluxoTest {
         espera("de carne pronta por dia")
         foto("07b-estilo-mais-carne")
         toca("Continuar")
+        // Refeições: vêm marcadas café, almoço, lanche da tarde e jantar.
+        espera("você faz")
+        fun refeicao(nome: String) = rule.onNode(hasText(nome, ignoreCase = true) and hasClickAction())
+        listOf("Café da manhã", "Almoço", "Lanche da tarde", "Jantar").forEach { refeicao(it).assertIsSelected() }
+        listOf("Lanche da manhã", "Ceia").forEach { refeicao(it).assertIsNotSelected() }
+        foto("07c-refeicoes")
+        // Com duas marcadas, tocar numa delas não tira: pelo menos duas ficam.
+        toca("Almoço")
+        toca("Jantar")
+        toca("Café da manhã")
+        refeicao("Café da manhã").assertIsSelected()
+        refeicao("Lanche da tarde").assertIsSelected()
+        foto("07d-refeicoes-minimo")
+        toca("Almoço")
+        toca("Jantar")
+        toca("Continuar")
         espera("Montar meu plano")
         foto("08-a-conta")
         toca("Montar meu plano")
@@ -133,7 +151,28 @@ class AppFluxoTest {
         assertTrue("o plano não fechou", tem("Ver meu dia") && !tem("Não fechou"))
         toca("Ver meu dia")
         espera("Semana")
+        // O dia começa pelo café da manhã, e só aparecem as refeições escolhidas.
+        espera("Registrar café da manhã")
+        assert(!tem("Ceia")) { "a ceia não foi escolhida e apareceu no início" }
         foto("10-inicio")
+
+        // Ajustes: mais duas refeições. O app avisa que precisa gerar de novo, e gera.
+        toca("Ajustes")
+        espera("Rever respostas")
+        refeicao("Lanche da manhã").performScrollTo().performClick()
+        refeicao("Ceia").performScrollTo().performClick()
+        espera("As refeições mudaram")
+        rule.onNode(hasText("Gerar de novo", ignoreCase = true) and hasClickAction()).performScrollTo()
+        foto("10a-ajustes-refeicoes")
+        toca("Gerar de novo")
+        espera("Cardápio de 7 dias pronto", 180_000)
+        rule.waitUntil(15_000) { !tem("As refeições mudaram") }
+        foto("10b-ajustes-refeicoes-gerado")
+        rule.onNodeWithContentDescription("Voltar para o Stig").performClick()
+        espera("Semana")
+        espera("Registrar café da manhã")
+        rule.waitUntil(15_000) { !tem("Cardápio de 7 dias pronto") }
+        foto("10c-inicio-seis-refeicoes")
 
         // Refeição
         rule.onNodeWithText("Registrar", substring = true, ignoreCase = true).performClick()

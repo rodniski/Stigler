@@ -95,6 +95,14 @@ class TodayWidgetCapturasTest {
             streakWeeks = 12,
             rays = raios(0.6f, 0.59f, 0.7f, 0.5f, 1f, 0.65f, 0.8f, 1f, 0.45f, 0.6f, 1f),
         ),
+        // O nome mais comprido de refeição: o título quebra em duas linhas.
+        "lanche-da-manha" to TodaySummary.Ready(
+            next = NextMeal.Pending(Meal.LANCHE_MANHA, listOf(MealFood("Banana", 110), MealFood("Castanha", 20)), more = 0),
+            protein = ProteinToday(22.0, 164.0, 0.13f, incomplete = false),
+            workout = WorkoutToday("Treino A", done = false),
+            streakWeeks = 2,
+            rays = raios(0.2f, 0.13f, 0.25f, 0.2f, 0.4f, 0.3f, 0.2f, 0.5f, 0.1f, 0.2f, null),
+        ),
         "onboarding" to TodaySummary.NotReady,
     )
 

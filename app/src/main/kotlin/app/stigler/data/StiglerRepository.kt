@@ -329,6 +329,18 @@ class StiglerRepository(
         )
     }
 
+    /**
+     * Grava as refeições que a pessoa faz. Não mexe no cardápio: os dias já gerados ficam como
+     * estão até a pessoa gerar de novo. Com menos de [Meal.MIN_SELECTED], não grava.
+     *
+     * @return `true` se gravou.
+     */
+    suspend fun setMeals(meals: Set<Meal>): Boolean {
+        if (meals.size < Meal.MIN_SELECTED) return false
+        dao.insertProfile((dao.profile() ?: ProfileEntity()).copy(id = 1, meals = mealNames(meals)))
+        return true
+    }
+
     /** Marca o onboarding como visto sem mudar alimentos, metas nem ficha. */
     suspend fun markProfileDone() {
         dao.insertProfile((dao.profile() ?: ProfileEntity()).copy(id = 1, done = true))
@@ -392,6 +404,7 @@ class StiglerRepository(
                 timeLimitMillis = 4_000,
                 minPortionsIfUsed = if (shaped) structure.minPortionsIfUsed else emptyMap(),
                 countLimits = if (shaped) structure.countLimits else emptyList(),
+                meals = profile.meals,
             )
             // Com cara de prato (porção mínima, pouca variedade por tipo). Isso é preferência:
             // se não fechar assim, generateShaped devolve o cardápio sem essa estrutura. As
@@ -608,6 +621,7 @@ class StiglerRepository(
                     avoidedGroups = names(p.avoidedGroups, FoodGroup.entries),
                     done = p.done,
                     menuStyle = MenuStyle.entries.firstOrNull { it.name == p.menuStyle },
+                    meals = toProfile(p).meals,
                 )
             },
         )
@@ -661,7 +675,8 @@ class StiglerRepository(
             val p = backup.profile
             dao.insertProfile(
                 if (p == null) {
-                    (dao.profile() ?: ProfileEntity()).copy(id = 1, done = true)
+                    // Sem perfil no aparelho, valem as três refeições do cardápio que o backup traz.
+                    (dao.profile() ?: ProfileEntity(meals = ProfileEntity.LEGACY_MEALS)).copy(id = 1, done = true)
                 } else {
                     ProfileEntity(
                         id = 1,
@@ -675,6 +690,7 @@ class StiglerRepository(
                         avoidedGroups = p.avoidedGroups.joinToString(",") { it.name },
                         done = p.done,
                         menuStyle = p.menuStyle?.name,
+                        meals = mealNames(p.mealsOrLegacy),
                     )
                 },
             )
@@ -722,8 +738,12 @@ class StiglerRepository(
             allergens = names(e.allergens, Allergen.entries),
             avoidedGroups = names(e.avoidedGroups, FoodGroup.entries),
             menuStyle = MenuStyle.entries.firstOrNull { it.name == e.menuStyle } ?: default.menuStyle,
+            meals = Meal.selection(names(e.meals, Meal.entries)),
         )
     }
+
+    /** Refeições como o banco guarda: nomes na ordem do dia, separados por vírgula. */
+    private fun mealNames(meals: Set<Meal>): String = Meal.entries.filter { it in meals }.joinToString(",") { it.name }
 
     private fun toConstraint(t: TargetEntity) = NutrientConstraint(NutrientId(t.nutrientId), t.min, t.max)
 

@@ -25,7 +25,9 @@ data class FoodsFile(val foods: List<Food>, val targets: List<NutrientConstraint
 /**
  * Formato `stigler.alimentos` (ver docs/formatos.md). O preço pode vir como `preco_porcao` ou
  * como `preco_kg` (a porção é calculada por `porcao_g`); se vierem os dois, vale `preco_porcao`.
- * `grupo`, `alergenicos`, `preco_estimado`, `rendimento` e `fonte` são opcionais.
+ * `grupo`, `alergenicos`, `preco_estimado`, `rendimento` e `fonte` são opcionais. `refeicoes`
+ * guarda o que o arquivo diz; quem só nomeia `almoco`, `lanche` e `jantar` ganha café, lanche da
+ * manhã e ceia pela regra de `MealFit`, na hora de dividir o dia.
  */
 object FoodsJson {
     private const val FORMAT = "stigler.alimentos"
@@ -48,10 +50,21 @@ object FoodsJson {
 
     internal fun mealKey(meal: Meal): String = meal.name.lowercase()
 
+    /** Outras formas de escrever uma refeição, além do nome da constante em minúsculas. */
+    private val mealAliases = mapOf(
+        "cafe_da_manha" to Meal.CAFE,
+        "lanche_da_manha" to Meal.LANCHE_MANHA,
+        "lanche_tarde" to Meal.LANCHE,
+        "lanche_da_tarde" to Meal.LANCHE,
+    )
+
+    /** Aceita acento, maiúscula e espaço no lugar de `_` ("Café da manhã" vale `cafe`). */
     internal fun readMeal(node: Node, key: String, text: String): Meal {
-        val plain = text.lowercase().replace('ç', 'c')
-        return Meal.entries.firstOrNull { mealKey(it) == plain }
-            ?: node.bad(key, "refeição desconhecida \"$text\" (use almoco, lanche ou jantar)")
+        val plain = text.trim().lowercase()
+            .replace('ç', 'c').replace('é', 'e').replace('ã', 'a')
+            .replace(' ', '_').replace('-', '_')
+        return Meal.entries.firstOrNull { mealKey(it) == plain } ?: mealAliases[plain]
+            ?: node.bad(key, "refeição desconhecida \"$text\" (use ${Meal.entries.joinToString(", ") { mealKey(it) }})")
     }
 
     internal fun readFoods(root: Node, example: Boolean, warnings: Warnings): List<Food> {

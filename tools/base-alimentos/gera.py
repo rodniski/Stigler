@@ -97,7 +97,10 @@ ALERGENICOS = {
     "leite", "lactose", "ovo", "amendoim", "castanhas", "soja", "gluten", "peixe", "crustaceos",
     "gergelim",
 }
-REFEICOES = ["almoco", "lanche", "jantar"]
+# Na ordem do dia. A curadoria só nomeia almoco, lanche e jantar: café da manhã, lanche da manhã e
+# ceia saem da regra de grupo do app (core/menu/MealFit.kt). Nomear uma das novas num item desliga
+# a regra para ele.
+REFEICOES = ["cafe", "lanche_manha", "almoco", "lanche", "jantar", "ceia"]
 
 ID_VALIDO = re.compile(r"[a-z][a-z0-9]*(_[a-z0-9]+)*")
 ALGARISMOS = 4  # algarismos significativos dos valores por porção

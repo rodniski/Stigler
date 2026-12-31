@@ -31,7 +31,10 @@ Exemplo completo: [exemplo-alimentos.json](exemplo-alimentos.json).
 - Obrigatórios: `id` (sem repetição), `nome`, `porcao_g` (> 0, peso pronto para comer).
 - `preco_porcao` é em reais. No lugar dele pode ir `preco_kg` (a porção é calculada). Sem nenhum
   dos dois, o preço é desconhecido e o alimento fica **fora do gerador de cardápio**.
-- `refeicoes`: `almoco`, `lanche`, `jantar`. Ausente = todas.
+- `refeicoes`: `cafe`, `lanche_manha`, `almoco`, `lanche` (o da tarde), `jantar`, `ceia`.
+  Ausente = todas. Um alimento que só nomeia `almoco`, `lanche` e `jantar` (os arquivos antigos)
+  continua valendo: se serve no `lanche`, o app o aceita também no lanche da manhã e, conforme o
+  `grupo`, no café da manhã e na ceia. Quem nomeia uma das refeições novas é levado ao pé da letra.
 - `max_porcoes_dia`: ausente = sem limite.
 - Os valores de `nutrientes` são **por porção**. Chaves: `energia_kcal`, `proteina_g`,
   `carboidrato_g`, `gordura_g`, `fibra_g`, `calcio_mg`, `ferro_mg`, `vitamina_c_mg`, `sodio_mg`,
@@ -107,7 +110,8 @@ Exemplo completo: [exemplo-ficha.json](exemplo-ficha.json).
  "xp": [{"data": "2000-01-01", "motivo": "workout_done"}],
  "perfil": {"peso_kg": 100, "altura_cm": null, "nascimento": "2000-01-01", "sexo": "female",
             "objetivo": "maintain", "dias_treino": 3, "alergias": ["leite"], "nao_come": [],
-            "concluido": true, "estilo": "balanced"}}
+            "concluido": true, "estilo": "balanced",
+            "refeicoes": ["cafe", "almoco", "lanche", "jantar"]}}
 ```
 
 - `alimentos`, `metas` e `ficha` seguem os formatos acima.
@@ -115,5 +119,8 @@ Exemplo completo: [exemplo-ficha.json](exemplo-ficha.json).
 - `perfil` (opcional): respostas das perguntas iniciais; `null` = não respondida. `sexo`: `male`
   ou `female`. `objetivo`: `lose_fat`, `maintain` ou `gain_muscle`. `alergias` e `nao_come` usam
   os valores de `alergenicos` e `grupo`. `concluido`: se as perguntas foram terminadas (ausente =
-  `true`). `estilo` (opcional): `balanced`, `more_meat` ou `low_carb`; ausente = equilibrado. Backup sem `perfil` mantém as respostas que estão no aparelho.
+  `true`). `estilo` (opcional): `balanced`, `more_meat` ou `low_carb`; ausente = equilibrado. `refeicoes`
+  (opcional): as refeições que a pessoa faz, com os valores de `refeicoes` dos alimentos; ausente
+  (backup antigo) = `almoco`, `lanche` e `jantar`. Backup sem `perfil` mantém as respostas que
+  estão no aparelho.
 - Um backup de versão mais nova que a do app é recusado: atualize o app.

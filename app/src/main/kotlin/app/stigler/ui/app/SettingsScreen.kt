@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,6 +27,7 @@ import app.stigler.core.foods.FoodBase
 import app.stigler.core.profile.MenuStyle
 import app.stigler.core.model.Allergen
 import app.stigler.core.model.FoodGroup
+import app.stigler.core.model.Meal
 import app.stigler.data.ProfileEntity
 import app.stigler.ui.AppUi
 import app.stigler.ui.stig.BigButton
@@ -78,6 +80,8 @@ internal fun ColumnScope.SettingsScreen(
     tolerance: Int,
     onProfile: () -> Unit,
     onMath: () -> Unit,
+    onMeals: (Set<Meal>) -> Unit,
+    onGenerate: () -> Unit,
     version: String,
     onBack: () -> Unit,
     onImport: () -> Unit,
@@ -91,6 +95,16 @@ internal fun ColumnScope.SettingsScreen(
 ) {
     var weight by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable { mutableStateOf(false) }
+    // O aviso de gerar de novo fica até o cardápio ser refeito aqui ou a pessoa sair da tela.
+    var mealsChanged by rememberSaveable { mutableStateOf(false) }
+    var regenerating by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(busy) {
+        if (busy && mealsChanged) regenerating = true
+        if (!busy && regenerating) {
+            regenerating = false
+            mealsChanged = false
+        }
+    }
     val small = StigType.body.copy(fontSize = 13.sp)
     Row(
         Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
@@ -118,6 +132,18 @@ internal fun ColumnScope.SettingsScreen(
             style = small,
             color = StigColors.ink,
         )
+
+        DisplayText("Refeições", fontSize = 24.sp)
+        Text("Marque as que você faz. $MEALS_MINIMUM", style = small, color = StigColors.ink)
+        MealPicker(ui.meals) {
+            mealsChanged = true
+            onMeals(it)
+        }
+        if (mealsChanged && ui.hasFoods) {
+            Note("As refeições mudaram. Gere o cardápio de novo para ele seguir a escolha.")
+            BigButton(if (busy) "Gerando…" else "Gerar de novo", onClick = onGenerate, enabled = !busy)
+            Text("Gerar de novo mantém os dias que já têm refeição registrada e os alimentos travados.", style = small, color = StigColors.ink)
+        }
 
         DisplayText("Peso", fontSize = 24.sp)
         Text("É só registro, para você acompanhar. Peso nunca vale XP.", style = small, color = StigColors.ink)
