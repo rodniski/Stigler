@@ -46,7 +46,7 @@ internal fun ColumnScope.MealScreen(
             DisplayText(meal.meal.label)
             Text(
                 when {
-                    meal.empty -> "nada neste prato"
+                    meal.empty -> "nada nesta refeição"
                     meal.eaten -> "já registrado"
                     else -> "arraste cada um até a boca, ou toque para travar ou banir"
                 },
@@ -64,7 +64,7 @@ internal fun ColumnScope.MealScreen(
             else -> "Tá na mesa"
         }
         val foods = if (meal.empty) {
-            "Este prato ficou sem alimentos. Gere o cardápio de novo na tela da semana. Nada foi registrado."
+            "Esta refeição ficou vazia. Monte o cardápio de novo na tela Semana. Nada foi registrado."
         } else {
             meal.lines.joinToString(" · ") { "${it.shortName} ${it.grams} g" }
         }

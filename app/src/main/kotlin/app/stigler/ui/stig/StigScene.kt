@@ -428,10 +428,10 @@ private fun StigSemantics(
                     .offset { IntOffset((x - half).roundToInt(), (y - half).roundToInt()) }
                     .size(48.dp)
                     .semantics {
-                        contentDescription = if (ray.fraction == null) "${ray.description}, sem dado" else ray.description
+                        contentDescription = ray.description
                         role = Role.Button
                         selected = isSelected
-                        onClick(label = if (isSelected) "fechar" else "ver o nutriente") {
+                        onClick(label = if (isSelected) "fechar" else "ver a meta") {
                             onRayTap(if (isSelected) null else i)
                             true
                         }

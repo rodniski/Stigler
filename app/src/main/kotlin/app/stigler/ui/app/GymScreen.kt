@@ -177,12 +177,12 @@ internal fun ColumnScope.GymScreen(
             }
         }
         if (!gym.exerciseDone && !gym.finished) {
-            val hint = suggestionText(plan, gym.suggestion)
+            val hint = suggestionText(plan, gym.suggestion, bodyweight = demo?.bodyweight == true)
             if (hint.isNotEmpty() && done.isEmpty()) Text(hint, style = StigType.body.copy(fontSize = 13.sp), color = StigColors.ink)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val load = gym.loadKg
                 Stepper(
-                    "Carga, kg",
+                    "Carga (kg)",
                     if (load == null) "0" else kg(load),
                     { onLoad(if (load == null || load - loadStep <= 0.0) null else load - loadStep) },
                     { onLoad((load ?: 0.0) + loadStep) },
@@ -192,14 +192,14 @@ internal fun ColumnScope.GymScreen(
                 val stepReps = if (plan.timed) 5 else 1
                 Stepper(if (plan.timed) "Segundos" else "Repetições", "${gym.reps}", { onReps(gym.reps - stepReps) }, { onReps(gym.reps + stepReps) }, Modifier.weight(1f), valueColor = StigColors.ink)
             }
-            if (gym.loadKg == null) Text("Carga 0 = sem peso extra.", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
-            Text("Repetições sobrando no fim da série", style = StigType.label, color = StigColors.ink)
+            if (gym.loadKg == null && demo?.bodyweight == true) Text("Carga 0 é só o peso do corpo.", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
+            Text(if (plan.timed) "Quantos segundos ainda aguentava?" else "Quantas repetições sobraram?", style = StigType.label, color = StigColors.ink)
             RirChips(selected = gym.rir, onSelect = onRir)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val alt = plan.alternative
             if (alt != null && !gym.finished) {
-                LinkButton(if (gym.usingAlternative) "Voltar para a ficha" else "Sem o equipamento? Trocar", onToggleAlternative)
+                LinkButton(if (gym.usingAlternative) "Usar o da ficha" else "Sem o equipamento? Trocar", onToggleAlternative)
             } else {
                 Spacer(Modifier.height(1.dp))
             }
@@ -207,7 +207,7 @@ internal fun ColumnScope.GymScreen(
         }
         val altText = plan.alternative
         if (altText != null && !gym.usingAlternative && !gym.finished) {
-            Text("Alternativa da ficha: $altText", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
+            Text("Troca por: $altText", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
         }
         Spacer(Modifier.height(4.dp))
     }

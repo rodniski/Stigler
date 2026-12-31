@@ -568,7 +568,7 @@ private fun ColumnScope.PartsDemo(
             Chip("Feliz", onClick = onHappy)
         }
         Note("Neste protótipo o cardápio não muda. No app, o solver refaz a semana. Se não houver solução, ele avisa em vez de afrouxar a meta.")
-        BigButton("Gerar de novo", onClick = onToast)
+        BigButton("Montar de novo", onClick = onToast)
         BigButton("Lista de compras", onClick = onSheet, style = BigButtonStyle.CREAM)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BigButton("Travar", onClick = onSheet, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)

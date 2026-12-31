@@ -484,10 +484,10 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
                 Text(money(food.cost), style = StigType.label, color = StigColors.ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BigButton(
-                        if (locked) "Soltar" else "Travar",
+                        if (locked) "Destravar" else "Travar",
                         onClick = {
                             vm.toggleLock(food.foodId)
-                            say(if (locked) "Solto: ${food.shortName}" else "Travado: ${food.shortName}")
+                            say(if (locked) "Destravado: ${food.shortName}" else "Travado: ${food.shortName}")
                             sheetFood = null
                         },
                         modifier = Modifier.weight(1f),
@@ -504,7 +504,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
                     )
                 }
                 Text(
-                    "Travado continua no cardápio quando ele for gerado de novo. Banido sai de todos os dias sem registro, e dá para desfazer.",
+                    "Travado fica no cardápio mesmo quando eu montar de novo. Banido sai de todos os dias que você ainda não registrou, e dá para desfazer.",
                     style = StigType.body.copy(fontSize = 12.5.sp),
                     color = StigColors.ink,
                 )
@@ -513,7 +513,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
         }
 
         StigSheet(visible = shopping, title = "Lista de compras", onClose = { shopping = false }) {
-            Text("Soma do que ainda não foi registrado nos próximos dias. Peso da comida como está na sua tabela.", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
+            Text("Soma do que ainda falta comer no cardápio. O peso é o do alimento como está lá: se é cozido, é peso cozido.", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
             ui.shopping.take(40).forEach { line ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(line.name, style = StigType.body, color = StigColors.ink, modifier = Modifier.weight(1f))
@@ -530,7 +530,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
         val restore = pendingRestore
         StigSheet(visible = restore != null, title = "Restaurar backup?", onClose = { pendingRestore = null }) {
             Text(
-                "Isso substitui tudo o que está no app: alimentos, ficha, cardápio, treinos, peso e XP. Se quiser guardar o estado atual, salve um backup antes.",
+                "Isso substitui tudo o que está no app: alimentos, ficha, cardápio, treinos, peso e XP. Se quiser guardar o que tem agora, salve um backup antes.",
                 style = StigType.body,
                 color = StigColors.ink,
             )
@@ -580,8 +580,8 @@ private fun ColumnScope.PriceEditor(food: Food?, open: Boolean, onOpen: () -> Un
     Text(
         when {
             current == null -> "Sem preço: este alimento não entra no cardápio."
-            food.priceEstimated -> "Preço estimado: ${money(current)} por kg na compra. Não é o preço do seu mercado."
-            else -> "Seu preço: ${money(current)} por kg na compra."
+            food.priceEstimated -> "Preço estimado: ${money(current)} por kg, como você compra. Não é o preço do seu mercado."
+            else -> "Seu preço: ${money(current)} por kg, como você compra."
         },
         style = StigType.label,
         color = StigColors.ink,

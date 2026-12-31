@@ -599,7 +599,7 @@
    "halteres": [],
    "aparelhos": [],
    "isometrico": true,
-   "peso_do_corpo": false,
+   "peso_do_corpo": true,
    "maquina": false,
    "por_lado": false,
    "um_halter": false,
@@ -2037,7 +2037,7 @@
     }
    ],
    "isometrico": false,
-   "peso_do_corpo": false,
+   "peso_do_corpo": true,
    "maquina": false,
    "por_lado": false,
    "um_halter": false,

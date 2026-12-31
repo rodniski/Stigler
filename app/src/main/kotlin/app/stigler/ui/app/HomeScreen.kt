@@ -55,7 +55,7 @@ internal fun ColumnScope.HomeScreen(
         XpPill(level = ui.level.level, xp = ui.level.xpInLevel, xpForNext = ui.level.xpForLevel, onClick = onPoke)
         Spacer(Modifier.weight(1f))
         if (ui.streakWeeks > 0) {
-            Pill("${ui.streakWeeks} sem", contentDescription = "Sequência de ${ui.streakWeeks} semanas fechadas")
+            Pill("${ui.streakWeeks} sem", contentDescription = "Semanas fechadas seguidas: ${ui.streakWeeks}")
         }
         if (day != null && day.hasMenu) {
             Pill(money(day.cost), contentDescription = "Custo do cardápio de hoje: ${money(day.cost)}")
@@ -107,7 +107,7 @@ internal fun ColumnScope.HomeScreen(
                 BigButton("Ajustes", onClick = onData, style = BigButtonStyle.ALT)
             }
             !ui.hasMenuToday -> {
-                BigButton(if (busy) "Gerando…" else "Gerar cardápio", onClick = onGenerate, enabled = !busy)
+                BigButton(if (busy) "Montando…" else "Montar cardápio", onClick = onGenerate, enabled = !busy)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (workout != null) BigButton(workout.name, onClick = onGym, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)
                     BigButton("Ajustes", onClick = onData, modifier = Modifier.weight(1f), style = BigButtonStyle.ALT)

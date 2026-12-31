@@ -72,7 +72,7 @@ private val SHORT = mapOf(
 internal fun Ray.toUi(): RayUi {
     val unit = nutrient.unit
     val target = when {
-        min != null && max != null -> "entre ${num(min!!)} e ${num(max!!)} $unit"
+        min != null && max != null -> "para a meta de ${num(min!!)} a ${num(max!!)} $unit"
         min != null -> "de ${num(min!!)} $unit"
         max != null -> "de no máximo ${num(max!!)} $unit"
         else -> unit
@@ -83,10 +83,10 @@ internal fun Ray.toUi(): RayUi {
         val status = when (state) {
             RayState.CLOSED -> "meta fechada"
             RayState.OVER -> "acima do limite"
-            else -> "em andamento"
+            else -> "ainda não fechou"
         }
         "${nutrient.name}: ${num(amount!!)} $target, $status" +
-            if (incomplete) ". Algum alimento não tem esse dado: o valor é só um piso." else ""
+            if (incomplete) ". Algum alimento não tem esse dado, então é pelo menos isso." else ""
     }
     return RayUi(
         label = SHORT[nutrient.id] ?: nutrient.name.take(5),
@@ -106,11 +106,12 @@ internal fun prescription(plan: ExercisePlan): String = buildString {
     if (a != null && b != null) append(" · sobrando ${if (a == b) "$a" else "$a a $b"}")
 }
 
-internal fun suggestionText(plan: ExercisePlan, s: Suggestion?): String = when (s?.reason) {
+internal fun suggestionText(plan: ExercisePlan, s: Suggestion?, bodyweight: Boolean = false): String = when (s?.reason) {
     null -> ""
-    ProgressionReason.FIRST_TIME -> "Primeira vez: escolha uma carga que deixe repetições sobrando."
+    ProgressionReason.FIRST_TIME ->
+        if (bodyweight) "Primeira vez: pare com repetições sobrando." else "Primeira vez: pegue uma carga que deixe repetições sobrando."
     ProgressionReason.KEEP_LOAD_ADD_REPS -> "Mesma carga da última vez. Tente chegar a ${plan.repMax} em todas as séries."
-    ProgressionReason.ALL_SETS_AT_TOP_RAISE_LOAD -> "Todas as séries chegaram ao topo: a carga subiu."
+    ProgressionReason.ALL_SETS_AT_TOP_RAISE_LOAD -> "Bateu ${plan.repMax} em todas as séries: a carga subiu."
     ProgressionReason.MISSED_BOTTOM_KEEP_OR_LOWER -> "Ficou abaixo de ${plan.repMin} na última vez: mantenha a carga, ou baixe se precisar."
 }
 

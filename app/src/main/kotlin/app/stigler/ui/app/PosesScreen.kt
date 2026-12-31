@@ -46,7 +46,7 @@ internal fun ColumnScope.PosesScreen(onBack: () -> Unit, onOpen: (DemoExercise) 
     ) {
         RoundButton(RoundIcon.BACK, "Voltar", onBack)
         Column {
-            DisplayText("Poses")
+            DisplayText("Exercícios")
             Text("${all.size} exercícios · toque para ver o movimento", style = StigType.body.copy(fontSize = 13.5.sp), color = StigColors.ink)
         }
     }

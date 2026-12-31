@@ -15,7 +15,7 @@
     <string name="solucao_viavel">Solução viável (ótimo não comprovado)</string>
     <string name="custo_total">Custo total: %1$s</string>
     <string name="tempo_solver">Tempo do solver: %1$s ms</string>
-    <string name="tempo_relogio">Tempo de relógio: %1$s ms</string>
+    <string name="tempo_relogio">Tempo total: %1$s ms</string>
     <string name="alimentos">Alimentos</string>
     <string name="porcao_singular">%1$s porção</string>
     <string name="porcao_plural">%1$s porções</string>
@@ -27,7 +27,7 @@
     <string name="falha">O solver não respondeu: %1$s</string>
     <string name="erro_solver">Erro no solver</string>
     <string name="erro_banco">Erro no banco de dados</string>
-    <string name="benchmark">Repetições (tempo de relógio)</string>
+    <string name="benchmark">Repetições (tempo total)</string>
     <string name="benchmark_tempos">Mín.: %1$s ms · Mediana: %2$s ms · Máx.: %3$s ms</string>
     <string name="benchmark_iguais">%1$d de %2$d execuções resolvidas com o mesmo custo total</string>
     <string name="historico">Histórico (%1$d execuções salvas)</string>
@@ -42,7 +42,7 @@
     <string name="widget_abrir">Abra o Stigler para montar seu plano.</string>
     <string name="widget_tocar">Toque para abrir</string>
     <string name="widget_sem_cardapio">Sem\ncardápio</string>
-    <string name="widget_sem_cardapio_dica">Abra o Stigler para gerar o cardápio de hoje.</string>
+    <string name="widget_sem_cardapio_dica">Abra o Stigler para montar o cardápio de hoje.</string>
     <string name="widget_dia_registrado">Dia\nregistrado</string>
     <string name="widget_sol_inteiro">Todas as metas fechadas.</string>
     <plurals name="widget_faltam_raios">
@@ -56,7 +56,7 @@
     <string name="widget_proteina_g">\u0020g</string>
     <string name="widget_sem_dado">sem dado</string>
     <string name="widget_treino_feito">%1$s · feito</string>
-    <string name="widget_treino_por_fazer">%1$s · por fazer</string>
+    <string name="widget_treino_por_fazer">%1$s · a fazer</string>
     <string name="widget_descanso">Descanso</string>
     <string name="widget_sequencia">%1$d sem</string>
     <!-- O mesmo conteúdo em frases, para o leitor de tela. -->
@@ -68,7 +68,7 @@
     <string name="widget_fala_proteina_sem_meta_piso">Proteína: pelo menos %1$s g.</string>
     <string name="widget_fala_proteina_sem_dado">Proteína: sem dado.</string>
     <string name="widget_fala_treino_feito">%1$s feito.</string>
-    <string name="widget_fala_treino_por_fazer">%1$s por fazer.</string>
+    <string name="widget_fala_treino_por_fazer">%1$s a fazer.</string>
     <string name="widget_fala_descanso">Dia de descanso.</string>
     <plurals name="widget_fala_sequencia">
         <item quantity="one">Sequência de %1$d semana fechada.</item>
@@ -76,7 +76,7 @@
     </plurals>
     <!-- Prévia no seletor de widgets: só texto genérico, nenhum valor. -->
     <string name="widget_previa_refeicao">Refeição</string>
-    <string name="widget_previa_alimentos">Os alimentos da próxima refeição, com as gramas</string>
+    <string name="widget_previa_alimentos">Os alimentos da próxima refeição, com o peso</string>
     <string name="widget_previa_proteina">do dia</string>
     <string name="widget_previa_treino">Treino do dia</string>
     <!-- Configuração do widget -->

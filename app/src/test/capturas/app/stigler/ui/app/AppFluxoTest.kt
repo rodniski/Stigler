@@ -162,9 +162,9 @@ class AppFluxoTest {
         refeicao("Lanche da manhã").performScrollTo().performClick()
         refeicao("Ceia").performScrollTo().performClick()
         espera("As refeições mudaram")
-        rule.onNode(hasText("Gerar de novo", ignoreCase = true) and hasClickAction()).performScrollTo()
+        rule.onNode(hasText("Montar de novo", ignoreCase = true) and hasClickAction()).performScrollTo()
         foto("10a-ajustes-refeicoes")
-        toca("Gerar de novo")
+        toca("Montar de novo")
         espera("Cardápio de 7 dias pronto", 180_000)
         rule.waitUntil(15_000) { !tem("As refeições mudaram") }
         foto("10b-ajustes-refeicoes-gerado")
@@ -225,7 +225,7 @@ class AppFluxoTest {
         rule.waitUntil(15_000) { !tem("Salvar preço") }
         // O aviso de preço salvo some sozinho depois de uns segundos.
         espera("salvo")
-        rule.waitUntil(15_000) { !tem("Gere o cardápio de novo para refazer") }
+        rule.waitUntil(15_000) { !tem("Monte o cardápio de novo para ele entrar na conta") }
         rule.onNodeWithText("Lista de compras", ignoreCase = true).performScrollTo()
         foto("14-semana-fim")
         toca("Lista de compras")
@@ -283,7 +283,7 @@ class AppFluxoTest {
         espera("${base.size - 2} alimentos estão com preço estimado")
         foto("21-ajustes")
         rule.onNodeWithText("Avançado", ignoreCase = true).performScrollTo().performClick()
-        rule.onNodeWithText("Folha de poses", ignoreCase = true).performScrollTo()
+        rule.onNodeWithText("Exercícios", ignoreCase = true).performScrollTo()
         foto("22-avancado")
         rule.onNodeWithText("Importar arquivo", ignoreCase = true).assertIsDisplayed()
 

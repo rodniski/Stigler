@@ -65,7 +65,7 @@ internal fun DemoScreen(demo: DemoExercise, onClose: () -> Unit, modifier: Modif
         ) {
             Column(Modifier.weight(1f)) {
                 DisplayText(demo.name, fontSize = 26.sp)
-                Text("Músculo aceso: ${demo.muscle.lowercase()}", style = StigType.body.copy(fontSize = 13.5.sp), color = StigColors.ink, modifier = Modifier.padding(top = 4.dp))
+                Text("Trabalha: ${demo.muscle.lowercase()}", style = StigType.body.copy(fontSize = 13.5.sp), color = StigColors.ink, modifier = Modifier.padding(top = 4.dp))
             }
             RoundButton(RoundIcon.CLOSE, "Fechar a demonstração", onClose)
         }
@@ -119,7 +119,7 @@ internal fun DemoScreen(demo: DemoExercise, onClose: () -> Unit, modifier: Modif
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Chip(
-                    if (playing) "Pausar" else "Tocar",
+                    if (playing) "Pausar" else "Continuar",
                     onClick = {
                         playing = !playing
                         if (playing) scrub = null
@@ -141,9 +141,9 @@ internal fun DemoScreen(demo: DemoExercise, onClose: () -> Unit, modifier: Modif
                     Text("Junto comigo", style = StigType.button.copy(fontSize = 16.sp), color = StigColors.ink)
                     Text(
                         when {
-                            !haptics.available -> "Este aparelho não vibra: siga o texto"
+                            !haptics.available -> "Este celular não vibra: siga a legenda"
                             together -> "Vibrando no ritmo"
-                            else -> "Ele vibra na descida e na subida"
+                            else -> "Vibra na descida e na subida"
                         },
                         style = StigType.body.copy(fontSize = 12.5.sp),
                         color = StigColors.ink,

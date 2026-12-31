@@ -49,7 +49,7 @@ fun buildReport(state: SolverUiState, appVersion: String, device: String): Strin
         is DietSolution.Failed -> appendLine("Resultado: falha ${solution.reason}: ${solution.message}")
     }
     state.solution?.let { appendLine("Tempo do solver: ${num(it.solveTimeMillis)} ms") }
-    state.wallClockMillis?.let { appendLine("Tempo de relógio: ${num(it)} ms") }
+    state.wallClockMillis?.let { appendLine("Tempo total: ${num(it)} ms") }
     state.benchmark?.let {
         appendLine(
             "Repetição ${it.times}x: mín ${num(it.minMillis)} ms, mediana ${num(it.medianMillis)} ms, " +

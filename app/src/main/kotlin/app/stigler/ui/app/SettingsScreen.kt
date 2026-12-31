@@ -64,8 +64,8 @@ private fun profileLines(p: ProfileEntity?, today: LocalDate): List<String> {
     val avoided = names(p.avoidedGroups, FoodGroup.entries) { it.label.lowercase() }
     return listOf(
         if (body.isEmpty()) "Peso, altura e idade: não informado." else body.joinToString(" · "),
-        "Objetivo: ${goal ?: "não informado (vale manter)"}.",
-        "Treino: ${p.trainingDays?.let { if (it == 1) "1 dia por semana" else "$it dias por semana" } ?: "não informado (valem 3 dias)"}.",
+        "Objetivo: ${goal ?: "não informado (conta como manter)"}.",
+        "Treino: ${p.trainingDays?.let { if (it == 1) "1 dia por semana" else "$it dias por semana" } ?: "não informado (conta como 3 dias)"}.",
         "Alergias: ${if (allergens.isEmpty()) "nenhuma" else allergens.joinToString(", ")}.",
         "Não como: ${if (avoided.isEmpty()) "nada marcado" else avoided.joinToString(", ")}.",
         "Cardápio: ${(MenuStyle.entries.firstOrNull { it.name == p.menuStyle } ?: MenuStyle.BALANCED).label.lowercase()}.",
@@ -121,7 +121,7 @@ internal fun ColumnScope.SettingsScreen(
         Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (ui.exampleData) Note("Você está usando dados de exemplo, que são fictícios. Refaça as perguntas para trocar pela base de alimentos de verdade.")
+        if (ui.exampleData) Note("Você está usando dados de exemplo, fictícios. Responda as perguntas de novo para trocar pelos alimentos de verdade.")
 
         DisplayText("Você", fontSize = 24.sp)
         profileLines(ui.profile, ui.today).forEach { Text(it, style = StigType.body, color = StigColors.ink) }
@@ -140,9 +140,9 @@ internal fun ColumnScope.SettingsScreen(
             onMeals(it)
         }
         if (mealsChanged && ui.hasFoods) {
-            Note("As refeições mudaram. Gere o cardápio de novo para ele seguir a escolha.")
-            BigButton(if (busy) "Gerando…" else "Gerar de novo", onClick = onGenerate, enabled = !busy)
-            Text("Gerar de novo mantém os dias que já têm refeição registrada e os alimentos travados.", style = small, color = StigColors.ink)
+            Note("As refeições mudaram. Monte o cardápio de novo para ele seguir a escolha.")
+            BigButton(if (busy) "Montando…" else "Montar de novo", onClick = onGenerate, enabled = !busy)
+            Text("Montar de novo mantém os dias que já têm refeição registrada e os alimentos travados.", style = small, color = StigColors.ink)
         }
 
         DisplayText("Peso", fontSize = 24.sp)
@@ -151,7 +151,7 @@ internal fun ColumnScope.SettingsScreen(
             OutlinedTextField(
                 value = weight,
                 onValueChange = { v -> weight = v.filter { it.isDigit() || it == ',' || it == '.' }.take(6) },
-                label = { Text("kg de hoje") },
+                label = { Text("Hoje, em kg") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.weight(1f),
@@ -183,7 +183,7 @@ internal fun ColumnScope.SettingsScreen(
         DisplayText("Preços", fontSize = 24.sp)
         Text(
             if (ui.estimatedPrices > 0) {
-                "${ui.estimatedPrices} alimentos estão com preço estimado. É só uma ordem de grandeza: o custo do cardápio e das compras é aproximado até os preços serem os seus. Para informar um preço, toque no alimento na tela da semana."
+                "${ui.estimatedPrices} alimentos estão com preço estimado. Serve só para dar uma noção: o custo do cardápio e das compras fica aproximado até você pôr os seus preços. Para mudar um preço, toque no alimento na tela Semana."
             } else {
                 "Nenhum alimento está com preço estimado."
             },
@@ -208,15 +208,15 @@ internal fun ColumnScope.SettingsScreen(
                 style = small,
                 color = StigColors.ink,
             )
-            Stepper("Folga de custo, %", "$tolerance", { onTolerance(tolerance - 1) }, { onTolerance(tolerance + 1) }, valueColor = StigColors.ink)
+            Stepper("Folga de custo (%)", "$tolerance", { onTolerance(tolerance - 1) }, { onTolerance(tolerance + 1) }, valueColor = StigColors.ink)
             Text(
-                "O cardápio pode custar até $tolerance% a mais que o mínimo possível. Folga maior responde mais rápido; zero procura o mínimo exato. As metas nunca são afrouxadas.",
+                "O cardápio pode custar até $tolerance% a mais que o mínimo possível. Com mais folga ele sai mais rápido; com zero, eu procuro o mínimo exato. As metas nunca são afrouxadas.",
                 style = small,
                 color = StigColors.ink,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 LinkButton("Diagnóstico", onDiagnostics)
-                LinkButton("Folha de poses", onPoses)
+                LinkButton("Exercícios", onPoses)
             }
             if (!ui.hasFoods || ui.exampleData) {
                 LinkButton("Carregar dados de exemplo (fictícios)", onClick = onExample)

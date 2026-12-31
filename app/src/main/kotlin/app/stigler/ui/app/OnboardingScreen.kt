@@ -167,15 +167,15 @@ internal fun onboardingTitle(step: OnboardingStep, editing: Boolean): String = w
 }
 
 private fun hint(step: OnboardingStep): String = when (step) {
-    OnboardingStep.WEIGHT -> "Em quilos. Serve para a conta de energia e de proteína."
+    OnboardingStep.WEIGHT -> "Em quilos. Entra na conta das calorias e da proteína."
     OnboardingStep.HEIGHT -> "Em centímetros."
-    OnboardingStep.BIRTH -> "Dia, mês e ano. A idade entra na conta de energia."
-    OnboardingStep.SEX -> "A fórmula de gasto de energia e as metas de ferro, zinco e outros nutrientes mudam conforme o sexo. Só é usado nessa conta."
+    OnboardingStep.BIRTH -> "Dia, mês e ano. A idade entra na conta das calorias."
+    OnboardingStep.SEX -> "O gasto de calorias e as metas de ferro, zinco e outros nutrientes mudam conforme o sexo. Só uso para essa conta."
     OnboardingStep.GOAL -> "Perder gordura usa um déficit moderado. Nada de dieta agressiva."
-    OnboardingStep.DAYS -> "Por semana. A ficha de treino e o gasto de energia saem daqui."
+    OnboardingStep.DAYS -> "Por semana. A ficha de treino e o gasto de calorias saem daqui."
     OnboardingStep.ALLERGIES -> "O que você marcar nunca entra no cardápio. Pode marcar mais de um."
-    OnboardingStep.AVOID -> "Grupos inteiros que você não come. Um alimento só você bane depois, no cardápio."
-    OnboardingStep.STYLE -> "Muda a forma do cardápio. Energia, proteína, fibra, vitaminas e minerais valem nos três."
+    OnboardingStep.AVOID -> "Marque grupos inteiros. Um alimento sozinho você bane depois, direto no cardápio."
+    OnboardingStep.STYLE -> "Muda o jeito do cardápio. As metas de calorias, proteína, fibra, vitaminas e minerais valem nos três."
     OnboardingStep.MEALS -> "O cardápio do dia é dividido só entre as que você marcar. $MEALS_MINIMUM"
     else -> ""
 }
@@ -205,7 +205,7 @@ private fun RangeWarning(text: String?) {
 private val styleOptions = listOf(
     MenuStyle.BALANCED to "O mais barato que fecha as metas, com um pouco de tudo.",
     MenuStyle.MORE_MEAT to "Pelo menos ${MenuStyle.MORE_MEAT_MIN_GRAMS.toInt()} g de carne pronta por dia, sem contar miúdos. Verdura, fruta e fibra continuam no prato. Costuma sair mais caro.",
-    MenuStyle.LOW_CARB to "Carboidrato até ${Math.round(MenuStyle.LOW_CARB_MAX_FRACTION * 100)}% da energia e mais gordura. É moderado, não cetogênico.",
+    MenuStyle.LOW_CARB to "Carboidrato até ${Math.round(MenuStyle.LOW_CARB_MAX_FRACTION * 100)}% das calorias e mais gordura. É moderado, não cetogênico.",
 )
 
 /** Por que não dá para ficar com uma refeição só. */
@@ -597,7 +597,7 @@ private fun WorkContent(setup: SetupUi) {
                 StatTile(setup.weekCost?.let { "R$ ${Math.round(it)}" } ?: "sem dado", "na semana, estimado", StigColors.food(5), Modifier.weight(1f))
                 StatTile("${setup.workouts}", if (setup.workouts == 1) "treino" else "treinos", StigColors.food(6), Modifier.weight(1f))
             }
-            Note("Os preços são estimativas, só uma ordem de grandeza. As metas e a ficha são gerais: não substituem nutricionista, médico ou professor.")
+            Note("Os preços são estimados, só para dar uma noção. As metas e a ficha são gerais: não substituem nutricionista, médico ou professor.")
         }
         SetupUi.State.BLOCKED -> {
             Text(
@@ -607,7 +607,7 @@ private fun WorkContent(setup: SetupUi) {
             )
             setup.blocking.forEach { Note(it) }
             Text(
-                "Tirar uma restrição de alimento costuma resolver. A ficha de treino já está pronta.",
+                "Liberar algum alimento que você cortou costuma resolver. A ficha de treino já está pronta.",
                 style = StigType.body.copy(fontSize = 13.sp),
                 color = StigColors.ink,
             )

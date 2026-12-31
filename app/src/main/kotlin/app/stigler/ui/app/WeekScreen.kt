@@ -118,11 +118,11 @@ internal fun ColumnScope.WeekScreen(
             }
             if (day.offTargets.isNotEmpty()) {
                 val list = day.offTargets.take(3).joinToString("; ") {
-                    "${it.nutrient.name.lowercase()} ${num(it.amount)} ${it.nutrient.unit} (${if (it.above) "teto" else "mínimo"} ${num(it.limit)})"
+                    "${it.nutrient.name.lowercase()} ${num(it.amount)} ${it.nutrient.unit} (${if (it.above) "máximo" else "mínimo"} ${num(it.limit)})"
                 }
                 NoDataLegend(
                     "Este dia não segue as metas de agora: $list. Ele ficou de um plano anterior. " +
-                        if (day.anyEaten) "Como já tem refeição registrada, o app não refaz este dia." else "Toque em Gerar de novo para refazer.",
+                        if (day.anyEaten) "Como já tem refeição registrada, o app não refaz este dia." else "Toque em Montar de novo para refazer.",
                 )
             }
             val noData = ui.rays.filter { it.state == RayState.NO_DATA }.map { it.nutrient.name.lowercase() }
@@ -151,12 +151,12 @@ internal fun ColumnScope.WeekScreen(
                 }
             }
             Text(
-                "Toque numa comida para travar, banir ou informar o preço que você paga.",
+                "Toque num alimento para travar, banir ou informar o preço que você paga.",
                 style = StigType.body.copy(fontSize = 12.5.sp),
                 color = StigColors.ink,
             )
         } else if (ui.hasFoods) {
-            Note("Este dia não tem cardápio. Gere a semana: o solver monta o mais barato que fecha todas as metas. Se não houver solução, ele avisa em vez de afrouxar a meta.")
+            Note("Este dia não tem cardápio. Monte a semana no botão abaixo: sai o mais barato que fecha todas as metas. Se não der para fechar, eu aviso em vez de afrouxar a meta.")
         }
         val routine = ui.routine
         if (routine != null) {
@@ -168,7 +168,7 @@ internal fun ColumnScope.WeekScreen(
                 }
             }
             Text(
-                "A semana fecha quando todos os treinos da ficha são feitos entre segunda e domingo.",
+                "A semana fecha quando você faz todos os treinos da ficha, de segunda a domingo.",
                 style = StigType.body.copy(fontSize = 12.5.sp),
                 color = StigColors.ink,
             )
@@ -182,10 +182,10 @@ internal fun ColumnScope.WeekScreen(
             }
         }
         if (ui.hasFoods) {
-            BigButton(if (busy) "Gerando…" else if (withMenu.isEmpty()) "Gerar cardápio" else "Gerar de novo", onClick = onGenerate, enabled = !busy)
+            BigButton(if (busy) "Montando…" else if (withMenu.isEmpty()) "Montar cardápio" else "Montar de novo", onClick = onGenerate, enabled = !busy)
             if (ui.shopping.isNotEmpty()) BigButton("Lista de compras", onClick = onShopping, style = BigButtonStyle.CREAM)
             Text(
-                "Gerar de novo mantém os dias que já têm refeição registrada e os alimentos travados.",
+                "Montar de novo não mexe nos dias com refeição registrada nem nos alimentos travados.",
                 style = StigType.body.copy(fontSize = 12.5.sp),
                 color = StigColors.ink,
             )

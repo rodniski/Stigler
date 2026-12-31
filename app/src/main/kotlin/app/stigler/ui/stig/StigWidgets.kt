@@ -354,7 +354,7 @@ fun XpPill(
             .background(StigColors.ink)
             .padding(start = 5.dp, end = 14.dp)
             .clearAndSetSemantics {
-                contentDescription = "Nível $level, $xp de $xpForNext XP. Ver XP"
+                contentDescription = "Nível $level, $xp de $xpForNext XP"
                 progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
             },
         horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -521,7 +521,7 @@ fun SetChips(sets: List<SetChipUi>, modifier: Modifier = Modifier) {
 @Composable
 fun RirChips(selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("RIR\nsobrando", style = StigType.label.copy(lineHeight = 14.sp), color = StigColors.ink, modifier = Modifier.weight(1f))
+        Text("RIR", style = StigType.label.copy(lineHeight = 14.sp), color = StigColors.ink, modifier = Modifier.weight(1f))
         for (n in 0..4) {
             val on = selected == n
             Box(
@@ -531,7 +531,7 @@ fun RirChips(selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modif
                     .background(if (on) StigColors.sun else StigColors.veil)
                     .semantics {
                         this.selected = on
-                        contentDescription = "RIR $n"
+                        contentDescription = "$n sobrando"
                     },
                 contentAlignment = Alignment.Center,
             ) {

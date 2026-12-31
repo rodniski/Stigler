@@ -443,13 +443,13 @@ class StiglerViewModel(
         val text = when {
             r.failure != null -> r.failure
             r.generatedDays == 0 && r.infeasibleDays > 0 ->
-                "Não existe cardápio que feche todas as metas com esses alimentos. Nada foi afrouxado. " + r.blocking.take(2).joinToString(" ")
-            r.generatedDays == 0 -> "Nenhum dia foi gerado: os dias já têm refeição registrada."
+                "Não existe cardápio que feche todas as metas com esses alimentos. Não afrouxei nenhuma meta. " + r.blocking.take(2).joinToString(" ")
+            r.generatedDays == 0 -> "Não montei nenhum dia: todos já têm refeição registrada."
             else -> buildString {
                 append("Cardápio de ${r.generatedDays} ${if (r.generatedDays == 1) "dia" else "dias"} pronto.")
-                if (r.keptDays > 0) append(" ${r.keptDays} com registro ficaram como estavam.")
-                if (r.infeasibleDays > 0) append(" ${r.infeasibleDays} sem solução.")
-                if (r.skippedNoPrice.isNotEmpty()) append(" Sem preço, ficaram de fora: ${r.skippedNoPrice.size}.")
+                if (r.keptDays > 0) append(" Dias com registro, que ficaram como estavam: ${r.keptDays}.")
+                if (r.infeasibleDays > 0) append(" Dias em que as metas não fecharam: ${r.infeasibleDays}.")
+                if (r.skippedNoPrice.isNotEmpty()) append(" Alimentos sem preço, que ficaram de fora: ${r.skippedNoPrice.size}.")
             }
         }
         eventFlow.tryEmit(UiEvent.Message(text))
@@ -488,7 +488,7 @@ class StiglerViewModel(
         val name = ui.value.foods[foodId]?.shortName ?: foodId
         eventFlow.tryEmit(
             UiEvent.Message(
-                if (repo.setKgPrice(foodId, pricePerKg)) "Preço de $name salvo. Gere o cardápio de novo para refazer as escolhas." else "Preço fora do intervalo esperado.",
+                if (repo.setKgPrice(foodId, pricePerKg)) "Preço de $name salvo. Monte o cardápio de novo para ele entrar na conta." else "Preço fora do intervalo esperado.",
             ),
         )
     }

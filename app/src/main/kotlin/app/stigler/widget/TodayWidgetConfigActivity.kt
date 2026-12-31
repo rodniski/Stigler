@@ -160,7 +160,7 @@ internal fun WidgetConfigScreen(
         Column(Modifier.graphicsLayer { alpha = if (painted) 1f else 0.4f }) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("Opacidade do fundo", style = StigType.label.copy(fontSize = 13.sp), color = StigColors.ink, modifier = Modifier.weight(1f))
-                DisplayText(if (painted) "$percent %" else "—", fontSize = 26.sp)
+                DisplayText(if (painted) "$percent%" else "—", fontSize = 26.sp)
             }
             Slider(
                 value = opacity,
