@@ -9,7 +9,9 @@ import app.stigler.core.demo.DemoBeat
 import app.stigler.core.demo.DemoExercise
 import app.stigler.core.demo.DemoLibrary
 import app.stigler.core.menu.Ray
+import app.stigler.core.menu.RayGroup
 import app.stigler.core.menu.RayState
+import app.stigler.core.menu.SunRays
 import app.stigler.core.model.Nutrients
 import app.stigler.core.workout.ExercisePlan
 import app.stigler.core.workout.ProgressionReason
@@ -68,16 +70,26 @@ private val SHORT = mapOf(
     Nutrients.VITAMIN_K.id to "Vit K",
 )
 
-/** Raio do dia para a cena. Sem dado continua sem dado: a fração fica nula, nunca zero. */
-internal fun Ray.toUi(): RayUi {
+/** "126 de 190 g", "1.900 entre 1.800 e 2.100 kcal", "2.600 de no máximo 2.300 mg". `null` sem dado. */
+private fun Ray.progress(): String? {
+    val amount = amount ?: return null
+    if (state == RayState.NO_DATA) return null
     val unit = nutrient.unit
+    val min = min
+    val max = max
     val target = when {
-        min != null && max != null -> "entre ${num(min!!)} e ${num(max!!)} $unit"
-        min != null -> "de ${num(min!!)} $unit"
-        max != null -> "de no máximo ${num(max!!)} $unit"
+        min != null && max != null -> "entre ${num(min)} e ${num(max)} $unit"
+        min != null -> "de ${num(min)} $unit"
+        max != null -> "de no máximo ${num(max)} $unit"
         else -> unit
     }
-    val text = if (state == RayState.NO_DATA || amount == null) {
+    return "${num(amount)} $target"
+}
+
+/** Raio de uma meta só. Sem dado continua sem dado: a fração fica nula, nunca zero. */
+internal fun Ray.toUi(): RayUi {
+    val progress = progress()
+    val text = if (progress == null) {
         "${nutrient.name}: sem dado na tabela. O raio fica tracejado e não conta como zero."
     } else {
         val status = when (state) {
@@ -85,7 +97,7 @@ internal fun Ray.toUi(): RayUi {
             RayState.OVER -> "acima do limite"
             else -> "em andamento"
         }
-        "${nutrient.name}: ${num(amount!!)} $target, $status" +
+        "${nutrient.name}: $progress, $status" +
             if (incomplete) ". Algum alimento não tem esse dado: o valor é só um piso." else ""
     }
     return RayUi(
@@ -94,6 +106,35 @@ internal fun Ray.toUi(): RayUi {
         lit = state == RayState.CLOSED,
         description = text,
     )
+}
+
+/**
+ * Raio do sol para a cena: uma meta ou um grupo delas (ver [SunRays]). No grupo, o texto diz
+ * quantas metas fecharam e mostra só as que ainda pedem atenção.
+ */
+internal fun RayGroup.toUi(): RayUi {
+    if (members.size == 1) return members.single().toUi().copy(label = id.short)
+    val known = members.filter { it.state != RayState.NO_DATA }
+    val closed = known.count { it.state == RayState.CLOSED }
+    fun list(rays: List<Ray>) = rays.joinToString("; ") { "${it.nutrient.name.lowercase()} ${it.progress()}" }
+    val open = known.filter { it.state == RayState.IN_PROGRESS }
+    val over = known.filter { it.state == RayState.OVER }
+    val noData = members.filter { it.state == RayState.NO_DATA }
+    val text = buildString {
+        append(id.label).append(": ")
+        when {
+            known.isEmpty() -> append("sem dado na tabela. O raio fica tracejado e não conta como zero.")
+            closed == known.size -> append("as ${known.size} metas fechadas.")
+            else -> append("$closed de ${known.size} metas fechadas.")
+        }
+        if (open.isNotEmpty()) append(" Falta: ${list(open)}.")
+        if (over.isNotEmpty()) append(" Acima do limite: ${list(over)}.")
+        if (noData.isNotEmpty() && known.isNotEmpty()) {
+            append(" Sem dado na tabela: ${noData.joinToString(", ") { it.nutrient.name.lowercase() }}. Não entra como zero.")
+        }
+        if (known.any { it.incomplete }) append(" Algum alimento não tem todos os dados: os valores são só um piso.")
+    }
+    return RayUi(label = id.short, fraction = fraction, lit = state == RayState.CLOSED, description = text)
 }
 
 internal fun prescription(plan: ExercisePlan): String = buildString {
