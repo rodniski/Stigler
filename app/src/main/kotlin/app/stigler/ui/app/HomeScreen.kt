@@ -83,7 +83,7 @@ internal fun ColumnScope.HomeScreen(
                 else -> buildString {
                     append(weekdayLong(ui.today))
                     if (workout != null) append(if (ui.workoutDoneToday) ", ${workout.name} feito" else ", dia de ${workout.name}")
-                    append(". Toque num raio para ver a meta.")
+                    append(". Toque num raio para ver o nutriente.")
                 }
             }
             DisplayText(title, fontSize = if (ray != null) 44.sp else 56.sp)

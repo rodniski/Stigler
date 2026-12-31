@@ -2,7 +2,6 @@ package app.stigler.widget
 
 import android.content.Context
 import app.stigler.R
-import app.stigler.core.menu.SunRays
 import app.stigler.core.today.NextMeal
 import app.stigler.core.today.ProteinToday
 import app.stigler.core.today.TodaySummary
@@ -77,7 +76,7 @@ internal data class TodayWidgetModel(
 
         private fun ready(context: Context, s: TodaySummary.Ready): TodayWidgetModel {
             val res = context.resources
-            val rays = SunRays.group(s.rays).map { it.toUi() }
+            val rays = s.rays.map { it.toUi() }
             val spoken = ArrayList<String>()
             val title: String
             val detail: String?
@@ -179,7 +178,7 @@ internal data class TodayWidgetModel(
                 protein = ProteinText(context.getString(R.string.widget_proteina_rotulo), context.getString(R.string.widget_previa_proteina)),
                 footer = context.getString(R.string.widget_previa_treino),
                 streak = null,
-                rays = listOf(0.6f, 0.75f, 0.5f, 1f, 0.65f).map(::ray),
+                rays = listOf(0.6f, 0.5f, 0.7f, 1f, 0.45f, 1f, 0.65f, 1f, 0.55f, 0.75f, 0.5f).map(::ray),
                 arc = ProteinArc.Progress(0.5f, closed = false),
                 happy = false,
                 full = false,

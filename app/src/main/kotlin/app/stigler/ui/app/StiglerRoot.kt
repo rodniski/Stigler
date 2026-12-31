@@ -3,7 +3,6 @@ package app.stigler.ui.app
 import app.stigler.ui.stig.LinkButton
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.ColumnScope
-import app.stigler.core.menu.SunRays
 import app.stigler.core.price.PriceMath
 import app.stigler.core.model.Food
 import android.content.Context
@@ -266,7 +265,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
 
     val day = ui.day
     val meal = day?.meals?.firstOrNull { it.meal.name == mealName }
-    val rays = remember(ui.rays) { SunRays.group(ui.rays).map { it.toUi() } }
+    val rays = remember(ui.rays) { ui.rays.map { it.toUi() } }
     val g = gym
     val gymDemo = remember(g?.plan?.id, g?.usingAlternative) { g?.let { demoFor(it.plan, it.usingAlternative) } }
     val step = onboarding
