@@ -34,7 +34,8 @@ data class MenuRequest(
     /** Refeições que a pessoa faz: o dia é dividido só entre elas (ver [MealSplit]). */
     val meals: Set<Meal> = Meal.DEFAULT,
     /**
-     * Comida para as refeições leves ([MealShape]). Valem como as metas em [generate]; em
+     * Comida de cada refeição ([MealShape]), da exigência que vale mais para a que vale menos.
+     * Valem como as metas em [generate]; em
      * [MenuGenerator.generateShaped] são preferência e saem se o dia não fechar com elas.
      */
     val mealTargets: List<NutrientConstraint> = emptyList(),
@@ -99,14 +100,14 @@ class MenuGenerator(private val solver: DietSolver) {
      * valem em todas as etapas. O custo da etapa 3 pode ficar acima do menor possível com a base
      * inteira, porque ela só enxerga os candidatos.
      *
-     * A comida das refeições leves ([MenuRequest.mealTargets]) também é preferência, e vale menos
-     * que a estrutura de prato:
+     * A comida das refeições ([MenuRequest.mealTargets]) também é preferência, e vale menos que
+     * a estrutura de prato. Quando é preciso abrir mão de alguma exigência, saem menos antes de
+     * mais, e as do fim da lista antes das do começo ([droppable]):
      *
-     * - se o dia não tem solução com ela, a busca recomeça sem uma exigência por vez, da última
-     *   para a primeira, e por fim sem nenhuma. Vale o primeiro cardápio com a estrutura; sem
-     *   nenhum, o primeiro que fechou;
-     * - se o dia fecha com ela, mas sem a estrutura, e sem ela a estrutura fecha, vale o cardápio
-     *   com a estrutura que mantiver mais exigências.
+     * - se o dia não tem solução com elas, vale o primeiro cardápio com a estrutura; sem nenhum, o
+     *   primeiro que fechou;
+     * - se o dia fecha com elas, mas sem a estrutura, e sem elas a estrutura fecha, vale o primeiro
+     *   cardápio com a estrutura.
      *
      * [Shaped.droppedMealTargets] diz quais exigências saíram. Se nem sem elas o dia fecha, ele
      * não tem solução por causa das metas de verdade.
@@ -122,21 +123,32 @@ class MenuGenerator(private val solver: DietSolver) {
             return if (attempt.result is MenuResult.Ok) attempt.copy(droppedMealTargets = dropped.map { it.nutrient }) else attempt
         }
         fun good(shaped: Shaped) = shaped.result is MenuResult.Ok && shaped.structured
-        val oneAtATime = if (wanted.size > 1) wanted.asReversed().map { listOf(it) } else emptyList()
+        val some = droppable(wanted).dropLast(1)
 
         if (full.result is MenuResult.Ok) {
             // Fechou sem a estrutura. Se nem sem as exigências ela fecha, não são elas que atrapalham.
             val none = without(wanted)
             if (!good(none)) return full
-            return oneAtATime.asSequence().map(::without).firstOrNull(::good) ?: none
+            return some.asSequence().map(::without).firstOrNull(::good) ?: none
         }
         var best = full
-        for (dropped in oneAtATime + listOf(wanted)) {
+        for (dropped in some + listOf(wanted)) {
             val attempt = without(dropped)
             if (good(attempt)) return attempt
             if (attempt.result is MenuResult.Ok && best.result !is MenuResult.Ok) best = attempt
         }
         return best
+    }
+
+    /**
+     * Os conjuntos de exigências de que se pode abrir mão, na ordem de tentar: primeiro uma só,
+     * depois duas, até todas; com o mesmo tamanho, primeiro o conjunto que mantém as do começo.
+     */
+    internal fun droppable(targets: List<NutrientConstraint>): List<List<NutrientConstraint>> {
+        val n = targets.size
+        return (1 until (1 shl n))
+            .sortedWith(compareBy<Int> { Integer.bitCount(it) }.thenByDescending { it })
+            .map { mask -> targets.filterIndexed { i, _ -> mask and (1 shl i) != 0 } }
     }
 
     /**
@@ -178,7 +190,12 @@ class MenuGenerator(private val solver: DietSolver) {
         val candidates = LinkedHashSet<String>(request.locked.keys)
         candidates += first.items.map { it.foodId }
         repeat(rounds) {
-            val other = generate(free.copy(banned = free.banned + (candidates - request.locked.keys)))
+            val others = free.copy(banned = free.banned + (candidates - request.locked.keys))
+            // Sem os alimentos do primeiro cardápio pode não sobrar comida para alguma refeição
+            // (os dois ovos da base, por exemplo). O alternativo só serve para juntar candidatos,
+            // então nesse caso ele é procurado sem as exigências das refeições.
+            val other = generate(others).takeIf { it is MenuResult.Ok }
+                ?: if (others.mealTargets.isEmpty()) null else generate(others.copy(mealTargets = emptyList()))
             if (other is MenuResult.Ok) candidates += other.items.map { it.foodId }
         }
         val shaped = generate(request.copy(foods = request.foods.filter { it.id in candidates }))

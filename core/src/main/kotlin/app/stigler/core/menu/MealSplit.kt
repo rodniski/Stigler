@@ -47,6 +47,12 @@ object MealSplit {
      *    as refeições dele estão cheias, ele entra mesmo assim: nenhuma porção some. Para o teto
      *    render, todo alimento ganha um lugar antes de qualquer segunda metade ser colocada.
      *
+     * 5. Almoço e jantar têm cada um o seu prato de proteína (carne, peixe, miúdos ou ovo; num dia
+     *    sem nenhum, feijão): enquanto um deles tem menos de
+     *    [MenuShape.PROTEIN_DISH_GRAMS_PER_MAIN_MEAL] gramas disso, é para ele que vai o próximo
+     *    pedaço, mesmo que seja a segunda metade do mesmo alimento. Com 200 g de frango no dia,
+     *    são 100 g em cada; com 150 g de frango e dois ovos, o frango num e os ovos no outro.
+     *
      * A ordem de entrada não importa: alimentos com menos refeições possíveis vêm primeiro, depois
      * os que mais pesam no dia, com desempate por id.
      *
@@ -75,6 +81,10 @@ object MealSplit {
                 .thenBy { it.first.id },
         )
 
+        // O prato de proteína do dia: carne, peixe, miúdos e ovos; num dia sem nenhum, o feijão.
+        val dish = MealShape.dishGroups(chosen.map { it.first })
+        val dishGramsByMeal = DoubleArray(Meal.entries.size)
+
         val weightByMeal = DoubleArray(Meal.entries.size)
         val countByMeal = DoubleArray(Meal.entries.size)
         val foodsByMeal = IntArray(Meal.entries.size)
@@ -95,10 +105,19 @@ object MealSplit {
             } else {
                 compareBy<Meal> { level((own(it) + step) / it.share) }.then(count)
             }
+            // Prato de proteína: enquanto algum almoço ou jantar não tem a porção dele, vai para
+            // o que tem menos. Só depois vale a regra de todos.
+            val hungry = if (MealShape.isDish(food, dish)) {
+                allowed.filter { it.main && dishGramsByMeal[it.ordinal] < MenuShape.PROTEIN_DISH_GRAMS_PER_MAIN_MEAL - 1e-9 }
+            } else {
+                emptyList()
+            }
             // A segunda metade procura outra refeição; sem outra com lugar, fica junto da primeira.
             val pool = open.filter { own(it) == 0.0 }.ifEmpty { open }.ifEmpty { allowed }
             // No empate, almoço e jantar primeiro; depois a ordem do dia.
-            val meal = pool.minWith(order.thenBy { !it.main }.thenBy { it.ordinal })
+            val tie = order.thenBy { !it.main }.thenBy { it.ordinal }
+            val meal = if (hungry.isNotEmpty()) hungry.minWith(compareBy<Meal> { level(dishGramsByMeal[it.ordinal]) }.then(tie)) else pool.minWith(tie)
+            if (MealShape.isDish(food, dish)) dishGramsByMeal[meal.ordinal] += step * food.portionGrams
             if (own(meal) == 0.0) foodsByMeal[meal.ordinal]++
             result.merge(meal to food.id, step, Double::plus)
             weightByMeal[meal.ordinal] += weight * step

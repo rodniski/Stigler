@@ -82,7 +82,7 @@ object InfeasibilityDiagnosis {
         }
 
         // Mínimo zero nunca trava: nenhum alimento tem nutriente negativo.
-        // A comida das refeições leves ([MenuRequest.mealTargets]) entra na análise como as metas.
+        // A comida das refeições ([MenuRequest.mealTargets]) entra na análise como as metas.
         val limits = (request.targets + request.mealTargets).flatMap { target ->
             val meal = MealShape.label(target.nutrient, request.meals)
             listOfNotNull(
@@ -209,7 +209,7 @@ object InfeasibilityDiagnosis {
 
     /** "mínimo de cálcio (1.000 mg)", ou "café da manhã com comida de café (pelo menos 300 kcal)". */
     private fun describe(limit: Limit): String {
-        if (limit.meal != null) return "${limit.meal} (pelo menos ${PtBrNumbers.number(limit.value, 0)} kcal)"
+        if (limit.meal != null) return "${limit.meal} (pelo menos ${PtBrNumbers.number(limit.value, 0)} ${MealShape.unit(limit.nutrient)})"
         val nutrient = Nutrients.find(limit.nutrient)
         // "Vitamina C" vira "vitamina C": só a primeira letra baixa.
         val name = nutrient?.name?.replaceFirstChar { it.lowercase() } ?: limit.nutrient.value

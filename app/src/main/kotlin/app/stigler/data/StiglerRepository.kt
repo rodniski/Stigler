@@ -73,7 +73,7 @@ data class GenerateOutcome(
     val skippedNoPrice: List<String>,
     /** Quando algum dia não fechou: os limites que travaram, em texto para o usuário. */
     val blocking: List<String> = emptyList(),
-    /** Dias que saíram sem a comida de alguma refeição leve ([MealShape]), em texto para o usuário. */
+    /** Dias que saíram sem a comida de alguma refeição ([MealShape]), em texto para o usuário. */
     val mealNotes: List<String> = emptyList(),
 ) {
     val ok: Boolean get() = failure == null && infeasibleDays == 0 && generatedDays > 0
@@ -375,8 +375,9 @@ class StiglerRepository(
             return@withContext GenerateOutcome(0, 0, 0, "Sem alimentos ou sem metas: refaça as perguntas em Ajustes.", emptyList())
         }
         val (grouped, targets) = MenuShape.apply(allFoods, realTargets, profile.menuStyle)
-        // Comida para as refeições leves escolhidas. É preferência: o dia que não fecha com ela
-        // sai sem, e o aviso vai em mealNotes.
+        // Comida de cada refeição escolhida: prato de proteína no almoço e no jantar, comida de
+        // café e de lanche nas leves. É preferência: o dia que não fecha com ela sai sem, e o
+        // aviso vai em mealNotes.
         val mealShape = MealShape.apply(grouped, targets, profile.meals)
         val foods = mealShape.foods
         val allowedIds = foods.map { it.id }.toSet()

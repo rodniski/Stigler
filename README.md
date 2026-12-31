@@ -43,12 +43,19 @@ Mudar a escolha em Ajustes não mexe no cardápio pronto: é preciso gerar de no
 refeição registrada ficam como estão. Quem já usava o app continua com almoço, lanche e jantar até
 mudar.
 
-Para o café e os lanches não ficarem só com um punhado de sementes, o cardápio do dia precisa ter
-comida dessas refeições: 15% da energia do dia em comida de café da manhã (pão, aveia, cuscuz,
-tapioca, raiz, ovo, leite, queijo, fruta) e mais 8% para cada lanche ou ceia marcados. Manteiga e
-margarina não contam, e sementes e castanhas não contam para o café. É uma preferência, como a
-estrutura de prato: se o dia não fecha assim, o app gera sem essa regra e avisa. As metas nunca
-são afrouxadas por causa dela.
+O cardápio do dia precisa trazer a comida de cada refeição marcada:
+
+- almoço e jantar com prato de proteína: 100 g prontos de carne, ave, peixe, miúdos ou ovo para
+  cada um (200 g no dia com os dois). Quem não come nenhum desses tem feijão, lentilha ou outra
+  leguminosa no lugar. Sem isso o cardápio mais barato tira a proteína de leite em pó, aveia e
+  sementes, e o almoço vira macarrão com chuchu;
+- café da manhã e lanches com comida de café e de lanche: 15% da energia do dia em comida de café
+  da manhã (pão, aveia, cuscuz, tapioca, raiz, ovo, leite, queijo, fruta) e mais 8% para cada
+  lanche ou ceia. Manteiga e margarina não contam, e sementes e castanhas não contam para o café.
+
+São regras de bom senso do projeto, não recomendação nutricional, e são preferência, como a
+estrutura de prato: se o dia não fecha com alguma delas, o app gera sem essa regra e avisa qual
+saiu. As metas nunca são afrouxadas por causa delas.
 
 **Estilo do cardápio.** São três: equilibrado, mais carne e pouco carboidrato. O estilo muda a forma
 do cardápio e não afrouxa nenhuma meta. "Mais carne" pede pelo menos 300 g de carne pronta por dia,

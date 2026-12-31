@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 
-/** Comida para as refeições leves: o que conta, quanto se pede e o que acontece quando não fecha. */
+/** Comida de cada refeição: o que conta, quanto se pede e o que acontece quando não fecha. */
 class MealShapeTest {
     private val energy = Nutrients.ENERGY.id
     private val main = setOf(Meal.ALMOCO, Meal.JANTAR)
@@ -62,7 +62,9 @@ class MealShapeTest {
         assertEquals(0.0, MealShape.share(Meal.JANTAR))
 
         // Café, almoço, lanche da tarde e jantar: 15% no café e 23% nas duas leves juntas.
+        // O atum faz o prato de proteína: a exigência dele vem primeiro, porque vale mais.
         val default = MealShape.apply(foods, day, Meal.DEFAULT)
+        assertEquals(listOf(MealShape.PROTEIN_DISH, MealShape.BREAKFAST, MealShape.LIGHT), default.targets.map { it.nutrient })
         assertEquals(300.0, min(default, MealShape.BREAKFAST))
         assertEquals(460.0, min(default, MealShape.LIGHT))
         assertTrue(default.targets.all { it.max == null })
@@ -74,20 +76,21 @@ class MealShapeTest {
 
         // As três de antes não têm café: só o lanche pede a parte dele.
         val legacy = MealShape.apply(foods, day, Meal.LEGACY)
-        assertEquals(listOf(MealShape.LIGHT), legacy.targets.map { it.nutrient })
+        assertEquals(listOf(MealShape.PROTEIN_DISH, MealShape.LIGHT), legacy.targets.map { it.nutrient })
         assertEquals(160.0, min(legacy, MealShape.LIGHT))
 
         // Só o café entre as leves: uma exigência só, a do café.
         val breakfastOnly = MealShape.apply(foods, day, setOf(Meal.CAFE, Meal.ALMOCO, Meal.JANTAR))
-        assertEquals(listOf(MealShape.BREAKFAST), breakfastOnly.targets.map { it.nutrient })
+        assertEquals(listOf(MealShape.PROTEIN_DISH, MealShape.BREAKFAST), breakfastOnly.targets.map { it.nutrient })
 
-        // Só almoço e jantar: nada muda.
-        val mains = MealShape.apply(foods, day, main)
-        assertTrue(mains.targets.isEmpty())
-        assertEquals(foods, mains.foods)
+        // Só almoço e jantar: nada de café nem de lanche. Sem prato de proteína na lista, nada muda.
+        assertEquals(listOf(MealShape.PROTEIN_DISH), MealShape.apply(foods, day, main).targets.map { it.nutrient })
+        val plain = MealShape.apply(foods - tuna, day, main)
+        assertTrue(plain.targets.isEmpty())
+        assertEquals(foods - tuna, plain.foods)
 
         // Sem meta de energia não há do que tirar a parte; só com máximo, vale o máximo.
-        assertTrue(MealShape.apply(foods, emptyList(), all).targets.isEmpty())
+        assertTrue(MealShape.apply(foods - tuna, emptyList(), all).targets.isEmpty())
         assertEquals(150.0, min(MealShape.apply(foods, listOf(NutrientConstraint(energy, max = 1000.0)), Meal.DEFAULT), MealShape.BREAKFAST))
     }
 
@@ -118,7 +121,7 @@ class MealShapeTest {
         assertFalse(MealShape.LIGHT in unknown.nutrients)
         assertNull(unknown.nutrients[energy])
         // Nenhum nutriente de verdade foi mexido.
-        for (food in foods) assertEquals(food.nutrients, shaped.getValue(food.id).nutrients - MealShape.BREAKFAST - MealShape.LIGHT)
+        for (food in foods) assertEquals(food.nutrients, shaped.getValue(food.id).nutrients - MealShape.BREAKFAST - MealShape.LIGHT - MealShape.PROTEIN_DISH)
 
         // Ceia: fruta cabe, ovo e atum não. O que conta acompanha as refeições escolhidas.
         val supper = setOf(Meal.ALMOCO, Meal.JANTAR, Meal.CEIA)
@@ -164,7 +167,7 @@ class MealShapeTest {
         assertTrue(total in 2000.0 - 1e-6..2100.0 + 1e-6, "energia $total")
         assertTrue(after.totalCost > before.totalCost)
         // Os totais das exigências vêm no fim, depois das metas do pedido.
-        assertEquals(listOf(energy, MealShape.BREAKFAST, MealShape.LIGHT), after.nutrients.map { it.nutrient })
+        assertEquals(listOf(energy, MealShape.PROTEIN_DISH, MealShape.BREAKFAST, MealShape.LIGHT), after.nutrients.map { it.nutrient })
     }
 
     @Test
@@ -224,9 +227,13 @@ class MealShapeTest {
         assertTrue(assertIs<MenuResult.Ok>(varied.result).items.none { it.foodId == "amendoim" })
         // Quando a exigência não fecha de jeito nenhum, evitar continua valendo.
         val noBreakfast = MealShape.apply(listOf(rice, peanut, tuna), day, Meal.DEFAULT)
-        val kept = generator.generateVaried(request(noBreakfast, Meal.DEFAULT), avoid = setOf("atum"))
+        val kept = generator.generateVaried(request(noBreakfast, Meal.DEFAULT), avoid = setOf("amendoim"))
         assertEquals(listOf(MealShape.BREAKFAST), kept.droppedMealTargets)
-        assertTrue(assertIs<MenuResult.Ok>(kept.result).items.none { it.foodId == "atum" })
+        assertTrue(assertIs<MenuResult.Ok>(kept.result).items.none { it.foodId == "amendoim" })
+        // Evitar o atum tiraria o prato de proteína, que fecha sem evitar: o atum volta.
+        val back = generator.generateVaried(request(noBreakfast, Meal.DEFAULT), avoid = setOf("atum"))
+        assertEquals(listOf(MealShape.BREAKFAST), back.droppedMealTargets)
+        assertTrue(assertIs<MenuResult.Ok>(back.result).items.any { it.foodId == "atum" })
     }
 
     @Test
@@ -245,6 +252,11 @@ class MealShapeTest {
         )
         assertTrue(MealShape.droppedNote(MealShape.LIGHT, Meal.LEGACY, 1)!!.startsWith("Em 1 dia não deu para fechar lanche da tarde"))
         assertNull(MealShape.droppedNote(energy, all, 1))
+        assertEquals("almoço e jantar com carne, peixe, miúdos ou ovo", MealShape.label(MealShape.PROTEIN_DISH, Meal.DEFAULT))
+        assertEquals("jantar com feijão, lentilha ou outra leguminosa", MealShape.label(MealShape.LEGUME_DISH, setOf(Meal.CAFE, Meal.JANTAR)))
+        assertEquals("g", MealShape.unit(MealShape.PROTEIN_DISH))
+        assertEquals("g", MealShape.unit(MealShape.LEGUME_DISH))
+        assertEquals("kcal", MealShape.unit(MealShape.BREAKFAST))
 
         // Pedido sem preferência: a exigência do café vale como meta, trava, e o diagnóstico a nomeia.
         val noBreakfast = MealShape.apply(listOf(rice, peanut, margarine, tuna), day, Meal.DEFAULT)
@@ -254,6 +266,106 @@ class MealShapeTest {
             "Não dá para fechar café da manhã com comida de café (pelo menos 300 kcal) com as outras metas e os alimentos disponíveis.",
             diagnosis.summary,
         )
+    }
+
+    // ------------------------------------------------------------------ prato de proteína
+
+    private val chicken = food("frango", 2.00, 100.0, main, FoodGroup.AVES)
+    private val egg = food("ovo", 0.90, 100.0, old, FoodGroup.OVOS)
+    private val ham = food("presunto", 0.30, 100.0, snack, FoodGroup.CARNE_SUINA)
+    private val beans = food("feijao", 0.20, 100.0, main, FoodGroup.LEGUMINOSAS)
+    private val lentils = food("lentilha", 0.30, 100.0, main, FoodGroup.LEGUMINOSAS)
+
+    @Test
+    fun pratoDeProteinaQuantoEOQueConta() {
+        assertEquals(100.0, MenuShape.PROTEIN_DISH_GRAMS_PER_MAIN_MEAL)
+        val plate = listOf(rice, beans, chicken, egg, ham, tuna, bread)
+        val applied = MealShape.apply(plate, day, Meal.DEFAULT)
+        // 100 g por almoço e por jantar: 200 g no dia.
+        assertEquals(200.0, min(applied, MealShape.PROTEIN_DISH))
+        assertNull(min(applied, MealShape.LEGUME_DISH))
+        val shaped = applied.foods.associateBy { it.id }
+        fun grams(id: String) = shaped.getValue(id).nutrients[MealShape.PROTEIN_DISH]
+        // Contam as gramas prontas de carne, peixe e ovo que cabem no almoço ou no jantar.
+        assertEquals(50.0, grams("frango"))
+        assertEquals(50.0, grams("ovo"))
+        assertEquals(50.0, grams("atum"))
+        // Presunto é só de lanche: não faz o prato. Com carne na lista, feijão também não conta.
+        assertNull(grams("presunto"))
+        assertNull(grams("feijao"))
+        assertNull(grams("arroz"))
+
+        // Uma refeição principal só: 100 g. Nenhuma: sem exigência de prato.
+        assertEquals(100.0, min(MealShape.apply(plate, day, setOf(Meal.CAFE, Meal.JANTAR)), MealShape.PROTEIN_DISH))
+        assertNull(min(MealShape.apply(plate, day, setOf(Meal.CAFE, Meal.LANCHE)), MealShape.PROTEIN_DISH))
+        // Não depende da meta de energia.
+        assertEquals(listOf(MealShape.PROTEIN_DISH), MealShape.apply(plate, emptyList(), Meal.DEFAULT).targets.map { it.nutrient })
+
+        // Quem não come carne, peixe nem ovo tem o feijão no centro do prato.
+        val vegan = MealShape.apply(listOf(rice, beans, lentils, bread, ham), day, Meal.DEFAULT)
+        assertEquals(200.0, min(vegan, MealShape.LEGUME_DISH))
+        assertNull(min(vegan, MealShape.PROTEIN_DISH))
+        assertEquals(50.0, vegan.foods.first { it.id == "feijao" }.nutrients[MealShape.LEGUME_DISH])
+        // Carne sem preço não entra no cardápio: não é com ela que o prato conta.
+        val unpriced = MealShape.apply(listOf(rice, beans, chicken.copy(pricePerPortion = null)), day, Meal.DEFAULT)
+        assertEquals(200.0, min(unpriced, MealShape.LEGUME_DISH))
+        // Sem carne, ovo nem feijão não há o que pedir.
+        assertTrue(MealShape.apply(listOf(rice, bread), day, main).targets.isEmpty())
+
+        // E aí cabem dois tipos de leguminosa no dia, um para cada refeição; com ovo ou carne, um só.
+        assertEquals(2, MenuShape.structure(listOf(rice, beans, lentils)).countLimits.first { "feijao" in it.foodIds }.max)
+        assertEquals(1, MenuShape.structure(listOf(rice, beans, lentils, egg)).countLimits.first { "feijao" in it.foodIds }.max)
+
+        assertEquals(MenuShape.proteinDish, MealShape.dishGroups(plate))
+        assertEquals(setOf(FoodGroup.LEGUMINOSAS), MealShape.dishGroups(listOf(rice, beans, ham)))
+        assertTrue(MealShape.dishGroups(listOf(rice, bread)).isEmpty())
+    }
+
+    @Test
+    fun almocoEJantarGanhamPratoDeProteina() {
+        val plate = listOf(rice, beans, chicken, egg)
+        val byId = plate.associateBy { it.id }
+        // Sem a regra o dia mais barato é só arroz: almoço e jantar sem nada no centro do prato.
+        val before = assertIs<MenuResult.Ok>(generator.generate(MenuRequest(plate, day, meals = main)))
+        assertTrue(before.items.none { it.foodId in setOf("frango", "ovo") }, before.items.toString())
+
+        val applied = MealShape.apply(plate, day, main)
+        val outcome = generator.generateShaped(request(applied, main))
+        val after = assertIs<MenuResult.Ok>(outcome.result)
+        assertTrue(outcome.droppedMealTargets.isEmpty())
+        fun dish(meal: Meal) = after.items.filter { it.meal == meal && it.foodId in setOf("frango", "ovo") }.sumOf { it.grams }
+        assertTrue(dish(Meal.ALMOCO) + dish(Meal.JANTAR) >= 200.0 - 1e-6, after.items.toString())
+        // A divisão dá a cada um a sua parte.
+        assertTrue(dish(Meal.ALMOCO) >= 100.0 - 1e-6, after.items.toString())
+        assertTrue(dish(Meal.JANTAR) >= 100.0 - 1e-6, after.items.toString())
+        assertTrue(after.kcal(Meal.ALMOCO, byId) > 0.0 && after.kcal(Meal.JANTAR, byId) > 0.0)
+
+        // Ovo com teto de 100 g por dia e mais nada: a exigência não fecha, sai, e o dia fecha sem ela.
+        val capped = listOf(rice, egg.copy(maxPortionsPerDay = 2.0))
+        val dropped = generator.generateShaped(request(MealShape.apply(capped, day, main), main))
+        assertIs<MenuResult.Ok>(dropped.result)
+        assertEquals(listOf(MealShape.PROTEIN_DISH), dropped.droppedMealTargets)
+        // No diagnóstico de um pedido sem preferência, ela aparece com nome e gramas.
+        val diagnosis = InfeasibilityDiagnosis.diagnose(request(MealShape.apply(capped, day, main), main), OjAlgoDietSolver())
+        assertEquals(
+            "Não dá para fechar almoço e jantar com carne, peixe, miúdos ou ovo (pelo menos 200 g) com as outras metas e os alimentos disponíveis.",
+            diagnosis.summary,
+        )
+        assertEquals(
+            "Em 3 dias não deu para fechar almoço e jantar com carne, peixe, miúdos ou ovo sem furar as metas: o cardápio saiu sem essa regra.",
+            MealShape.droppedNote(MealShape.PROTEIN_DISH, main, 3),
+        )
+    }
+
+    @Test
+    fun ordemDeAbrirMaoDasExigencias() {
+        val targets = listOf(MealShape.PROTEIN_DISH, MealShape.BREAKFAST, MealShape.LIGHT).map { NutrientConstraint(it, min = 1.0) }
+        val order = generator.droppable(targets).map { set -> set.map { it.nutrient } }
+        val (p, b, l) = Triple(MealShape.PROTEIN_DISH, MealShape.BREAKFAST, MealShape.LIGHT)
+        // Uma por vez, da que vale menos para a que vale mais; depois duas; por fim todas.
+        assertEquals(listOf(listOf(l), listOf(b), listOf(p), listOf(b, l), listOf(p, l), listOf(p, b), listOf(p, b, l)), order)
+        assertEquals(listOf(listOf(b)), generator.droppable(targets.subList(1, 2)).map { set -> set.map { it.nutrient } })
+        assertTrue(generator.droppable(emptyList()).isEmpty())
     }
 
     /** Perfis fictícios, só para o teste, com a base embarcada. */
@@ -266,7 +378,9 @@ class MealShapeTest {
             base,
             base.copy(allergens = setOf(Allergen.LACTOSE), menuStyle = MenuStyle.MORE_MEAT, goal = Goal.LOSE_FAT, meals = all),
             base.copy(avoidedGroups = meat),
+            base.copy(avoidedGroups = meat + FoodGroup.OVOS),
             base.copy(menuStyle = MenuStyle.LOW_CARB, meals = all),
+            Profile(),
         )
         for (profile in profiles) {
             val plan = TargetCalculator.calculate(profile, today)
@@ -297,6 +411,12 @@ class MealShapeTest {
             }
             val breakfast = result.kcal(Meal.CAFE, byId)
             assertTrue(breakfast >= energyMin * 0.10, "café com $breakfast kcal de $energyMin para $profile: ${result.items.filter { it.meal == Meal.CAFE }}")
+            // Almoço e jantar têm cada um o seu prato de proteína (feijão, para quem não come carne nem ovo).
+            val dish = MealShape.dishGroups(applied.foods.filter { it.pricePerPortion != null })
+            for (meal in listOf(Meal.ALMOCO, Meal.JANTAR)) {
+                val grams = result.items.filter { it.meal == meal && MealShape.isDish(byId.getValue(it.foodId), dish) }.sumOf { it.grams }
+                assertTrue(grams >= 50.0, "${meal.label} com $grams g de prato de proteína para $profile: ${result.items.filter { it.meal == meal }}")
+            }
             // Almoço e jantar continuam levando a maior parte.
             val mains = result.kcal(Meal.ALMOCO, byId) + result.kcal(Meal.JANTAR, byId)
             val lights = profile.meals.filter { !it.main }.sumOf { result.kcal(it, byId) }
