@@ -1,6 +1,7 @@
 package app.stigler.core.recipe
 
 import app.stigler.core.foods.FoodBase
+import app.stigler.core.menu.MealShape
 import app.stigler.core.menu.MenuGenerator
 import app.stigler.core.menu.MenuItem
 import app.stigler.core.menu.MenuRequest
@@ -16,7 +17,7 @@ import java.time.LocalDate
 
 /**
  * Semana de exemplo para os testes de receita: o mesmo caminho que o app usa para gerar o
- * cardápio (metas do perfil, filtro, estrutura de prato e o rodízio de um dia para o outro), com
+ * cardápio (metas do perfil, filtro, comida de cada refeição, estrutura de prato e o rodízio de um dia para o outro), com
  * a base embarcada. Os perfis usados nos testes são fictícios.
  */
 internal object SampleWeek {
@@ -26,23 +27,25 @@ internal object SampleWeek {
     fun generate(profile: Profile, days: Int = 7, today: LocalDate = LocalDate.of(2026, 1, 5)): List<List<MenuItem>> {
         val plan = TargetCalculator.calculate(profile, today)
         val allowed = ProfileFilter.allowed(FoodBase.load(), profile)
-        val (foods, targets) = MenuShape.apply(allowed, plan.targets, profile.menuStyle)
+        val (grouped, targets) = MenuShape.apply(allowed, plan.targets, profile.menuStyle)
+        val shaped = MealShape.apply(grouped, targets, profile.meals)
+        val foods = shaped.foods
         val structure = MenuShape.structure(foods)
         val groups = foods.associate { it.id to it.group }
         val generator = MenuGenerator(OjAlgoDietSolver())
         val out = ArrayList<List<MenuItem>>()
         var avoid = emptySet<String>()
         repeat(days) {
-            fun request(avoiding: Set<String>) = MenuRequest(
+            val request = MenuRequest(
                 foods = foods,
                 targets = targets,
-                avoid = avoiding,
                 timeLimitMillis = 20_000,
                 minPortionsIfUsed = structure.minPortionsIfUsed,
                 countLimits = structure.countLimits,
+                meals = profile.meals,
+                mealTargets = shaped.targets,
             )
-            var result = generator.generateShaped(request(avoid)).result
-            if (result !is MenuResult.Ok && avoid.isNotEmpty()) result = generator.generateShaped(request(emptySet())).result
+            val result = generator.generateVaried(request, avoid).result
             if (result is MenuResult.Ok) {
                 out += result.items
                 val byFood = result.items.groupBy { it.foodId }

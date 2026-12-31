@@ -181,6 +181,77 @@ class MealSplitTest {
     }
 
     @Test
+    fun aEnergiaTambemPesaNaDivisao() {
+        // Quatro alimentos de café e lanche, sem proteína conhecida: um de 300 kcal e três de 100.
+        fun light(id: String, kcal: Double?) = Food(
+            id, id, portionGrams = 50.0, pricePerPortion = 1.0,
+            nutrients = mapOf(Nutrients.ENERGY.id to kcal, Nutrients.PROTEIN.id to null), meals = snack,
+        )
+        val foods = listOf(light("grande", 300.0), light("p1", 100.0), light("p2", 100.0), light("p3", 100.0)).associateBy { it.id }
+        val result = MealSplit.split(foods.keys.associateWith { 1.0 }, foods, setOf(Meal.CAFE, Meal.LANCHE))
+        fun kcal(meal: Meal) = result.filter { it.meal == meal }.sumOf { it.portions * foods.getValue(it.foodId).nutrients[Nutrients.ENERGY.id]!! }
+        // O café pesa o dobro do lanche: 400 e 200 kcal. Contando só alimentos, seriam 500 e 100.
+        assertEquals(400.0, kcal(Meal.CAFE), 1e-9)
+        assertEquals(200.0, kcal(Meal.LANCHE), 1e-9)
+        assertTrue("grande" in result.foodsIn(Meal.CAFE))
+
+        // Energia desconhecida não vira zero: o alimento é só espalhado, e nada some.
+        val unknown = foods + ("misterio" to light("misterio", null))
+        val spread = MealSplit.split(unknown.keys.associateWith { 1.0 }, unknown, setOf(Meal.CAFE, Meal.LANCHE))
+        assertEquals(5.0, spread.sumOf { it.portions }, 1e-9)
+        assertEquals(1, spread.count { it.foodId == "misterio" })
+    }
+
+    @Test
+    fun almocoEJantarDividemOPratoDeProteina() {
+        fun grams(result: List<MealPortion>, foods: Map<String, Food>, meal: Meal, vararg ids: String) =
+            result.filter { it.meal == meal && it.foodId in ids }.sumOf { it.portions * foods.getValue(it.foodId).portionGrams }
+        val plate = mapOf(
+            "frango" to food("frango", 15.0, main, FoodGroup.AVES, grams = 50.0),
+            "ovo" to food("ovo", 6.0, Meal.LEGACY, FoodGroup.OVOS, grams = 50.0),
+            "macarrao" to food("macarrao", 3.0, main, FoodGroup.CEREAIS),
+            "beterraba" to food("beterraba", 1.0, main, FoodGroup.VERDURAS, grams = 50.0),
+            "pao" to food("pao", 5.0, snack, FoodGroup.CEREAIS, grams = 50.0),
+        )
+        // 200 g de frango: 100 g no almoço e 100 g no jantar, nunca tudo num prato só.
+        val chicken = MealSplit.split(mapOf("frango" to 4.0, "macarrao" to 3.0, "beterraba" to 2.0, "pao" to 2.0), plate, Meal.DEFAULT)
+        assertEquals(100.0, grams(chicken, plate, Meal.ALMOCO, "frango"), 1e-9)
+        assertEquals(100.0, grams(chicken, plate, Meal.JANTAR, "frango"), 1e-9)
+
+        // 150 g de frango não se divide (cada metade teria menos de 100 g): o frango vai para uma
+        // refeição e os dois ovos para a outra, em vez de irem para o café ou o lanche.
+        val mixed = MealSplit.split(mapOf("frango" to 3.0, "ovo" to 2.0, "macarrao" to 3.0, "pao" to 2.0), plate, Meal.DEFAULT)
+        val withChicken = Meal.entries.single { grams(mixed, plate, it, "frango") > 0.0 }
+        val withEggs = if (withChicken == Meal.ALMOCO) Meal.JANTAR else Meal.ALMOCO
+        assertTrue(withChicken.main)
+        assertEquals(150.0, grams(mixed, plate, withChicken, "frango"), 1e-9)
+        assertEquals(100.0, grams(mixed, plate, withEggs, "ovo"), 1e-9)
+
+        // Com o prato de cada um garantido, o que sobra de ovo pode ir para o café.
+        val extra = MealSplit.split(mapOf("frango" to 4.0, "ovo" to 2.0, "macarrao" to 3.0), plate, Meal.DEFAULT)
+        assertEquals(100.0, grams(extra, plate, Meal.ALMOCO, "frango"), 1e-9)
+        assertEquals(100.0, grams(extra, plate, Meal.JANTAR, "frango"), 1e-9)
+        assertEquals(100.0, extra.filter { it.foodId == "ovo" }.sumOf { it.portions * 50.0 }, 1e-9)
+
+        // Num dia sem carne nem ovo o feijão faz esse papel: uma leguminosa em cada refeição.
+        val legumes = plate + mapOf(
+            "feijao" to food("feijao", 6.0, main, FoodGroup.LEGUMINOSAS),
+            "lentilha" to food("lentilha", 7.0, main, FoodGroup.LEGUMINOSAS),
+        )
+        val vegan = MealSplit.split(mapOf("feijao" to 1.0, "lentilha" to 1.0, "macarrao" to 3.0, "pao" to 2.0), legumes, Meal.DEFAULT)
+        assertEquals(100.0, grams(vegan, legumes, Meal.ALMOCO, "feijao", "lentilha"), 1e-9)
+        assertEquals(100.0, grams(vegan, legumes, Meal.JANTAR, "feijao", "lentilha"), 1e-9)
+        // Com carne no dia, o feijão volta a ser acompanhamento e segue a regra de todos.
+        val both = MealSplit.split(mapOf("frango" to 4.0, "feijao" to 1.0, "macarrao" to 3.0), legumes, main)
+        assertEquals(100.0, grams(both, legumes, Meal.ALMOCO, "frango"), 1e-9)
+        assertEquals(100.0, grams(both, legumes, Meal.JANTAR, "frango"), 1e-9)
+
+        // Só o jantar entre as principais: o prato de proteína é todo dele.
+        val dinner = MealSplit.split(mapOf("frango" to 4.0, "pao" to 2.0), plate, setOf(Meal.CAFE, Meal.JANTAR))
+        assertEquals(200.0, grams(dinner, plate, Meal.JANTAR, "frango"), 1e-9)
+    }
+
+    @Test
     fun semMigalhaENoMaximoDuasRefeicoes() {
         // Arroz em porções de 25 g: duas metades, cada uma com pelo menos 50 g (a porção mínima
         // de prato do grupo), uma no almoço e outra no jantar.

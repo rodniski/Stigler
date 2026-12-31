@@ -34,8 +34,10 @@ object MealSplit {
      * 1. Cada alimento só vai para as refeições em que cabe ([MealFit.eligible]). Se nenhuma delas
      *    foi escolhida, ele não se perde: vai para a refeição escolhida mais parecida.
      * 2. Almoço e jantar levam a maior parte. Cada refeição tem um peso ([Meal.share]: almoço e
-     *    jantar 3, café da manhã 2, lanches e ceia 1) e a proteína é repartida na proporção desses
-     *    pesos. Alimento sem proteína conhecida é só espalhado, na mesma proporção.
+     *    jantar 3, café da manhã 2, lanches e ceia 1) e o dia é repartido na proporção desses
+     *    pesos. O que se reparte é a carga de cada alimento: a parte dele na energia do dia mais a
+     *    parte dele na proteína do dia. Assim nenhuma refeição fica só com as calorias nem só com
+     *    a proteína. Alimento sem energia nem proteína conhecidas é só espalhado.
      * 3. Nada de migalha nem de prato de uma coisa só: o alimento vai inteiro para uma refeição
      *    ou em duas metades, uma em cada refeição, e só se divide quando cada metade tem pelo
      *    menos a porção mínima de prato do grupo dele ([MenuShape.rules]; sem regra, uma porção).
@@ -45,8 +47,14 @@ object MealSplit {
      *    as refeições dele estão cheias, ele entra mesmo assim: nenhuma porção some. Para o teto
      *    render, todo alimento ganha um lugar antes de qualquer segunda metade ser colocada.
      *
+     * 5. Almoço e jantar têm cada um o seu prato de proteína (carne, peixe, miúdos ou ovo; num dia
+     *    sem nenhum, feijão): enquanto um deles tem menos de
+     *    [MenuShape.PROTEIN_DISH_GRAMS_PER_MAIN_MEAL] gramas disso, é para ele que vai o próximo
+     *    pedaço, mesmo que seja a segunda metade do mesmo alimento. Com 200 g de frango no dia,
+     *    são 100 g em cada; com 150 g de frango e dois ovos, o frango num e os ovos no outro.
+     *
      * A ordem de entrada não importa: alimentos com menos refeições possíveis vêm primeiro, depois
-     * os de mais proteína por porção, com desempate por id.
+     * os que mais pesam no dia, com desempate por id.
      *
      * @return ordenado por refeição (na ordem do dia) e id.
      * @throws IllegalArgumentException se [meals] for vazio, ou se algum id não existir ou não
@@ -54,40 +62,65 @@ object MealSplit {
      */
     fun split(portions: Map<String, Double>, foods: Map<String, Food>, meals: Set<Meal>): List<MealPortion> {
         require(meals.isNotEmpty()) { "Nenhuma refeição escolhida." }
-        val chosen = portions.filterValues { it > 0.0 && it.isFinite() }.keys.map { id ->
+        val wanted = portions.filterValues { it > 0.0 && it.isFinite() }
+        for (id in wanted.keys) {
             val food = requireNotNull(foods[id]) { "Alimento desconhecido: $id" }
             require(food.meals.isNotEmpty()) { "Alimento sem refeição permitida: $id" }
-            food to MealFit.eligible(food, meals)
-        }.sortedWith(
+        }
+        // Quanto do dia cada porção carrega: a parte dela na energia mais a parte na proteína.
+        // Valor desconhecido não entra na soma nem no total.
+        val dayEnergy = wanted.entries.sumOf { (id, n) -> n * (foods.getValue(id).nutrients[Nutrients.ENERGY.id] ?: 0.0) }
+        val dayProtein = wanted.entries.sumOf { (id, n) -> n * (foods.getValue(id).nutrients[Nutrients.PROTEIN.id] ?: 0.0) }
+        fun weight(food: Food): Double =
+            (if (dayEnergy > 0.0) (food.nutrients[Nutrients.ENERGY.id] ?: 0.0) / dayEnergy else 0.0) +
+                (if (dayProtein > 0.0) (food.nutrients[Nutrients.PROTEIN.id] ?: 0.0) / dayProtein else 0.0)
+
+        val chosen = wanted.keys.map { id -> foods.getValue(id).let { it to MealFit.eligible(it, meals) } }.sortedWith(
             compareBy<Pair<Food, List<Meal>>> { it.second.size }
-                .thenByDescending { it.first.protein() }
+                .thenByDescending { weight(it.first) * wanted.getValue(it.first.id) }
                 .thenBy { it.first.id },
         )
 
-        val proteinByMeal = DoubleArray(Meal.entries.size)
+        // O prato de proteína do dia: carne, peixe, miúdos e ovos; num dia sem nenhum, o feijão.
+        val dish = MealShape.dishGroups(chosen.map { it.first })
+        val dishGramsByMeal = DoubleArray(Meal.entries.size)
+
+        val weightByMeal = DoubleArray(Meal.entries.size)
         val countByMeal = DoubleArray(Meal.entries.size)
         val foodsByMeal = IntArray(Meal.entries.size)
         val result = mutableMapOf<Pair<Meal, String>, Double>()
 
         fun place(food: Food, allowed: List<Meal>, step: Double) {
-            val protein = food.protein()
+            val weight = weight(food)
             fun own(meal: Meal) = result[meal to food.id] ?: 0.0
             val open = allowed.filter { meal ->
                 val max = maxFoods(meal)
                 max == null || own(meal) > 0.0 || foodsByMeal[meal.ordinal] < max
             }
-            val count = compareBy<Meal> { (countByMeal[it.ordinal] + step) / it.share }
-            val order = if (protein > 0.0) {
-                compareBy<Meal> { (proteinByMeal[it.ordinal] + protein * step) / it.share }.then(count)
+            // Arredondado, para um empate de verdade não ser decidido por ruído da conta.
+            fun level(value: Double) = Math.round(value * 1e9)
+            val count = compareBy<Meal> { level((countByMeal[it.ordinal] + step) / it.share) }
+            val order = if (weight > 0.0) {
+                compareBy<Meal> { level((weightByMeal[it.ordinal] + weight * step) / it.share) }.then(count)
             } else {
-                compareBy<Meal> { (own(it) + step) / it.share }.then(count)
+                compareBy<Meal> { level((own(it) + step) / it.share) }.then(count)
+            }
+            // Prato de proteína: enquanto algum almoço ou jantar não tem a porção dele, vai para
+            // o que tem menos. Só depois vale a regra de todos.
+            val hungry = if (MealShape.isDish(food, dish)) {
+                allowed.filter { it.main && dishGramsByMeal[it.ordinal] < MenuShape.PROTEIN_DISH_GRAMS_PER_MAIN_MEAL - 1e-9 }
+            } else {
+                emptyList()
             }
             // A segunda metade procura outra refeição; sem outra com lugar, fica junto da primeira.
             val pool = open.filter { own(it) == 0.0 }.ifEmpty { open }.ifEmpty { allowed }
-            val meal = pool.minWith(order.thenBy { it.ordinal })
+            // No empate, almoço e jantar primeiro; depois a ordem do dia.
+            val tie = order.thenBy { !it.main }.thenBy { it.ordinal }
+            val meal = if (hungry.isNotEmpty()) hungry.minWith(compareBy<Meal> { level(dishGramsByMeal[it.ordinal]) }.then(tie)) else pool.minWith(tie)
+            if (MealShape.isDish(food, dish)) dishGramsByMeal[meal.ordinal] += step * food.portionGrams
             if (own(meal) == 0.0) foodsByMeal[meal.ordinal]++
             result.merge(meal to food.id, step, Double::plus)
-            proteinByMeal[meal.ordinal] += protein * step
+            weightByMeal[meal.ordinal] += weight * step
             countByMeal[meal.ordinal] += step
         }
 
@@ -100,9 +133,6 @@ object MealSplit {
         return result.map { (key, value) -> MealPortion(key.second, key.first, value) }
             .sortedWith(compareBy<MealPortion> { it.meal.ordinal }.thenBy { it.foodId })
     }
-
-    /** Proteína conhecida por porção; 0 aqui só significa "não ajuda a equilibrar". */
-    private fun Food.protein(): Double = nutrients[Nutrients.PROTEIN.id] ?: 0.0
 
     /** Porção mínima de prato do grupo do alimento, em porções inteiras; sem regra, uma porção. */
     private fun serving(food: Food): Double {

@@ -71,6 +71,27 @@ object MenuShape {
         }
     }
 
+    /**
+     * O que faz o centro do prato de almoço e de jantar: carne, ave, peixe, miúdos e ovos. Sem
+     * isso o cardápio mais barato tira a proteína de leite em pó, aveia e sementes, e o almoço
+     * vira macarrão com chuchu.
+     */
+    val proteinDish: Set<FoodGroup> = meat + FoodGroup.OVOS
+
+    /** Quem não come nenhum dos grupos de [proteinDish] tem o feijão no centro do prato. */
+    val proteinDishWithoutMeat: Set<FoodGroup> = setOf(FoodGroup.LEGUMINOSAS)
+
+    /**
+     * Gramas prontas de prato de proteína por almoço ou jantar que a pessoa faz: 100 g, uma porção
+     * de carne ou dois ovos. Com as duas refeições são 200 g por dia. É regra de bom senso do
+     * projeto, como os limites acima, e não recomendação nutricional; a meta de proteína é outra
+     * conta, e continua valendo. "Mais carne" já pede 300 g de carne por dia, que é mais.
+     *
+     * A exigência é montada em [MealShape], junto das outras que dependem das refeições
+     * escolhidas, porque é preferência: se o dia não fecha com ela, o cardápio sai sem.
+     */
+    const val PROTEIN_DISH_GRAMS_PER_MAIN_MEAL = 100.0
+
     /** Limite diário da soma de vários grupos (todas as carnes, por exemplo). */
     data class SetLimit(val key: String, val label: String, val groups: Set<FoodGroup>, val minGrams: Double? = null, val maxGrams: Double? = null)
 
@@ -125,6 +146,9 @@ object MenuShape {
         Rule(setOf(FoodGroup.OLEOS), null, 2),
     )
 
+    /** Quantas leguminosas diferentes cabem no dia quando elas são o prato de proteína. */
+    const val LEGUME_DISH_MAX_FOODS = 2
+
     /** Estrutura do prato para um conjunto de alimentos. */
     data class Structure(val minPortionsIfUsed: Map<String, Double>, val countLimits: List<CountLimit>)
 
@@ -135,7 +159,11 @@ object MenuShape {
     fun structure(foods: List<Food>): Structure {
         val mins = HashMap<String, Double>()
         val counts = ArrayList<CountLimit>()
-        for (rule in rules) {
+        // Sem carne nem ovo o feijão é o prato de proteína do almoço e do jantar: cabem dois
+        // tipos no dia, um para cada refeição.
+        val legumesAreDish = MealShape.dishGroups(foods.filter { it.pricePerPortion != null && it.meals.isNotEmpty() }) == proteinDishWithoutMeat
+        for (base in rules) {
+            val rule = if (legumesAreDish && base.groups == proteinDishWithoutMeat) base.copy(maxFoods = LEGUME_DISH_MAX_FOODS) else base
             val members = foods.filter { it.group in rule.groups && it.pricePerPortion != null }
             if (members.isEmpty()) continue
             rule.minGramsIfUsed?.let { grams ->
