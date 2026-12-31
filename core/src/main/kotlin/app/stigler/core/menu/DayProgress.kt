@@ -113,6 +113,10 @@ object DayProgress {
             Ray(nutrient, amount, min, max, fraction, state, incomplete)
         }
 
+    /** Sol inteiro: toda meta com dado está fechada e pelo menos uma existe. */
+    fun full(rays: List<Ray>): Boolean =
+        rays.any { it.state == RayState.CLOSED } && rays.none { it.state == RayState.IN_PROGRESS || it.state == RayState.OVER }
+
     /** Folga de arredondamento, igual à conferência do solver. */
     private fun slack(limit: Double): Double = 1e-6 * max(1.0, abs(limit))
 }

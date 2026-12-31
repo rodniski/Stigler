@@ -1,6 +1,7 @@
 package app.stigler.core.today
 
 import app.stigler.core.menu.DayProgress
+import app.stigler.core.menu.Ray
 import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrients
@@ -50,13 +51,20 @@ sealed interface TodaySummary {
     /** O onboarding ainda não terminou. */
     data object NotReady : TodaySummary
 
-    /** [workout] `null` = descanso. */
+    /**
+     * [workout] `null` = descanso. [rays] são os raios do dia como o início do app mostra: um por
+     * meta, na ordem das metas, e vazio quando não há cardápio.
+     */
     data class Ready(
         val next: NextMeal,
         val protein: ProteinToday,
         val workout: WorkoutToday?,
         val streakWeeks: Int,
-    ) : TodaySummary
+        val rays: List<Ray> = emptyList(),
+    ) : TodaySummary {
+        /** Sol inteiro, pela mesma regra do início do app. */
+        val full: Boolean get() = DayProgress.full(rays)
+    }
 
     companion object {
         private const val MAX_FOODS = 3
@@ -81,7 +89,16 @@ sealed interface TodaySummary {
                 protein = protein(menu, foods, targets),
                 workout = routine?.let { workout(it, date, finished) },
                 streakWeeks = XpRules.weeklyStreak(closedWeeks, date),
+                rays = rays(menu, foods, targets),
             )
+        }
+
+        private fun eaten(menu: List<TodayItem>): Map<String, Double> =
+            menu.filter { it.eaten }.groupBy { it.foodId }.mapValues { (_, v) -> v.sumOf { it.portions } }
+
+        private fun rays(menu: List<TodayItem>, foods: Map<String, Food>, targets: List<NutrientConstraint>): List<Ray> {
+            if (menu.isEmpty() || targets.isEmpty()) return emptyList()
+            return DayProgress.rays(DayProgress.totals(eaten(menu), foods, targets), menu.map { it.foodId }.toSet(), foods)
         }
 
         private fun nextMeal(menu: List<TodayItem>, foods: Map<String, Food>): NextMeal {
@@ -98,7 +115,7 @@ sealed interface TodaySummary {
         private fun protein(menu: List<TodayItem>, foods: Map<String, Food>, targets: List<NutrientConstraint>): ProteinToday {
             val id = Nutrients.PROTEIN.id
             val target = targets.firstOrNull { it.nutrient == id } ?: NutrientConstraint(id)
-            val eaten = menu.filter { it.eaten }.groupBy { it.foodId }.mapValues { (_, v) -> v.sumOf { it.portions } }
+            val eaten = eaten(menu)
             val ray = DayProgress.rays(DayProgress.totals(eaten, foods, listOf(target)), menu.map { it.foodId }.toSet(), foods).single()
             // Comeu, mas nada do que comeu tem o dado: a soma vazia não é "zero grama".
             val onlyUnknown = eaten.isNotEmpty() && eaten.keys.none { foods[it]?.nutrients?.get(id) != null }

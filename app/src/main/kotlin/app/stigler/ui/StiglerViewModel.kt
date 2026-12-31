@@ -16,7 +16,6 @@ import app.stigler.data.WeightEntity
 import app.stigler.core.menu.DayProgress
 import app.stigler.core.menu.OffTarget
 import app.stigler.core.menu.Ray
-import app.stigler.core.menu.RayState
 import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrients
@@ -119,7 +118,7 @@ data class AppUi(
     val day: DayUi? get() = days.firstOrNull()
     val hasMenuToday: Boolean get() = day?.hasMenu == true
     /** Sol inteiro: toda meta com dado está fechada e pelo menos uma existe. */
-    val full: Boolean get() = rays.any { it.state == RayState.CLOSED } && rays.none { it.state == RayState.IN_PROGRESS || it.state == RayState.OVER }
+    val full: Boolean get() = DayProgress.full(rays)
     val nextMeal: Meal? get() = DayProgress.nextMeal(day?.meals.orEmpty().filter { !it.empty && !it.eaten }.map { it.meal })
     val workoutDoneToday: Boolean get() = day?.workoutDone == true
 }

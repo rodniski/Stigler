@@ -1,5 +1,6 @@
 package app.stigler.ui.stig
 
+import android.content.Context
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -46,6 +48,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -335,7 +339,7 @@ fun StigScene(
                 },
         ) {
             engine.tick.intValue // lido aqui: cada quadro do motor invalida só o desenho
-            drawIntoCanvas { engine.draw(it.nativeCanvas, this.size.width, this.size.height, this.density, fontScale) }
+            drawStig(engine)
         }
         StigSemantics(
             mode = mode,
@@ -349,6 +353,44 @@ fun StigScene(
             onFeed = { engine.eat(it) },
         )
     }
+}
+
+/**
+ * Um quadro do motor neste `DrawScope`, que tem de ser do tamanho da cena. É o mesmo desenho na
+ * tela do app e fora dela (o retrato do widget, num bitmap).
+ */
+internal fun DrawScope.drawStig(engine: StigEngine) {
+    drawIntoCanvas { engine.draw(it.nativeCanvas, size.width, size.height, density, fontScale) }
+}
+
+/**
+ * O Stig do início, parado, num `DrawScope` qualquer: para desenhar fora da tela, onde não há
+ * laço de quadros (o widget). O `DrawScope` é a cena inteira; a cabeça de raio [radius] fica
+ * centrada em [x] e nasce de [base]. Não pinta o fundo. Raios, carinha feliz e sol inteiro valem
+ * o mesmo que na [StigScene]; [track] e [line] são as cores do trilho dos raios e do tracejado de
+ * "sem dado" (ver [StigEngine.portrait]); [lookAt] é para onde os olhos apontam.
+ */
+internal fun DrawScope.drawStigPortrait(
+    context: Context,
+    x: Dp,
+    base: Dp,
+    radius: Dp,
+    rays: List<RayUi>,
+    happy: Boolean,
+    full: Boolean,
+    track: Color,
+    line: Color,
+    lookAt: DpOffset? = null,
+) {
+    val engine = StigEngine(context.applicationContext)
+    engine.portrait(x.value, base.value, radius.value, track.toArgb(), line.toArgb())
+    engine.setSize(size.width / density, size.height / density)
+    engine.setRays(rays)
+    engine.setHappy(happy)
+    engine.setFull(full)
+    lookAt?.let { engine.lookAt(it.x.value, it.y.value) }
+    engine.step(1f / 60f)
+    drawStig(engine)
 }
 
 /**

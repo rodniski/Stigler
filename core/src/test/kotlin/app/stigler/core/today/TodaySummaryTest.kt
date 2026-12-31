@@ -1,5 +1,6 @@
 package app.stigler.core.today
 
+import app.stigler.core.menu.RayState
 import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrients
@@ -71,6 +72,30 @@ class TodaySummaryTest {
         val partial = summary(listOf(item("a", eaten = true), item("x", eaten = true))).protein
         assertEquals(10.0, partial.amount)
         assertEquals(true, partial.incomplete)
+    }
+
+    @Test
+    fun `raios do dia são os do início do app, e sem cardápio não há raio`() {
+        assertEquals(emptyList(), summary().rays)
+        val fiber = Nutrients.FIBER.id
+        val foods = listOf(
+            Food("a", "a", portionGrams = 100.0, pricePerPortion = 1.0, nutrients = mapOf(protein to 10.0)),
+            Food("b", "b", portionGrams = 100.0, pricePerPortion = 1.0, nutrients = mapOf(protein to 30.0)),
+        ).associateBy { it.id }
+        val targets = listOf(NutrientConstraint(protein, min = 40.0), NutrientConstraint(fiber, min = 25.0))
+        fun of(menu: List<TodayItem>) = TodaySummary.of(monday, true, menu, foods, targets, null, emptyList(), emptySet()) as TodaySummary.Ready
+
+        val half = of(listOf(item("a", eaten = true), item("b", Meal.JANTAR)))
+        assertEquals(listOf(protein, fiber), half.rays.map { it.nutrient.id })
+        assertEquals(listOf(RayState.IN_PROGRESS, RayState.NO_DATA), half.rays.map { it.state })
+        assertEquals(0.25f, half.rays[0].fraction)
+        // Sem dado não vira zero nem trava o sol: o raio fica de fora da conta.
+        assertNull(half.rays[1].fraction)
+        assertEquals(false, half.full)
+
+        val all = of(listOf(item("a", eaten = true), item("b", Meal.JANTAR, eaten = true)))
+        assertEquals(RayState.CLOSED, all.rays[0].state)
+        assertEquals(true, all.full)
     }
 
     @Test

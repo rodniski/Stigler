@@ -245,6 +245,15 @@ internal class StigEngine(context: Context) {
         strokeJoin = Paint.Join.ROUND
     }
     private val dash = DashPathEffect(floatArrayOf(5f, 4.5f), 0f)
+
+    // ----- retrato parado (widget): pose fixa, sem pintar o fundo, tinta dos raios trocável -----
+    private var posed = false
+    private var poseX = 0f
+    private var poseR = 0f
+    private var paintBackground = true
+    private var showLabels = true
+    private var trackInk = 0 // 0 = mistura do fundo com a tinta, como no app
+    private var lineInk = ink
     private val text700 = textPaint(context, 700)
     private val text900 = textPaint(context, 900)
     private val path = Path()
@@ -313,6 +322,28 @@ internal class StigEngine(context: Context) {
             hasLoad = has
             touch()
         }
+    }
+
+    /**
+     * Retrato parado, para desenhar um quadro só fora da tela (o widget): o Stig do início, com a
+     * cabeça de raio [r] centrada em [x] e nascendo de [base] (tudo em dp), sem rótulo nos raios
+     * e sem pintar o fundo, que fica por conta de quem chama. [track] é a cor do trilho dos raios
+     * e [line] a do tracejado de "sem dado", para fundos em que a tinta ameixa não aparece.
+     * Liga o modo sem animação: depois de um [step], o [draw] já sai na pose final.
+     */
+    fun portrait(x: Float, base: Float, r: Float, track: Int, line: Int) {
+        posed = true
+        poseX = x
+        poseR = r
+        mode = StigMode.HOME
+        stageTop = base - r * 2f
+        stageBottom = base
+        reduced = true
+        paintBackground = false
+        showLabels = false
+        trackInk = track
+        lineInk = line
+        touch()
     }
 
     fun setBackground(argb: Int) {
@@ -767,6 +798,13 @@ internal class StigEngine(context: Context) {
         lab.t = if (mode == StigMode.HOME) 1f else 0f
         band.t = if (mode == StigMode.GYM) 1f else 0f
         arm.t = if (mode == StigMode.GYM && hasLoad) 1f else 0f
+        if (posed) {
+            cx.t = poseX
+            rad.t = poseR
+            cy.t = stageBottom - poseR * 0.35f
+            yb.t = stageBottom
+            return
+        }
         val h = stageBottom - stageTop
         if (mode == StigMode.HIDDEN || h <= 0f) {
             cy.t = hDp + rad.x * 2.4f
@@ -1254,7 +1292,7 @@ internal class StigEngine(context: Context) {
         }
         canvas.save()
         canvas.scale(density, density)
-        canvas.drawColor(bg)
+        if (paintBackground) canvas.drawColor(bg)
         if (wipeOn) {
             // A cor antiga cobre tudo e a nova abre em círculo a partir do toque.
             val e = 1f - (1f - min(1f, wipeT)).pow(3)
@@ -1351,8 +1389,9 @@ internal class StigEngine(context: Context) {
         val r0 = r * 1.13f
         val len = r * 0.5f * sc
         val w = r * 0.17f * min(1f, 0.4f + sc * 0.7f)
-        val track = mix(bg, ink, 0.13f)
-        val la = lab.x.coerceIn(0f, 1f)
+        val track = if (trackInk != 0) trackInk else mix(bg, ink, 0.13f)
+        val trackAlpha = (track ushr 24).toFloat()
+        val la = if (showLabels) lab.x.coerceIn(0f, 1f) else 0f
         val sel = mode == StigMode.HOME && selected >= 0
         for (i in 0 until rayCount) {
             val a = rayAngle(i) + rayWob[i].x * 0.06f + if (reduced) 0f else sin(time * 1.1f + i * 0.7f) * 0.012f
@@ -1367,7 +1406,7 @@ internal class StigEngine(context: Context) {
             val deg = atan2(y1 - y0, x1 - x0) * DEG
             if (!rayHasData[i]) {
                 // Sem dado: só o contorno tracejado. Nunca um raio vazio, que pareceria zero.
-                stroke.color = ink
+                stroke.color = lineInk
                 stroke.alpha = (255f * dim).toInt()
                 stroke.strokeWidth = 2f
                 stroke.pathEffect = dash
@@ -1375,7 +1414,7 @@ internal class StigEngine(context: Context) {
                 stroke.pathEffect = null
             } else {
                 stroke.color = track
-                stroke.alpha = (255f * dim).toInt()
+                stroke.alpha = (trackAlpha * dim).toInt()
                 stroke.strokeWidth = w
                 c.drawLine(x0, y0, x1, y1, stroke)
                 val p = rayLen[i].x.coerceIn(0f, 1.12f)

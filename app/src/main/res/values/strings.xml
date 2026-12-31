@@ -35,21 +35,50 @@
     <string name="historico_vazio">Nenhuma execução salva.</string>
     <string name="limpar_historico">Limpar histórico</string>
 
-    <!-- Widget "Hoje" -->
+    <!-- Widget "Hoje". Os títulos saem em caixa alta no desenho; "\n" é a quebra do título em duas linhas. -->
     <string name="widget_nome">Hoje</string>
-    <string name="widget_descricao">Próxima refeição, proteína e treino de hoje</string>
-    <string name="widget_abrir">Abra o Stigler para começar</string>
-    <string name="widget_sem_cardapio">Sem cardápio hoje</string>
-    <string name="widget_dia_registrado">Dia registrado</string>
-    <string name="widget_proteina">Proteína %1$s de %2$s g</string>
-    <string name="widget_proteina_piso">Proteína pelo menos %1$s de %2$s g</string>
-    <string name="widget_proteina_sem_meta">Proteína %1$s g</string>
-    <string name="widget_proteina_sem_dado">Proteína: sem dado</string>
+    <string name="widget_descricao">O Stig, a próxima refeição, a proteína e o treino de hoje</string>
+    <string name="widget_comecar">Comece\npor aqui</string>
+    <string name="widget_abrir">Abra o Stigler para montar seu plano.</string>
+    <string name="widget_tocar">Toque para abrir</string>
+    <string name="widget_sem_cardapio">Sem\ncardápio</string>
+    <string name="widget_sem_cardapio_dica">Abra o Stigler para gerar o cardápio de hoje.</string>
+    <string name="widget_dia_registrado">Dia\nregistrado</string>
+    <string name="widget_sol_inteiro">Sol inteiro: todas as metas fechadas.</string>
+    <plurals name="widget_faltam_raios">
+        <item quantity="one">Falta %1$d raio.</item>
+        <item quantity="other">Faltam %1$d raios.</item>
+    </plurals>
+    <string name="widget_mais">+%1$d</string>
+    <string name="widget_proteina_rotulo">Proteína</string>
+    <string name="widget_proteina_rotulo_piso">Proteína · pelo menos</string>
+    <string name="widget_proteina_de">\u0020/ %1$s g</string>
+    <string name="widget_proteina_g">\u0020g</string>
+    <string name="widget_sem_dado">sem dado</string>
     <string name="widget_treino_feito">%1$s · feito</string>
     <string name="widget_treino_por_fazer">%1$s · por fazer</string>
     <string name="widget_descanso">Descanso</string>
     <string name="widget_sequencia">%1$d sem</string>
-    <string name="widget_previa_refeicao">Próxima refeição</string>
-    <string name="widget_previa_proteina">Proteína do dia</string>
+    <!-- O mesmo conteúdo em frases, para o leitor de tela. -->
+    <string name="widget_fala_proxima">Próxima refeição: %1$s.</string>
+    <string name="widget_fala_mais">e mais %1$d</string>
+    <string name="widget_fala_proteina">Proteína: %1$s de %2$s g.</string>
+    <string name="widget_fala_proteina_piso">Proteína: pelo menos %1$s de %2$s g.</string>
+    <string name="widget_fala_proteina_sem_meta">Proteína: %1$s g.</string>
+    <string name="widget_fala_proteina_sem_meta_piso">Proteína: pelo menos %1$s g.</string>
+    <string name="widget_fala_proteina_sem_dado">Proteína: sem dado.</string>
+    <string name="widget_fala_treino_feito">%1$s feito.</string>
+    <string name="widget_fala_treino_por_fazer">%1$s por fazer.</string>
+    <string name="widget_fala_descanso">Dia de descanso.</string>
+    <plurals name="widget_fala_sequencia">
+        <item quantity="one">Sequência de %1$d semana fechada.</item>
+        <item quantity="other">Sequência de %1$d semanas fechadas.</item>
+    </plurals>
+    <!-- Prévia no seletor de widgets: só texto genérico, nenhum valor. -->
+    <string name="widget_previa_refeicao">Refeição</string>
+    <string name="widget_previa_alimentos">Os alimentos da próxima refeição, com as gramas</string>
+    <string name="widget_previa_proteina">do dia</string>
     <string name="widget_previa_treino">Treino do dia</string>
+    <!-- Configuração do widget -->
+    <string name="widget_config_nome">Aparência do widget</string>
 </resources>
