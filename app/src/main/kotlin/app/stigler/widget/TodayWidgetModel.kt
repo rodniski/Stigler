@@ -2,6 +2,7 @@ package app.stigler.widget
 
 import android.content.Context
 import app.stigler.R
+import app.stigler.core.model.Nutrients
 import app.stigler.core.today.NextMeal
 import app.stigler.core.today.ProteinToday
 import app.stigler.core.today.TodaySummary
@@ -89,7 +90,7 @@ internal data class TodayWidgetModel(
                 NextMeal.AllLogged -> {
                     title = context.getString(R.string.widget_dia_registrado)
                     // As mesmas palavras do título do início do app.
-                    val missing = rays.count { it.fraction != null && !it.lit }
+                    val missing = rays.count { it.pending }
                     detail = when {
                         s.full -> context.getString(R.string.widget_sol_inteiro)
                         missing > 0 -> res.getQuantityString(R.plurals.widget_faltam_raios, missing, missing)
@@ -178,7 +179,8 @@ internal data class TodayWidgetModel(
                 protein = ProteinText(context.getString(R.string.widget_proteina_rotulo), context.getString(R.string.widget_previa_proteina)),
                 footer = context.getString(R.string.widget_previa_treino),
                 streak = null,
-                rays = listOf(0.6f, 0.5f, 0.7f, 1f, 0.45f, 1f, 0.65f, 1f, 0.55f, 0.75f, 0.5f).map(::ray),
+                // Tantas hastes quantas são as metas do app, com um desenho que não imita dado nenhum.
+                rays = List(Nutrients.all.size) { i -> ray(listOf(0.6f, 0.5f, 0.7f, 1f, 0.45f, 1f, 0.65f, 1f, 0.55f, 0.75f, 0.5f)[i % 11]) },
                 arc = ProteinArc.Progress(0.5f, closed = false),
                 happy = false,
                 full = false,

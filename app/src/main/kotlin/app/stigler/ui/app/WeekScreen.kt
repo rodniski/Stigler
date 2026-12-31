@@ -117,16 +117,20 @@ internal fun ColumnScope.WeekScreen(
                 StatTile(day.kcal?.let { num(it) } ?: "sem dado", "kcal", StigColors.food(5), Modifier.weight(1f))
             }
             if (day.offTargets.isNotEmpty()) {
+                // Com muitas metas, um dia antigo pode destoar de várias: as três primeiras e quantas mais.
+                val more = day.offTargets.size - 3
                 val list = day.offTargets.take(3).joinToString("; ") {
-                    "${it.nutrient.name.lowercase()} ${num(it.amount)} ${it.nutrient.unit} (${if (it.above) "teto" else "mínimo"} ${num(it.limit)})"
-                }
+                    "${inSentence(it.nutrient.name)} ${num(it.amount)} ${it.nutrient.unit} (${if (it.above) "teto" else "mínimo"} ${num(it.limit)})"
+                } + if (more > 0) "; e mais $more" else ""
                 NoDataLegend(
                     "Este dia não segue as metas de agora: $list. Ele ficou de um plano anterior. " +
                         if (day.anyEaten) "Como já tem refeição registrada, o app não refaz este dia." else "Toque em Gerar de novo para refazer.",
                 )
             }
-            val noData = ui.rays.filter { it.state == RayState.NO_DATA }.map { it.nutrient.name.lowercase() }
-            if (noData.isNotEmpty()) NoDataLegend("Sem dado na tabela: ${noData.joinToString(", ")}. Não entram como zero.")
+            val noData = ui.rays.filter { it.state == RayState.NO_DATA }.map { inSentence(it.nutrient.name) }
+            if (noData.isNotEmpty()) {
+                NoDataLegend("Sem dado na tabela: ${listInSentence(noData, limit = 6)}. ${if (noData.size == 1) "Não entra" else "Não entram"} como zero.")
+            }
             day.meals.filter { !it.empty }.forEach { meal ->
                 DisplayText(meal.meal.label + if (meal.eaten) " · registrado" else "", fontSize = 24.sp)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

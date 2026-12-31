@@ -19,6 +19,7 @@ import app.stigler.core.menu.Ray
 import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrients
+import app.stigler.core.profile.ReferenceIntakes
 import app.stigler.core.profile.TargetPlan
 import app.stigler.core.solver.NutrientConstraint
 import app.stigler.ui.app.CalcLine
@@ -174,10 +175,35 @@ class StiglerViewModel(
     val events: SharedFlow<UiEvent> = eventFlow
 
     init {
-        // Alimentos novos da base embarcada chegam a quem já tinha o app instalado.
+        // Alimentos, nutrientes e metas novos chegam a quem já tinha o app instalado. Com meta nova,
+        // os dias sem refeição registrada são refeitos, e a pessoa é avisada.
         viewModelScope.launch {
-            runCatching { repo.syncBase() }
             runCatching { repo.syncRoutineNames() }
+            var regenerating = false
+            val upgrade = try {
+                runCatching {
+                    repo.bringUpToDate(today.value, DAYS) {
+                        regenerating = true
+                        busyState.value = true
+                    }
+                }.getOrNull()
+            } finally {
+                if (regenerating) busyState.value = false
+            } ?: return@launch
+            val menu = upgrade.menu
+            if (upgrade.sync.newTargets > 0) {
+                eventFlow.emit(
+                    UiEvent.Message(
+                        "Agora o Stig acompanha mais vitaminas e minerais." + when {
+                            menu == null -> ""
+                            menu.failure != null || (menu.generatedDays == 0 && menu.infeasibleDays > 0) ->
+                                " O cardápio não fechou com as metas novas: abra a Semana e toque em Gerar de novo para ver o que travou."
+                            menu.generatedDays == 0 -> ""
+                            else -> " Refiz o cardápio dos dias sem refeição registrada."
+                        },
+                    ),
+                )
+            }
         }
         // O widget acompanha qualquer gravação: refeição, cardápio, treino, perfil, XP.
         viewModelScope.launch { repo.dataChanges.conflate().collect { runCatching { onDataChanged() } } }
@@ -344,7 +370,8 @@ class StiglerViewModel(
     }
 
     private fun toPlanUi(plan: TargetPlan): PlanUi {
-        fun n(v: Double) = String.format(Locale.forLanguageTag("pt-BR"), "%,.0f", v)
+        // Metas pequenas (2,4 µg de B12, 0,9 mg de cobre) precisam da casa decimal.
+        fun n(v: Double) = String.format(Locale.forLanguageTag("pt-BR"), if (v >= 100 || v % 1.0 == 0.0) "%,.0f" else "%.1f", v)
         return PlanUi(
             lines = plan.steps.map { CalcLine(it.title, it.formula, it.result) },
             targets = plan.targets.mapNotNull { t ->
@@ -357,7 +384,7 @@ class StiglerViewModel(
                     max != null -> "≤ ${n(max)} ${nutrient.unit}"
                     else -> return@mapNotNull null
                 }
-                nutrient.name to text
+                (if (ReferenceIntakes.isTracked(t.nutrient)) "${nutrient.name} · só acompanha" else nutrient.name) to text
             },
             notes = plan.notes.map { PlanNote(it.text, it.limited) },
             usedDefaults = plan.usedDefaults,

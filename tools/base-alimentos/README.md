@@ -39,8 +39,17 @@ byte.
 
 - **Nenhum valor nutricional é digitado.** Todos vêm do arquivo da fonte. Nutriente que o item não
   tem na fonte vira `null`, nunca zero.
-- Na TACO, `NA` (não analisado), `*` e célula vazia viram `null`. A TACO não tem vitamina K, então
-  ela é `null` em todo item dessa fonte.
+- Na TACO, `NA` (não analisado), `*` e célula vazia viram `null`. A TACO não tem folato, vitamina
+  B12, vitamina D, vitamina E, vitamina K nem selênio, então eles são `null` em todo item dessa
+  fonte.
+- Os nutrientes e de onde vem cada um estão em duas listas no `gera.py`: `NUTRIENTES` (número, nome
+  e unidade do nutriente na USDA) e `TACO_COLUNAS` (coluna e cabeçalho na planilha). O script
+  confere o nome e a unidade na USDA e o cabeçalho na TACO, e para se algum não bater.
+- O que cada número mede: vitamina A em equivalentes de retinol (RAE; USDA 320, coluna "RAE" da
+  TACO); retinol é a vitamina A já pronta (USDA 319); niacina é só a pronta (USDA 406), sem a que o
+  corpo faz do triptofano; folato em equivalentes de folato (DFE; USDA 435); vitamina E é o
+  alfa-tocoferol (USDA 323); vitamina D é D2 + D3 em µg (USDA 328); vitamina K é a filoquinona.
+- Iodo não entra: nem o SR Legacy nem a TACO trazem o dado.
 - Na TACO, `Tr` (traço) é um valor medido, abaixo do limite de quantificação: o script grava `0`.
 - O script para com erro, sem gravar nada, se o código do item não existir na fonte, se a descrição
   da curadoria (ou o `ndb_number`, na USDA) não bater com a da fonte, se o cabeçalho de uma coluna

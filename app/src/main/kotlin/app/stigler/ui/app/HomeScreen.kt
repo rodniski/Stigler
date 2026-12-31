@@ -67,7 +67,7 @@ internal fun ColumnScope.HomeScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         if (!hideHeadline && ui.loaded) {
-            val missing = rays.count { it.fraction != null && !it.lit }
+            val missing = rays.count { it.pending }
             val ray = selectedRay?.let { rays.getOrNull(it) }
             val title = when {
                 !ui.hasFoods -> "Comece\npor aqui"

@@ -20,7 +20,6 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -138,7 +137,10 @@ internal class StigEngine(context: Context) {
     private val kg = Spring(16f, 160f, 12f)
     private val lx = Spring(0f, 150f, 19f)
     private val ly = Spring(0f, 150f, 19f)
-    private val body = arrayOf(cx, cy, rad, yb, ray, open, sq, band, arm, lift, happy, full, lab, kg, lx, ly)
+
+    /** 0 a 1: uma meta está escolhida, e as vizinhas abrem espaço para ela. */
+    private val pick = Spring(0f, 170f, 20f)
+    private val body = arrayOf(cx, cy, rad, yb, ray, open, sq, band, arm, lift, happy, full, lab, kg, lx, ly, pick)
 
     // ----- raios -----
     private var rayCount = 0
@@ -147,6 +149,19 @@ internal class StigEngine(context: Context) {
     private var rayWob = arrayOf<Spring>()
     private var rayLabel = arrayOf<String>()
     private var rayHasData = BooleanArray(0)
+    private var rayPending = BooleanArray(0)
+    private var rayGroup = arrayOf<String>()
+
+    /** Ângulo de cada meta no leque, em graus, e o passo entre duas vizinhas da mesma família. */
+    private var rayDeg = FloatArray(0)
+    private var fanStep = A1 - A0
+
+    /** Caixa do rótulo de cada meta (esquerda, topo, direita, base) e se ele é desenhado neste quadro. */
+    private var labelBox = FloatArray(0)
+    private var labelOn = BooleanArray(0)
+
+    /** Em que linha o rótulo ficou: 0 junto à ponta da meta, 1 e 2 mais acima. */
+    private var labelRing = IntArray(0)
 
     // ----- fundo -----
     private var bg = StigColors.bgPink.toArgb()
@@ -245,6 +260,7 @@ internal class StigEngine(context: Context) {
         strokeJoin = Paint.Join.ROUND
     }
     private val dash = DashPathEffect(floatArrayOf(5f, 4.5f), 0f)
+    private val dashFine = DashPathEffect(floatArrayOf(3f, 2.6f), 0f)
 
     // ----- retrato parado (widget): pose fixa, sem pintar o fundo, tinta dos raios trocável -----
     private var posed = false
@@ -385,6 +401,12 @@ internal class StigEngine(context: Context) {
             rayWob = Array(rayCount) { Spring(0f, 150f, 8f) }
             rayLabel = Array(rayCount) { "" }
             rayHasData = BooleanArray(rayCount)
+            rayPending = BooleanArray(rayCount)
+            rayGroup = Array(rayCount) { "" }
+            rayDeg = fanDegrees(list.map { it.group })
+            labelBox = FloatArray(rayCount * 4)
+            labelOn = BooleanArray(rayCount)
+            labelRing = IntArray(rayCount)
             for (i in 0 until rayCount) {
                 val r = list[i]
                 rayLen[i].t = (r.fraction ?: 0f).coerceIn(0f, 1f)
@@ -395,9 +417,14 @@ internal class StigEngine(context: Context) {
                 }
             }
         }
+        var regroup = false
         for (i in 0 until rayCount) {
             val r = list[i]
+            if (rayLabel[i] != r.label || rayPending[i] != r.pending) touch()
+            if (rayGroup[i] != r.group) regroup = true
             rayLabel[i] = r.label
+            rayPending[i] = r.pending
+            rayGroup[i] = r.group
             rayHasData[i] = r.fraction != null
             val len = (r.fraction ?: 0f).coerceIn(0f, 1f)
             val lit = if (r.lit && r.fraction != null) 1f else 0f
@@ -411,6 +438,12 @@ internal class StigEngine(context: Context) {
                 sparkle(i)
             }
         }
+        if (regroup) {
+            rayDeg = fanDegrees(list.map { it.group })
+            touch()
+        }
+        fanStep = if (rayCount > 1) rayDeg[0] - rayDeg[1] else A1 - A0
+        for (i in 2 until rayCount) fanStep = min(fanStep, rayDeg[i - 1] - rayDeg[i])
     }
 
     fun setBlobs(list: List<FoodBlobUi>) {
@@ -754,7 +787,9 @@ internal class StigEngine(context: Context) {
         if (mode == StigMode.HOME && rayCount > 0) {
             val deg = atan2(-(y - hy), x - hx) * 180f / PI.toFloat()
             if (d > r * 1.02f && d < r * 1.63f + 34f && deg > A0 - 8f && deg < A1 + 8f) {
-                val i = if (rayCount == 1) 0 else ((A1 - deg) / (A1 - A0) * (rayCount - 1)).roundToInt().coerceIn(0, rayCount - 1)
+                // A meta mais perto do toque, já contando o espaço que a escolhida abriu.
+                var i = 0
+                for (k in 1 until rayCount) if (abs(shownDeg(k) - deg) < abs(shownDeg(i) - deg)) i = k
                 if (selected != i) onHaptic(false)
                 onRayTap(if (selected == i) null else i)
             } else if (selected >= 0) {
@@ -780,10 +815,23 @@ internal class StigEngine(context: Context) {
     // Quadro
     // ====================================================================================
 
-    /** Ângulo do raio [i], em radianos: um leque de 156° (esquerda) a 24° (direita). */
-    private fun rayAngle(i: Int): Float {
-        val deg = if (rayCount <= 1) 90f else A1 - (A1 - A0) * i / (rayCount - 1)
-        return deg * PI.toFloat() / 180f
+    /** Ângulo da meta [i], em radianos: um leque de 156° (esquerda) a 24° (direita). */
+    private fun rayAngle(i: Int): Float = shownDeg(i) * PI.toFloat() / 180f
+
+    /**
+     * Ângulo da meta [i] como está na tela, em graus. Com o leque cheio, as vizinhas da meta
+     * escolhida se afastam um pouco dela, para o contorno da escolhida não cair em cima das outras.
+     */
+    private fun shownDeg(i: Int): Float {
+        val base = rayDeg[i]
+        val k = pick.x
+        if (selected !in 0 until rayCount || i == selected || k < 0.01f) return base
+        val push = (PICK_ROOM - fanStep).coerceIn(0f, PICK_ROOM) * k
+        if (push <= 0f) return base
+        val far = abs(i - selected)
+        if (far > PICK_REACH) return base
+        val moved = push * (1f - (far - 1f) / PICK_REACH)
+        return (if (i < selected) base + moved else base - moved).coerceIn(A0 - 3f, A1 + 3f)
     }
 
     /** Mira: para onde cada mola quer ir, a partir do modo e da área livre do layout. */
@@ -796,6 +844,7 @@ internal class StigEngine(context: Context) {
             else -> 0f
         }
         lab.t = if (mode == StigMode.HOME) 1f else 0f
+        pick.t = if (mode == StigMode.HOME && selected >= 0) 1f else 0f
         band.t = if (mode == StigMode.GYM) 1f else 0f
         arm.t = if (mode == StigMode.GYM && hasLoad) 1f else 0f
         if (posed) {
@@ -1388,64 +1437,200 @@ internal class StigEngine(context: Context) {
         if (sc < 0.04f || rayCount == 0) return
         val r0 = r * 1.13f
         val len = r * 0.5f * sc
-        val w = r * 0.17f * min(1f, 0.4f + sc * 0.7f)
+        // A largura de sempre enquanto cabe. Com muitas metas, cada uma afina até sobrar um vão
+        // entre ela e a vizinha no pé do leque, onde elas ficam mais juntas.
+        val pitch = r0 * fanStep * PI.toFloat() / 180f
+        val w = min(r * 0.17f, pitch * 0.66f) * min(1f, 0.4f + sc * 0.7f)
+        val sel = mode == StigMode.HOME && selected in 0 until rayCount
+        for (i in 0 until rayCount) if (!(sel && i == selected)) drawRay(c, x, y, r0, len, w, i, if (sel) 0.38f else 1f, false)
+        // A escolhida vai por último, por cima das vizinhas, mais gorda quando as outras são finas.
+        if (sel) drawRay(c, x, y, r0, len, max(w, min(r * 0.17f, w * 1.7f)), selected, 1f, true)
+        stroke.alpha = 255
+        val la = if (showLabels) lab.x.coerceIn(0f, 1f) else 0f
+        if (la > 0.05f) drawRayLabels(c, x, y, r0 + len + w / 2f, la, sel)
+    }
+
+    private fun drawRay(c: Canvas, x: Float, y: Float, r0: Float, len: Float, w: Float, i: Int, dim: Float, me: Boolean) {
         val track = if (trackInk != 0) trackInk else mix(bg, ink, 0.13f)
         val trackAlpha = (track ushr 24).toFloat()
-        val la = if (showLabels) lab.x.coerceIn(0f, 1f) else 0f
-        val sel = mode == StigMode.HOME && selected >= 0
-        for (i in 0 until rayCount) {
-            val a = rayAngle(i) + rayWob[i].x * 0.06f + if (reduced) 0f else sin(time * 1.1f + i * 0.7f) * 0.012f
-            val co = cos(a)
-            val si = -sin(a)
-            val me = selected == i
-            val x0 = x + co * r0
-            val y0 = y + si * r0
-            val x1 = x + co * (r0 + len)
-            val y1 = y + si * (r0 + len)
-            val dim = if (sel && !me) 0.38f else 1f
-            val deg = atan2(y1 - y0, x1 - x0) * DEG
-            if (!rayHasData[i]) {
-                // Sem dado: só o contorno tracejado. Nunca um raio vazio, que pareceria zero.
-                stroke.color = lineInk
+        val muted = if (trackInk != 0) mix(prog, lineInk, 0.55f) else mix(bg, ink, 0.3f)
+        val a = rayAngle(i) + rayWob[i].x * min(0.06f, fanStep * 0.008f) + if (reduced) 0f else sin(time * 1.1f + i * 0.7f) * min(0.012f, fanStep * 0.0015f)
+        val co = cos(a)
+        val si = -sin(a)
+        val x0 = x + co * r0
+        val y0 = y + si * r0
+        val x1 = x + co * (r0 + len)
+        val y1 = y + si * (r0 + len)
+        val deg = atan2(y1 - y0, x1 - x0) * DEG
+        if (!rayHasData[i]) {
+            // Sem dado: só o contorno tracejado. Nunca uma meta vazia, que pareceria zero.
+            stroke.color = lineInk
+            stroke.alpha = (255f * dim).toInt()
+            stroke.strokeWidth = (w * 0.22f).coerceIn(0.8f, 2f)
+            stroke.pathEffect = if (w < 8f) dashFine else dash
+            capsule(c, x0, y0, deg, len, w / 2f)
+            stroke.pathEffect = null
+        } else {
+            stroke.color = track
+            stroke.alpha = (trackAlpha * dim).toInt()
+            stroke.strokeWidth = w
+            c.drawLine(x0, y0, x1, y1, stroke)
+            val p = rayLen[i].x.coerceIn(0f, 1.12f)
+            val lit = rayLit[i].x.coerceIn(0f, 1f)
+            if (p > 0.03f) {
+                val pl = len * p
+                // Aberta e fora da conta do "faltam" (meta só acompanhada): cor apagada, para não
+                // parecer pendência. Fechando, fica amarela como as outras.
+                val open = if (rayPending[i]) prog else muted
+                stroke.color = mix(open, sun, lit)
                 stroke.alpha = (255f * dim).toInt()
-                stroke.strokeWidth = 2f
-                stroke.pathEffect = dash
-                capsule(c, x0, y0, deg, len, w / 2f)
-                stroke.pathEffect = null
-            } else {
-                stroke.color = track
-                stroke.alpha = (trackAlpha * dim).toInt()
-                stroke.strokeWidth = w
-                c.drawLine(x0, y0, x1, y1, stroke)
-                val p = rayLen[i].x.coerceIn(0f, 1.12f)
-                val lit = rayLit[i].x.coerceIn(0f, 1f)
-                if (p > 0.03f) {
-                    val pl = len * p
-                    stroke.color = mix(prog, sun, lit)
-                    stroke.alpha = (255f * dim).toInt()
-                    stroke.strokeWidth = w * (1f + 0.14f * lit)
-                    c.drawLine(x0, y0, x + co * (r0 + pl), y + si * (r0 + pl), stroke)
-                }
-            }
-            if (me) {
-                stroke.color = ink
-                stroke.alpha = 255
-                stroke.strokeWidth = 2.5f
-                capsule(c, x0, y0, deg, len, w * 0.5f + 5f)
-            }
-            if (la > 0.05f) {
-                val tp = if (me) text900 else text700
-                tp.textSize = (if (me) 12.5f else 11f) * textScale
-                tp.color = ink
-                tp.alpha = (255f * la * if (sel && !me) 0.4f else if (me) 1f else 0.78f).toInt()
-                val label = rayLabel[i]
-                val tw = tp.measureText(label) / 2f + 4f
-                val lr = r0 + len + w / 2f + 11f
-                val tx = if (tw * 2f >= wDp) wDp / 2f else (x + co * lr).coerceIn(tw, wDp - tw)
-                c.drawText(label, tx, y + si * lr + 4f, tp)
+                stroke.strokeWidth = w * (1f + 0.14f * lit)
+                c.drawLine(x0, y0, x + co * (r0 + pl), y + si * (r0 + pl), stroke)
             }
         }
+        if (me) {
+            stroke.color = ink
+            stroke.alpha = 255
+            stroke.strokeWidth = 2.5f
+            // A folga do contorno encolhe com o leque cheio, para ele não cobrir as vizinhas.
+            capsule(c, x0, y0, deg, len, w * 0.5f + (r0 * fanStep * PI.toFloat() / 180f * 0.45f).coerceIn(2.5f, 5f))
+        }
+    }
+
+    /**
+     * Os nomes em volta do leque. Não cabe um nome por meta quando elas são muitas, então, pela
+     * ordem:
+     *
+     * 1. com uma meta escolhida, só o nome dela;
+     * 2. se todos os nomes cabem sem encostar um no outro, todos (é o leque de poucas metas);
+     * 3. se cabem os das metas que ainda faltam, só esses: é o que a pessoa quer ler no fim do dia
+     *    (o nome que não cabe junto à ponta sobe uma ou duas linhas, com um fio até a haste);
+     * 4. senão, o nome de cada família, com um traço em arco sobre as metas dela.
+     *
+     * [edge] é a distância do centro até a ponta das metas.
+     */
+    private fun drawRayLabels(c: Canvas, x: Float, y: Float, edge: Float, la: Float, sel: Boolean) {
+        val lr = edge + 11f
+        if (sel) {
+            text900.textSize = 12.5f * textScale
+            text900.color = ink
+            text900.alpha = (255f * la).toInt()
+            val a = rayAngle(selected) + rayWob[selected].x * min(0.06f, fanStep * 0.008f)
+            val label = rayLabel[selected]
+            val tw = text900.measureText(label) / 2f + 4f
+            // O nome fica além do contorno da escolhida: quanto mais deitada a haste, mais longe,
+            // porque o nome é largo e baixo.
+            val tip = edge + 8f
+            val out = tip + 6f + tw * abs(cos(a)) * 0.55f + 5f * abs(sin(a))
+            val ideal = x + cos(a) * out
+            val tx = if (tw * 2f >= wDp) wDp / 2f else ideal.coerceIn(tw, wDp - tw)
+            var ty = y - sin(a) * out + 4f
+            // Na ponta do leque não há tela para os lados: o nome sobe para cima da ponta da haste.
+            if (abs(tx - ideal) > 0.5f) ty = min(ty, y - sin(a) * tip - 12f)
+            c.drawText(label, tx, ty, text900)
+            return
+        }
+        text700.textSize = 11f * textScale
+        text700.color = ink
+        var named = placeLabels(x, y, lr, onlyPending = false, rings = 1)
+        if (!named) named = placeLabels(x, y, lr, onlyPending = true, rings = 3)
+        if (named) {
+            for (i in 0 until rayCount) {
+                if (!labelOn[i]) continue
+                val k = i * 4
+                val tx = (labelBox[k] + labelBox[k + 2]) / 2f
+                val a = rayDeg[i] * PI.toFloat() / 180f
+                val tipX = x + cos(a) * (edge + 3f)
+                val tipY = y - sin(a) * (edge + 3f)
+                // Nome que subiu uma linha: um fio fino diz de qual haste ele é.
+                if (labelRing[i] > 0) {
+                    stroke.color = ink
+                    stroke.alpha = (255f * la * 0.4f).toInt()
+                    stroke.strokeWidth = 1.2f
+                    c.drawLine(tipX, tipY, tx, labelBox[k + 3] + 1f, stroke)
+                }
+                text700.alpha = (255f * la * 0.78f).toInt()
+                c.drawText(rayLabel[i], tx, labelBox[k + 3] - 3f * textScale, text700)
+            }
+            stroke.alpha = 255
+            return
+        }
+        // Famílias: um arco fino sobre as metas de cada uma e o nome por fora.
+        var first = 0
+        while (first < rayCount) {
+            var last = first
+            while (last + 1 < rayCount && rayGroup[last + 1] == rayGroup[first]) last++
+            val group = rayGroup[first]
+            if (group.isNotEmpty()) {
+                val from = rayDeg[first] + fanStep * 0.3f
+                val to = rayDeg[last] - fanStep * 0.3f
+                val ra = edge + 6f
+                stroke.color = ink
+                stroke.alpha = (255f * la * 0.3f).toInt()
+                stroke.strokeWidth = 1.5f
+                c.drawArc(x - ra, y - ra, x + ra, y + ra, -from, from - to, false, stroke)
+                val mid = (rayDeg[first] + rayDeg[last]) / 2f * PI.toFloat() / 180f
+                val tw = text700.measureText(group) / 2f + 4f
+                val out = ra + 13f
+                // Nas laterais o nome é empurrado para fora na horizontal; no alto, para cima.
+                val tx = if (tw * 2f >= wDp) wDp / 2f else (x + cos(mid) * (out + tw * abs(cos(mid)) * 0.6f)).coerceIn(tw, wDp - tw)
+                text700.alpha = (255f * la * 0.78f).toInt()
+                c.drawText(group, tx, y - sin(mid) * out + 4f, text700)
+            }
+            first = last + 1
+        }
         stroke.alpha = 255
+    }
+
+    /**
+     * Tenta dar lugar aos nomes (de todas as metas, ou só das que faltam) sem um encostar no outro.
+     * Com mais de um [rings], o nome que não cabe junto à ponta sobe uma linha. Devolve `false` se algum
+     * nome ficou sem lugar, ou se não havia nome nenhum para pôr; as caixas ficam em [labelBox].
+     */
+    private fun placeLabels(x: Float, y: Float, lr: Float, onlyPending: Boolean, rings: Int): Boolean {
+        var any = false
+        val line = 13f * textScale
+        for (i in 0 until rayCount) {
+            labelOn[i] = false
+            if (onlyPending && !rayPending[i]) continue
+            val label = rayLabel[i]
+            if (label.isEmpty()) continue
+            val tw = text700.measureText(label) / 2f + 3f
+            val a = rayDeg[i] * PI.toFloat() / 180f
+            var placed = false
+            for (ring in 0 until rings) {
+                val out = lr + ring * line
+                val tx = if (tw * 2f >= wDp) wDp / 2f else (x + cos(a) * out).coerceIn(tw, wDp - tw)
+                val base = y - sin(a) * out + 4f
+                val l = tx - tw
+                val t = base - 10f * textScale
+                val r = tx + tw
+                val b = base + 3f * textScale
+                var free = true
+                for (j in 0 until i) {
+                    if (!labelOn[j]) continue
+                    val k = j * 4
+                    if (l < labelBox[k + 2] && r > labelBox[k] && t < labelBox[k + 3] && b > labelBox[k + 1]) {
+                        free = false
+                        break
+                    }
+                }
+                if (free) {
+                    val k = i * 4
+                    labelBox[k] = l
+                    labelBox[k + 1] = t
+                    labelBox[k + 2] = r
+                    labelBox[k + 3] = b
+                    labelOn[i] = true
+                    labelRing[i] = ring
+                    placed = true
+                    break
+                }
+            }
+            if (!placed) return false
+            any = true
+        }
+        return any
     }
 
     /** Contorno de cápsula de (x0,y0) por [len] na direção [deg], com raio [g]. */
@@ -1737,9 +1922,36 @@ internal class StigEngine(context: Context) {
         private const val P_HOME = 3
         private const val P_DROP = 4
 
-        /** Leque dos raios: do ângulo [A1] (esquerda) ao [A0] (direita), em graus. */
+        /** Leque das metas: do ângulo [A1] (esquerda) ao [A0] (direita), em graus. */
         const val A0 = 24f
         const val A1 = 156f
+
+        /** Folga a mais entre duas famílias de metas, em passos do leque. */
+        private const val FAMILY_GAP = 0.9f
+
+        /** Espaço que a meta escolhida pede de cada lado, em graus, e até quantas vizinhas se mexem. */
+        private const val PICK_ROOM = 8.5f
+        private const val PICK_REACH = 6
+
+        /**
+         * Ângulo de cada meta, em graus, da esquerda ([A1]) para a direita ([A0]): uma haste por
+         * meta, sempre. Entre duas vizinhas de famílias diferentes ([groups]) fica uma folga, para
+         * dar para achar uma meta no meio de muitas.
+         */
+        fun fanDegrees(groups: List<String>): FloatArray {
+            val n = groups.size
+            if (n <= 1) return FloatArray(n) { 90f }
+            var gaps = 0
+            for (i in 1 until n) if (groups[i] != groups[i - 1]) gaps++
+            val step = (A1 - A0) / ((n - 1) + gaps * FAMILY_GAP)
+            val out = FloatArray(n)
+            var deg = A1
+            for (i in 0 until n) {
+                if (i > 0) deg -= step * if (groups[i] != groups[i - 1]) 1f + FAMILY_GAP else 1f
+                out[i] = deg
+            }
+            return out
+        }
 
         fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 

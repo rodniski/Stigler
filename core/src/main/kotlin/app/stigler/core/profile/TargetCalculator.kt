@@ -23,9 +23,11 @@ data class SafetyNote(val text: String, val limited: Boolean)
 /**
  * Metas do dia e a conta que levou a elas.
  *
- * @property targets uma meta por nutriente de [Nutrients.all], na mesma ordem.
+ * @property targets uma meta por nutriente de [Nutrients.all], na mesma ordem. Quais mínimos o
+ * gerador de cardápio exige e quais só acompanha está em [ReferenceIntakes.role].
  * @property steps a conta, na ordem em que foi feita.
- * @property notes avisos. O último é sempre o de que isto é uma estimativa geral.
+ * @property notes avisos. O penúltimo diz a fonte das referências de vitaminas e minerais; o último
+ * é sempre o de que isto é uma estimativa geral.
  * @property usedDefaults `true` = faltou dado e entraram valores de referência, não calculados
  * para a pessoa.
  */
@@ -84,18 +86,12 @@ data class TargetPlan(
  *    Medicine, "Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids,
  *    Cholesterol, Protein, and Amino Acids", 2005.
  * 9. Vitaminas e minerais: DRIs das National Academies para adultos, por sexo e idade (mínimo =
- *    RDA ou AI; máximo = UL):
- *    - cálcio: 1.000 mg; 1.200 mg para mulher acima de 50 anos e homem acima de 70; máximo de
- *      2.500 mg, ou 2.000 mg acima de 50 anos (DRI de cálcio e vitamina D, 2011);
- *    - ferro: 8 mg homem; 18 mg mulher até 50 anos; 8 mg mulher acima de 50; máximo de 45 mg
- *      (DRI de vitamina A, vitamina K, ferro, zinco e outros, 2001);
- *    - vitamina C: 90 mg homem, 75 mg mulher; máximo de 2.000 mg (DRI de vitamina C, vitamina E,
- *      selênio e carotenoides, 2000);
- *    - zinco: 11 mg homem, 8 mg mulher; máximo de 40 mg (2001);
- *    - vitamina K: 120 µg homem, 90 µg mulher; sem máximo definido (2001);
- *    - sódio: só máximo, de 2.300 mg (DRI de sódio e potássio, 2019).
- *    Sem o sexo, vale o maior mínimo entre os dois; sem a idade, vale a faixa de 19 a 50 anos com o
- *    menor máximo.
+ *    RDA ou AI; máximo = UL). Todos os números estão numa tabela só, [ReferenceIntakes.table], com
+ *    o relatório de onde cada um saiu; aqui não há nenhum valor solto. Sem o sexo, vale o maior
+ *    mínimo entre os dois; sem a idade, vale a faixa de 19 a 50 anos (o maior mínimo dela) com o
+ *    menor máximo. Menor de idade entra como adulto da primeira faixa.
+ *    Vitamina D e niacina são só acompanhadas ([TargetRole.TRACKED]): têm meta e progresso, mas o
+ *    gerador de cardápio não exige o mínimo. A conta de cada uma diz por quê.
  * 10. Faltando peso, altura, nascimento ou sexo, não há conta: entram valores de referência
  *     (energia de 2.000 kcal ±5%, proteína mínima de 60 g, o restante pelos itens 8 e 9),
  *     [TargetPlan.usedDefaults] fica `true` e a primeira etapa diz isso com todas as letras.
@@ -502,15 +498,12 @@ object TargetCalculator {
         }
 
         /**
-         * DRIs de adulto. [sex] `null` = o maior mínimo entre os sexos. [age] `null` = faixa de 19 a
-         * 50 anos com o menor máximo. Menor de idade entra como adulto dessa mesma faixa.
+         * Uma meta por linha de [ReferenceIntakes.table]. [sex] `null` = o maior mínimo entre os
+         * sexos. [age] `null` = faixa de 19 a 50 anos, com o maior mínimo dela e o menor máximo de
+         * todas. Menor de idade entra como adulto da primeira faixa.
          */
         private fun micronutrients(sex: Sex?, age: Int?) {
             val male = sex == Sex.MALE
-            val female = sex == Sex.FEMALE
-            val over50 = age != null && age > 50
-            val over70 = age != null && age > 70
-
             val who = when {
                 sex != null && age != null && age >= ADULT_AGE -> "${person(sex)} de ${years(age)}"
                 sex != null && age != null -> if (male) "homem adulto" else "mulher adulta"
@@ -518,25 +511,47 @@ object TargetCalculator {
                 age != null && age >= ADULT_AGE -> "adulto de ${years(age)}, o maior valor entre homem e mulher"
                 else -> "adulto, o maior valor entre homem e mulher"
             }
-            val basis = "Referência (DRI) para $who"
-
-            // Sem o sexo, o mínimo é o maior entre os dois.
-            val calciumMin = if ((over50 && !male) || over70) 1200.0 else 1000.0
-            val calciumMax = if (age == null || over50) 2000.0 else 2500.0
-            micronutrient(Nutrients.CALCIUM, calciumMin, calciumMax, if (age == null) "$basis, com o menor máximo" else basis)
-
-            val ironMin = if (male || over50) 8.0 else 18.0
-            micronutrient(Nutrients.IRON, ironMin, 45.0, basis)
-
-            micronutrient(Nutrients.VITAMIN_C, if (female) 75.0 else 90.0, 2000.0, basis)
-            micronutrient(Nutrients.ZINC, if (female) 8.0 else 11.0, 40.0, basis)
-            micronutrient(Nutrients.VITAMIN_K, if (female) 90.0 else 120.0, null, "$basis; não há máximo definido")
-            micronutrient(Nutrients.SODIUM, null, 2300.0, "Limite (DRI) para adultos; não há mínimo na meta")
+            for (reference in ReferenceIntakes.table) {
+                val min = reference.minimumFor(sex, age)
+                val max = reference.ceilingFor(age)
+                val basis = buildString {
+                    if (min != null) {
+                        append("Referência (DRI) para $who; ${reference.basis?.label ?: "mínimo"}")
+                        if (age == null && reference.minimumDependsOnAge()) append(", o maior da faixa")
+                        if (age == null && reference.ceiling.size > 1) append(", com o menor máximo")
+                        if (max == null && reference.nutrient == Nutrients.VITAMIN_K) append("; não há máximo definido")
+                    } else {
+                        append("Limite (DRI) para adultos; não há mínimo na meta")
+                        if (age == null && reference.ceiling.size > 1) append(", e vale o menor máximo")
+                    }
+                    append('.')
+                    reference.note?.let { append(' ').append(it) }
+                }
+                micronutrient(reference, min, max, basis)
+            }
+            notes += SafetyNote(
+                "Vitaminas e minerais seguem as ${ReferenceIntakes.SOURCE}: o mínimo é o valor recomendado " +
+                    "(RDA) ou a ingestão adequada (AI), e o máximo é o limite tolerável (UL)." +
+                    trackedNote(),
+                limited = false,
+            )
         }
 
-        private fun micronutrient(nutrient: Nutrient, min: Double?, max: Double?, basis: String) {
+        /** Frase sobre as metas que o cardápio só acompanha, ou vazio se todas são exigidas. */
+        private fun trackedNote(): String {
+            val tracked = ReferenceIntakes.table.filter { it.role == TargetRole.TRACKED && it.minimum.isNotEmpty() }
+            if (tracked.isEmpty()) return ""
+            val names = PtBrNumbers.list(tracked.map { it.nutrient.name.replaceFirstChar(Char::lowercase) })
+            return " O cardápio acompanha $names sem exigir o mínimo: a conta de cada meta diz por quê."
+        }
+
+        private fun micronutrient(reference: ReferenceIntake, min: Double?, max: Double?, basis: String) {
+            val nutrient = reference.nutrient
             val unit = nutrient.unit
+            val tracked = reference.role == TargetRole.TRACKED && min != null
             val result = when {
+                tracked && max != null -> "${n(min!!)} $unit por dia, só para acompanhar; no máximo ${n(max)} $unit por dia"
+                tracked -> "${n(min!!)} $unit por dia, só para acompanhar"
                 min != null && max != null -> "${n(min)} $unit ou mais, no máximo ${n(max)} $unit por dia"
                 min != null -> "${n(min)} $unit ou mais por dia"
                 else -> "no máximo ${n(max!!)} $unit por dia"

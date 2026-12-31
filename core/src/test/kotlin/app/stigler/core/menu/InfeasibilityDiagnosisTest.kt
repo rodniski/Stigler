@@ -252,10 +252,11 @@ class InfeasibilityDiagnosisTest {
 
     @Test
     fun nutrienteForaDaListaUsaOId() {
-        val custom = NutrientId("potassio_mg")
+        // Iodo não está na lista do app: nenhuma das fontes da base traz o dado.
+        val custom = NutrientId("iodo_ug")
         val request = MenuRequest(listOf(basic), listOf(NutrientConstraint(custom, min = 3500.5)))
         assertEquals(
-            "O mínimo de potassio_mg (3.500,5) não fecha com os alimentos disponíveis.",
+            "O mínimo de iodo_ug (3.500,5) não fecha com os alimentos disponíveis.",
             diagnose(request).summary,
         )
     }
