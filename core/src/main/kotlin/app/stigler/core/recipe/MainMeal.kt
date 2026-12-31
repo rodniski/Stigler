@@ -1,24 +1,36 @@
 package app.stigler.core.recipe
 
-import app.stigler.core.model.FoodGroup
-
-/** Ovo é cozido ou frito, nunca omelete nem mexido: é como o dono do app come. */
+/**
+ * Ovo é cozido ou frito, nunca omelete nem mexido: é como o dono do app come.
+ *
+ * "Ovo frito" nos dados é sempre frito, e pede gordura junto com as carnes. Os outros (cozido, ou
+ * sem preparo no nome) pedem por último: são fritos quando sobra gordura na refeição, que assim
+ * não fica sem destino, e cozidos quando não sobra.
+ */
 internal object Eggs {
     private val fry = Cook("Frite {x} {g} por cerca de 3 min", 3, noFat = "em frigideira antiaderente")
     private val boil = Cook("Cozinhe {x} em água fervente por cerca de 10 min e descasque", 10)
 
-    /**
-     * Vale o que o nome do alimento diz (os dados nutricionais são daquele preparo). Se o nome não
-     * diz, frita quando a refeição tem gordura para isso e cozinha quando não tem.
-     */
-    fun fried(part: Part, fats: Fats): Boolean = when {
-        part.has(Flag.EGG_FRIED) -> true
-        part.has(Flag.EGG_BOILED) -> false
-        else -> fats.available(FatUse.EGG)
-    }
+    fun alwaysFried(part: Part): Boolean = part.has(Flag.EGG_FRIED)
 
     fun cook(fried: Boolean): Cook = if (fried) fry else boil
 }
+
+/** Tamanho máximo de um título de prato: cabe em duas linhas no painel da refeição. */
+internal const val MAX_TITLE = 50
+
+/** Tamanho máximo do título curto, para lugares estreitos como o widget. */
+internal const val MAX_SHORT_TITLE = 36
+
+/** Os títulos possíveis de um prato, do mais completo para o mais enxuto. */
+internal fun titles(candidates: List<String>): List<String> = candidates.distinct()
+
+/** O primeiro título que cabe em [max]; se nenhum couber, o mais curto. */
+internal fun fitTitle(candidates: List<String>, max: Int = MAX_TITLE): String =
+    PtBr.capitalize(candidates.firstOrNull { it.length <= max } ?: candidates.minBy { it.length })
+
+/** Um acompanhamento no título: nome completo ("brócolis refogado"), nome curto e peso. */
+internal class Side(val name: String, val short: String, val grams: Int, val order: Int)
 
 /** Um passo em montagem: orações que viram uma frase. */
 internal class Draft(val tag: Tag, clauses: List<String>, private val solo: String = "") {
@@ -56,8 +68,9 @@ internal fun fit(drafts: MutableList<Draft>, pairs: List<Pair<Draft.Tag, Draft.T
  * Nada é misturado numa panela só.
  */
 internal object MainMeal {
-    private const val MAX_SIDES = 4
-    private const val MAX_BOARD_SIDES = 3
+    /** Proteína abaixo disso (pronta) é complemento: ganha passo, mas não nome nem tábua. */
+    private const val MAIN_PROTEIN_GRAMS = 40.0
+    private const val MAX_NAMED = 2
 
     fun compose(parts: List<Part>): Recipe {
         val bag = Bag(parts)
@@ -113,15 +126,13 @@ internal object MainMeal {
         }
 
         // A gordura da refeição, na ordem de quem mais precisa dela.
-        val fried = eggs.associateWith { Eggs.fried(it, fats) }
-        fun cookOf(part: Part): Cook? = if (part.kind == Kind.EGG) Eggs.cook(fried.getValue(part)) else part.prep?.cook
         val grants = HashMap<Part, Fats.Grant>()
-        val inOrder = proteins.sortedByDescending { cookOf(it)?.minutes ?: -1 }
         val hasSalad = vinagrete.isNotEmpty() || raw.isNotEmpty()
         // Azeite vai primeiro para a salada; óleo e manteiga, primeiro para a frigideira.
         val oliveGrant = if (hasSalad) fats.request(FatUse.SALAD_OLIVE) else null
         for (protein in proteins) {
-            if (cookOf(protein)?.usesFat == true) fats.request(if (protein.kind == Kind.EGG) FatUse.EGG else FatUse.PAN)?.let { grants[protein] = it }
+            val wantsFat = if (protein.kind == Kind.EGG) Eggs.alwaysFried(protein) else protein.prep?.cook?.usesFat == true
+            if (wantsFat) fats.request(if (protein.kind == Kind.EGG) FatUse.EGG else FatUse.PAN)?.let { grants[protein] = it }
         }
         val aromaGrant = if (aromaTarget != null && !samePan) fats.request(FatUse.AROMA) else null
         val saladGrant = oliveGrant ?: if (hasSalad) fats.request(FatUse.SALAD) else null
@@ -129,6 +140,11 @@ internal object MainMeal {
             if (veg.prep?.saute != null || veg.prep?.cook?.usesFat == true) fats.request(FatUse.VEG)?.let { grants[veg] = it }
         }
         val starchGrant = if (starches.isNotEmpty()) fats.request(FatUse.SPREAD) else null
+        // Ovo cozido só vai para a frigideira se ainda sobrou gordura depois de tudo isso.
+        for (egg in eggs) if (!Eggs.alwaysFried(egg)) fats.request(FatUse.EGG)?.let { grants[egg] = it }
+        val fried = eggs.associateWith { Eggs.alwaysFried(it) || it in grants }
+        fun cookOf(part: Part): Cook? = if (part.kind == Kind.EGG) Eggs.cook(fried.getValue(part)) else part.prep?.cook
+        val inOrder = proteins.sortedByDescending { cookOf(it)?.minutes ?: -1 }
         fun sauteed(veg: Part) = veg in grants && veg.prep?.saute != null
 
         // ------------------------------------------------------------------------------ passos
@@ -191,7 +207,12 @@ internal object MainMeal {
         if (raw.isNotEmpty()) saladClauses += "Pique ${PtBr.list(raw.map { it.full })} para a salada" + if (vinagrete.isEmpty()) seasoned else ""
         add(Draft.Tag.SALAD, saladClauses)
 
-        val board = proteins.size >= 2 || (proteins.size == 1 && starches.isEmpty() && legumes.isEmpty())
+        // Quem dá nome ao prato: as proteínas de verdade, da maior para a menor. Um punhado de
+        // miúdos ao lado de arroz e feijão não faz do prato uma tábua.
+        val hasBase = starches.isNotEmpty() || legumes.isNotEmpty()
+        val mainProteins = proteins.filter { it.grams >= MAIN_PROTEIN_GRAMS }.sortedByDescending { it.grams }
+            .ifEmpty { if (hasBase || cooked.isNotEmpty() || hasSalad) emptyList() else proteins.sortedByDescending { it.grams }.take(1) }
+        val board = mainProteins.size >= 2 || (mainProteins.size == 1 && !hasBase)
         val hasSides = starches.isNotEmpty() || legumes.isNotEmpty() || cooked.isNotEmpty() || raw.isNotEmpty() || vinagrete.isNotEmpty()
         val finish = ArrayList<String>()
         finish += when {
@@ -209,10 +230,20 @@ internal object MainMeal {
         val drizzle = acids + unusedFats.filter { it.kind == Kind.OIL }
         if (drizzle.isNotEmpty()) finish += "regue com ${PtBr.list(drizzle.map { it.full })}"
         if (sauces.isNotEmpty()) finish += "aqueça ${PtBr.list(sauces.map { it.full })} para servir por cima"
-        val with = breads + drinks + unusedFats.filter { it.kind == Kind.SPREAD }
+        // Manteiga ou margarina que ninguém usou vai derreter sobre algo quente, ou no pão.
+        val spreads = unusedFats.filter { it.kind == Kind.SPREAD }
+        val hotSpot = cooked.firstOrNull() ?: legumes.firstOrNull() ?: proteins.firstOrNull { cookOf(it) != null }
+        val loose = when {
+            spreads.isEmpty() -> emptyList()
+            hotSpot != null -> emptyList<Part>().also { finish += "derreta ${PtBr.list(spreads.map { it.full })} sobre ${hotSpot.ref}" }
+            breads.isNotEmpty() -> emptyList<Part>().also { finish += "passe ${PtBr.list(spreads.map { it.full })} n${breads.first().ref}" }
+            else -> spreads
+        }
+        val with = breads + drinks
         if (with.isNotEmpty()) finish += "sirva com ${PtBr.list(with.map { it.full })}"
         if (others.isNotEmpty()) finish += "sirva também ${PtBr.list(others.map { it.full })}"
         add(Draft.Tag.FINISH, finish)
+        if (loose.isNotEmpty()) add(Draft.Tag.FINISH, listOf(Fats.nowhere(loose)))
 
         if (dessert.isNotEmpty()) add(Draft.Tag.DESSERT, listOf("Deixe ${PtBr.list(dessert.map { it.full })} para a sobremesa"))
 
@@ -229,56 +260,75 @@ internal object MainMeal {
         )
 
         // ------------------------------------------------------------------------------ título
-        val starchNames = starches.map { if (it == pasta) "${it.title()} ao molho de tomate" else it.title() }
-        val legumeNames = legumes.map { it.title() }
-        val cookedNames = if (cooked.size > 2) listOf("legumes") else cooked.map { it.title(sauteed = sauteed(it)) }
-        val saladNames = listOfNotNull(
-            "vinagrete".takeIf { vinagrete.isNotEmpty() },
-            when (raw.size) {
-                0 -> null
-                1 -> "salada de ${raw[0].prep?.noun?.short ?: raw[0].title()}"
-                else -> "salada"
-            },
-        )
-        // Na ordem do prato; quando não cabe tudo no nome, sai primeiro a segunda base.
-        val sides = starchNames.take(1).map { it to 0 } + legumeNames.take(1).map { it to 1 } + cookedNames.map { it to 2 } +
-            saladNames.map { it to 3 } + starchNames.drop(1).map { it to 0 } + legumeNames.drop(1).map { it to 1 } +
-            others.map { it.title() to 4 }
-        fun pick(max: Int, from: List<Pair<String, Int>> = sides): List<String> = from.take(max).sortedBy { it.second }.map { it.first }
+        // No máximo duas proteínas e dois acompanhamentos, os de mais peso. O resto fica nos passos.
+        val sides = ArrayList<Side>()
+        for (starch in starches) {
+            val short = starch.prep?.noun?.short ?: starch.title()
+            sides += Side(if (starch == pasta) "${starch.title()} ao molho de tomate" else starch.title(), short, starch.grams, 0)
+        }
+        for (legume in legumes) sides += Side(legume.title(), legume.prep?.noun?.short ?: legume.title(), legume.grams, 1)
+        for (veg in cooked) sides += Side(veg.title(sauteed = sauteed(veg)), veg.title(), veg.grams, 2)
+        if (vinagrete.isNotEmpty()) sides += Side("vinagrete", "vinagrete", vinagrete.sumOf { it.grams }, 3)
+        if (raw.isNotEmpty()) {
+            val name = if (raw.size == 1) "salada de ${raw[0].prep?.noun?.short ?: raw[0].title()}" else "salada"
+            sides += Side(name, "salada", raw.sumOf { it.grams }, 3)
+        }
+        for (other in others) sides += Side(other.title(), other.title(), other.grams, 4)
+
+        // Os de mais peso, mas um de cada tipo antes de repetir: "macarrão e feijão", não "macarrão e arroz".
+        fun pick(max: Int, from: List<Side> = sides): List<Side> {
+            val byWeight = from.sortedByDescending { it.grams }
+            val varied = byWeight.distinctBy { it.order }
+            return (varied + (byWeight - varied.toSet())).take(max).sortedBy { it.order }
+        }
+        fun full(list: List<Side>) = list.map { it.name }
+        fun short(list: List<Side>) = list.map { it.short }
 
         fun proteinTitle(part: Part): String {
             val title = if (part.kind == Kind.EGG) part.title(fried = fried.getValue(part)) else part.title()
             return if (part == liver && part == aromaTarget && aroma.any { it.kind == Kind.ONION }) title.removeSuffix(" grelhado") + " acebolado" else title
         }
         fun boardName(part: Part): String = if (part.kind == Kind.EGG) part.title(fried = fried.getValue(part)) else part.prep?.board ?: part.title()
+        fun with(head: String, names: List<String>, glue: String = " com ") = if (names.isEmpty()) head else head + glue + PtBr.list(names)
 
+        // As duas de mais peso; no nome, carne e peixe vêm antes de ovo e tofu.
+        val named = mainProteins.take(MAX_NAMED).sortedBy { if (it.kind == Kind.EGG || it.kind == Kind.TOFU) 1 else 0 }
+        val two = pick(MAX_NAMED)
+        val one = pick(1)
         val title = when {
-            board && meats.size >= 2 -> {
-                val head = when {
-                    meats.all { it.prep?.cook?.dry == true } -> "Tábua de grelhados"
-                    meats.any { it.item.group == FoodGroup.PEIXES } -> "Tábua mista"
-                    else -> "Tábua de carnes"
-                }
-                val around = (eggs + tofu).map(::boardName) + pick(MAX_BOARD_SIDES)
-                "$head: ${PtBr.list(meats.take(3).map(::boardName))}" + if (around.isEmpty()) "" else ", com ${PtBr.list(around.take(MAX_SIDES))}"
+            board && named.size >= 2 -> {
+                val names = PtBr.list(named.map(::boardName))
+                // "Grelhados" só quando as duas passam mesmo pela grelha ou pela frigideira.
+                val grilled = named.all { it.kind != Kind.EGG && cookOf(it)?.grilled == true }
+                val plain = "Tábua de $names"
+                val grill = "Tábua de grelhados: $names"
+                // Sem arroz nem feijão, o que acompanha entra na mesma lista: "coração, ovos e repolho".
+                fun all(list: List<String>) = if (hasBase) with(plain, list, ", com ") else "Tábua de ${PtBr.list(named.map(::boardName) + list)}"
+                titles(
+                    (if (grilled) listOf(with(grill, full(two), ", com "), with(grill, short(two), ", com "), with(grill, full(one), ", com ")) else emptyList()) +
+                        listOf(all(full(two)), all(short(two)), all(full(one)), all(short(one))) +
+                        listOfNotNull(grill.takeIf { grilled }, plain, "Tábua de ${boardName(named[0])}"),
+                )
             }
             board -> {
-                val names = proteins.map(::boardName)
-                if (starches.isEmpty() && legumes.isEmpty()) {
-                    "Tábua de ${PtBr.list((names + pick(MAX_SIDES)).take(MAX_SIDES))}"
-                } else {
-                    "Tábua de ${PtBr.list(names)}, com ${PtBr.list(pick(MAX_BOARD_SIDES))}"
-                }
+                // Uma proteína sem arroz nem feijão: ela e o que a acompanha, tudo na tábua.
+                val head = boardName(named[0])
+                titles(listOf(two, one, emptyList()).flatMap { listOf(full(it), short(it)) }.map { "Tábua de ${PtBr.list(listOf(head) + it)}" })
             }
-            proteins.isNotEmpty() -> proteinTitle(proteins[0]) + if (sides.isEmpty()) "" else " com ${PtBr.list(pick(MAX_SIDES))}"
+            named.isNotEmpty() -> {
+                val head = proteinTitle(named[0])
+                titles(listOf(with(head, full(two)), with(head, short(two)), with(head, full(one)), with(head, short(one)), with(boardName(named[0]), short(one)), head))
+            }
             sides.isNotEmpty() -> {
-                // Sem proteína, a base dá o nome ao prato.
-                val head = sides.minBy { it.second }
-                val rest = pick(MAX_SIDES - 1, sides - head)
-                head.first + if (rest.isEmpty()) "" else " com ${PtBr.list(rest)}"
+                // Sem proteína que dê nome, a base dá: arroz, massa ou feijão, e o que vai com ela.
+                val head = sides.minBy { it.order }
+                val rest = sides - head
+                titles(
+                    listOf(pick(MAX_NAMED, rest), pick(1, rest), emptyList()).flatMap { listOf(with(head.name, full(it)), with(head.short, short(it))) },
+                )
             }
-            else -> PtBr.list(parts.take(MAX_SIDES).map { it.title() })
+            else -> titles(listOf(2, 1).map { n -> PtBr.list(parts.sortedByDescending { it.grams }.take(n).map { it.title() }) })
         }
-        return Recipe(PtBr.capitalize(title), text, steps.total(extra = 10))
+        return Recipe(fitTitle(title), text, steps.total(extra = 10), fitTitle(title, MAX_SHORT_TITLE))
     }
 }

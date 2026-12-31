@@ -27,6 +27,7 @@ class PrepTableTest {
                 val recipe = assertNotNull(RecipeBuilder.build(main, listOf(RecipeItem.of(food, grams))), food.id)
                 val text = recipe.steps.joinToString(" ")
                 assertTrue(recipe.title.isNotBlank() && recipe.steps.isNotEmpty(), food.id)
+                assertTrue(recipe.title.length <= MAX_TITLE, "${food.id}: ${recipe.title}")
                 assertTrue("${grams.toInt()} g" in text, "${food.id}: $text")
             }
         }

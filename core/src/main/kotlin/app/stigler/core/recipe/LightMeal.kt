@@ -47,10 +47,12 @@ internal object LightMeal {
         val popcorn = bases.firstOrNull { it.kind == Kind.POPCORN }
 
         // A gordura da refeição, na ordem de quem mais precisa dela.
-        val fried = eggs.associateWith { Eggs.fried(it, fats) }
         val grants = HashMap<Part, Fats.Grant>()
-        for (egg in eggs) if (fried.getValue(egg)) fats.request(FatUse.EGG)?.let { grants[egg] = it }
+        for (egg in eggs) if (Eggs.alwaysFried(egg)) fats.request(FatUse.EGG)?.let { grants[egg] = it }
         for (item in hot) if (item.prep?.cook?.usesFat == true) fats.request(FatUse.PAN)?.let { grants[item] = it }
+        // No lanche, a gordura que houver frita o ovo antes de ir para o pão: pão com ovo frito.
+        for (egg in eggs) if (!Eggs.alwaysFried(egg)) fats.request(FatUse.EGG)?.let { grants[egg] = it }
+        val fried = eggs.associateWith { Eggs.alwaysFried(it) || it in grants }
         val breadGrant = if (sandwich) fats.request(FatUse.SPREAD) else null
         val baseGrant = bases.firstOrNull()?.let { fats.request(FatUse.SPREAD) }
         val mingauGrant = if (wet == Wet.MINGAU) fats.request(FatUse.SPREAD) else null
@@ -214,8 +216,20 @@ internal object LightMeal {
         val beside = cheeses + coldCuts
         if (beside.isNotEmpty()) finish += "Sirva ${all(beside)} em fatias, ao lado"
         if (juices.isNotEmpty()) finish += "Sirva com ${all(juices)}"
-        val rest = looseYogurts + looseNuts + looseSeeds + nutButters + fats.unused() + others
-        if (rest.isNotEmpty()) finish += (if (drafts.isEmpty() && finish.isEmpty()) "Sirva " else "Sirva também ") + all(rest)
+        // Manteiga ou margarina sem uso derrete sobre o que está quente; sem nada quente, vai ao lado.
+        var spare = fats.unused()
+        val warm = hot.firstOrNull() ?: bases.firstOrNull { it.prep?.cook != null }
+        if (spare.isNotEmpty() && warm != null) {
+            finish += (if (spare.all { it.kind == Kind.SPREAD }) "Derreta " else "Regue ") + all(spare) + " sobre ${warm.ref}"
+            spare = emptyList()
+        }
+        val crunchy = looseNuts + looseSeeds + nutButters
+        val rest = looseYogurts + others
+        val first = drafts.isEmpty() && finish.isEmpty()
+        if (crunchy.isNotEmpty()) finish += (if (first) "Sirva " else "Sirva com ") + all(crunchy)
+        if (rest.isNotEmpty()) finish += (if (first && crunchy.isEmpty()) "Sirva " else "Sirva também ") + all(rest)
+        // Gordura sem pão, sem panela e sem nada quente: melhor dizer que não tem par do que mandar servir.
+        if (spare.isNotEmpty()) finish += Fats.nowhere(spare)
         add(Draft.Tag.FINISH, finish)
 
         val text = fit(
@@ -232,16 +246,21 @@ internal object LightMeal {
         names += juices.map { it.title() }
         names += (looseYogurts + others).map { it.title() }
         val title = when {
-            sandwichTitle != null -> withList(sandwichTitle, titleInner + listOfNotNull(head) + names)
-            head != null -> withList(head, titleInner + names)
-            names.isNotEmpty() -> withList(names[0], names.drop(1))
-            else -> PtBr.list(parts.take(MAX_WITH + 1).map { it.title() })
+            sandwichTitle != null -> withList(listOf(sandwichTitle, breads[0].prep!!.noun.short), titleInner + listOfNotNull(head) + names)
+            head != null -> withList(listOf(head), titleInner + names)
+            names.isNotEmpty() -> withList(listOf(names[0]), names.drop(1))
+            else -> titles((MAX_WITH downTo 1).map { n -> PtBr.list(parts.take(n).map { it.title() }) })
         }
-        return Recipe(PtBr.capitalize(title), text, steps.total(extra = 5))
+        return Recipe(fitTitle(title), text, steps.total(extra = 5), fitTitle(title, MAX_SHORT_TITLE))
     }
 
-    private fun withList(head: String, rest: List<String>): String =
-        if (rest.isEmpty()) head else "$head com ${PtBr.list(rest.distinct().take(MAX_WITH))}"
+    /** "Pão com ovo frito e queijo": até [MAX_WITH] nomes depois do "com", ou menos se não couber. */
+    private fun withList(heads: List<String>, rest: List<String>): List<String> {
+        val names = rest.distinct()
+        return titles(
+            (minOf(MAX_WITH, names.size) downTo 0).flatMap { n -> heads.map { head -> if (n == 0) head else "$head com ${PtBr.list(names.take(n))}" } },
+        )
+    }
 
     /** Leite para beber: o leite em pó é dissolvido no leite da refeição, ou em água se não houver. */
     private fun drink(milks: List<Part>, powders: List<Part>): String {

@@ -5,6 +5,8 @@ import app.stigler.core.menu.Ray
 import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrients
+import app.stigler.core.recipe.RecipeBuilder
+import app.stigler.core.recipe.RecipeItem
 import app.stigler.core.solver.NutrientConstraint
 import app.stigler.core.workout.Routine
 import app.stigler.core.workout.TodayWorkout
@@ -30,8 +32,12 @@ sealed interface NextMeal {
 
     data object AllLogged : NextMeal
 
-    /** [foods]: até três alimentos ainda não comidos; [more]: quantos ficaram de fora. */
-    data class Pending(val meal: Meal, val foods: List<MealFood>, val more: Int) : NextMeal
+    /**
+     * [foods]: até três alimentos ainda não comidos; [more]: quantos ficaram de fora. [dish]: o
+     * nome do prato da refeição inteira (comida ou não), na versão curta, que cabe no widget;
+     * `null` quando não há receita, e aí vale a lista de alimentos.
+     */
+    data class Pending(val meal: Meal, val foods: List<MealFood>, val more: Int, val dish: String? = null) : NextMeal
 }
 
 /**
@@ -104,11 +110,17 @@ sealed interface TodaySummary {
         private fun nextMeal(menu: List<TodayItem>, foods: Map<String, Food>): NextMeal {
             if (menu.isEmpty()) return NextMeal.NoMenu
             val meal = DayProgress.nextMeal(menu.filter { !it.eaten }.map { it.meal }) ?: return NextMeal.AllLogged
-            val pending = menu.filter { it.meal == meal && !it.eaten }
+            val all = menu.filter { it.meal == meal }
+            val pending = all.filter { !it.eaten }
+            val recipe = RecipeBuilder.build(
+                meal,
+                all.map { item -> foods[item.foodId]?.let { RecipeItem.of(it, item.grams) } ?: RecipeItem(item.foodId, item.foodId, item.grams) },
+            )
             return NextMeal.Pending(
                 meal = meal,
                 foods = pending.take(MAX_FOODS).map { MealFood(foods[it.foodId]?.shortName ?: it.foodId, it.grams.toInt()) },
                 more = (pending.size - MAX_FOODS).coerceAtLeast(0),
+                dish = recipe?.shortTitle,
             )
         }
 

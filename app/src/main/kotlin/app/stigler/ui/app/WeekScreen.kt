@@ -128,7 +128,17 @@ internal fun ColumnScope.WeekScreen(
             val noData = ui.rays.filter { it.state == RayState.NO_DATA }.map { it.nutrient.name.lowercase() }
             if (noData.isNotEmpty()) NoDataLegend("Sem dado na tabela: ${noData.joinToString(", ")}. Não entram como zero.")
             day.meals.filter { !it.empty }.forEach { meal ->
-                DisplayText(meal.meal.label + if (meal.eaten) " · registrado" else "", fontSize = 24.sp)
+                val which = meal.meal.label + if (meal.eaten) " · registrado" else ""
+                val dish = meal.recipe?.title
+                if (dish == null) {
+                    DisplayText(which, fontSize = 24.sp)
+                } else {
+                    // O prato é a manchete; qual refeição é fica na linha miúda de cima.
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(which.uppercase(), style = StigType.label, color = StigColors.ink)
+                        DisplayText(dish, fontSize = if (dish.length <= 30) 24.sp else 20.sp, maxLines = 2)
+                    }
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     meal.lines.chunked(4).forEach { line ->
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

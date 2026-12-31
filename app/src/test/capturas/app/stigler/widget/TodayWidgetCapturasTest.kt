@@ -58,7 +58,12 @@ class TodayWidgetCapturasTest {
         Ray(n, f?.let { it * 100.0 }, 100.0, null, f, estado, incomplete = false)
     }
 
-    private val almoco = NextMeal.Pending(Meal.ALMOCO, listOf(MealFood("Frango", 150), MealFood("Arroz", 120), MealFood("Feijão", 80)), more = 2)
+    private val almoco = NextMeal.Pending(
+        Meal.ALMOCO,
+        listOf(MealFood("Frango", 150), MealFood("Arroz", 120), MealFood("Feijão", 80)),
+        more = 2,
+        dish = "Frango grelhado com arroz e feijão",
+    )
 
     private val estados: List<Pair<String, TodaySummary>> = listOf(
         "refeicao-pendente" to TodaySummary.Ready(
@@ -82,13 +87,20 @@ class TodayWidgetCapturasTest {
             streakWeeks = 0,
         ),
         "proteina-sem-dado" to TodaySummary.Ready(
-            next = NextMeal.Pending(Meal.JANTAR, listOf(MealFood("Omelete", 180), MealFood("Salada", 90)), more = 0),
+            // Um nome de prato no limite do que o resumo de hoje entrega (36 letras).
+            next = NextMeal.Pending(
+                Meal.JANTAR,
+                listOf(MealFood("Sobrecoxa", 150), MealFood("Coração", 100), MealFood("Arroz", 120)),
+                more = 1,
+                dish = "Contrafilé grelhado com batata-doce",
+            ),
             protein = ProteinToday(null, 164.0, null, incomplete = false),
             workout = null,
             streakWeeks = 1,
             rays = raios(0.7f, null, 0.65f, 0.8f, 1f, 0.6f, 1f, 1f, 0.5f, 0.75f, null),
         ),
         "proteina-pelo-menos" to TodaySummary.Ready(
+            // Sem receita (dado antigo): vale a lista de alimentos.
             next = NextMeal.Pending(Meal.LANCHE, listOf(MealFood("Iogurte", 170), MealFood("Banana", 110), MealFood("Aveia", 30)), more = 0),
             protein = ProteinToday(96.5, 164.0, 0.59f, incomplete = true),
             workout = WorkoutToday("Treino A", done = true),
@@ -97,7 +109,7 @@ class TodayWidgetCapturasTest {
         ),
         // O nome mais comprido de refeição: o título quebra em duas linhas.
         "lanche-da-manha" to TodaySummary.Ready(
-            next = NextMeal.Pending(Meal.LANCHE_MANHA, listOf(MealFood("Banana", 110), MealFood("Castanha", 20)), more = 0),
+            next = NextMeal.Pending(Meal.LANCHE_MANHA, listOf(MealFood("Banana", 110), MealFood("Castanha", 20)), more = 0, dish = "Banana com castanha de caju"),
             protein = ProteinToday(22.0, 164.0, 0.13f, incomplete = false),
             workout = WorkoutToday("Treino A", done = false),
             streakWeeks = 2,

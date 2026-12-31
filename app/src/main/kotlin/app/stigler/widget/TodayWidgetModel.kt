@@ -101,9 +101,14 @@ internal data class TodayWidgetModel(
                     // "Lanche da manhã" e parecidos podem quebrar em duas linhas no desenho.
                     title = next.meal.label.replaceFirst(" da ", "\nda ")
                     val foods = next.foods.map { "${it.name} ${grams(it.grams)}" }
-                    detail = foods.joinToString(", ") { it.replace(' ', NBSP) } +
-                        if (next.more > 0) " " + context.getString(R.string.widget_mais, next.more) else ""
-                    spoken += context.getString(R.string.widget_fala_proxima, title.oneLine()) + " " +
+                    val dish = next.dish
+                    // O nome do prato, como na tela da refeição; sem receita, os alimentos.
+                    detail = dish ?: (
+                        foods.joinToString(", ") { it.replace(' ', NBSP) } +
+                            if (next.more > 0) " " + context.getString(R.string.widget_mais, next.more) else ""
+                        )
+                    // Para o leitor de tela vai tudo: o prato e do que ele é feito.
+                    spoken += context.getString(R.string.widget_fala_proxima, title.oneLine()) + " " + (if (dish != null) "$dish: " else "") +
                         (foods + listOfNotNull(if (next.more > 0) context.getString(R.string.widget_fala_mais, next.more) else null))
                             .joinToString(", ") + "."
                 }

@@ -25,6 +25,8 @@ class RecipeBuilderTest {
         assertEquals(title, recipe.title)
         assertEquals(steps.toList(), recipe.steps)
         assertEquals(minutes, recipe.minutes)
+        assertTrue(recipe.title.length <= MAX_TITLE, "título comprido demais: ${recipe.title}")
+        assertTrue(recipe.shortTitle.length <= MAX_SHORT_TITLE, "título curto comprido demais: ${recipe.shortTitle}")
     }
 
     // ------------------------------------------------------------------------- almoço e jantar
@@ -39,7 +41,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Frango grelhado com arroz, feijão e salada de tomate",
+            title = "Frango grelhado com arroz e feijão",
             minutes = 40,
             "Cozinhe o feijão-carioca (100 g pronto, cerca de 40 g cru) na pressão por cerca de 30 min, ou só aqueça se já estiver cozido.",
             "Cozinhe o arroz (150 g pronto, cerca de 55 g cru) em água por cerca de 15 min.",
@@ -63,7 +65,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Frango grelhado com arroz, feijão e salada",
+            title = "Frango grelhado com arroz e salada",
             minutes = 40,
             "Cozinhe o feijão-carioca (100 g pronto, cerca de 40 g cru) na pressão por cerca de 30 min, ou só aqueça se já estiver cozido.",
             "Cozinhe o arroz (150 g pronto, cerca de 55 g cru) em água por cerca de 15 min.",
@@ -106,7 +108,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Carne moída refogada com macarrão ao molho de tomate",
+            title = "Carne moída refogada com macarrão",
             minutes = 20,
             "Cozinhe o macarrão (200 g pronto, cerca de 85 g cru) em água fervente por cerca de 10 min e escorra; aqueça o molho de tomate (75 g) e misture ao macarrão.",
             "Refogue a carne moída (100 g pronta, cerca de 140 g crua) no óleo de soja (5 g) por cerca de 8 min, mexendo para soltar; na mesma frigideira, doure o alho (5 g).",
@@ -126,7 +128,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Bife de fígado acebolado com arroz, feijão-preto e couve refogada",
+            title = "Bife de fígado acebolado com arroz e feijão-preto",
             minutes = 40,
             "Cozinhe o feijão-preto (100 g pronto, cerca de 40 g cru) na pressão por cerca de 30 min, ou só aqueça se já estiver cozido.",
             "Cozinhe o arroz (150 g pronto, cerca de 55 g cru) em água por cerca de 15 min.",
@@ -165,7 +167,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Arroz integral com feijão-preto, abóbora e couve",
+            title = "Arroz integral com feijão-preto e abóbora",
             minutes = 40,
             "Cozinhe o feijão-preto (150 g pronto, cerca de 65 g cru) na pressão por cerca de 30 min, ou só aqueça se já estiver cozido.",
             "Cozinhe o arroz integral (150 g pronto, cerca de 60 g cru) em água por cerca de 30 min.",
@@ -185,7 +187,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Tofu grelhado com arroz integral, brócolis e salada de cenoura",
+            title = "Tofu grelhado com arroz integral e brócolis",
             minutes = 40,
             "Cozinhe o arroz integral (150 g pronto, cerca de 60 g cru) em água por cerca de 30 min.",
             "Grelhe o tofu (150 g) em fatias em frigideira antiaderente por cerca de 3 min de cada lado.",
@@ -248,7 +250,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Tábua de grelhados: sobrecoxa e coração, com arroz, feijão e vinagrete",
+            title = "Tábua de grelhados: sobrecoxa e coração, com arroz",
             minutes = 50,
             "Cozinhe o feijão-carioca (100 g pronto, cerca de 40 g cru) na pressão por cerca de 30 min, ou só aqueça se já estiver cozido.",
             "Cozinhe o arroz (150 g pronto, cerca de 55 g cru) em água por cerca de 15 min.",
@@ -307,7 +309,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Tábua de frango e ovos cozidos, com arroz e couve refogada",
+            title = "Tábua de frango e ovos cozidos, com arroz e couve",
             minutes = 25,
             "Cozinhe o arroz (150 g pronto, cerca de 55 g cru) em água por cerca de 15 min.",
             "Grelhe o peito de frango (100 g pronto, cerca de 145 g cru) em metade do azeite (10 g) por cerca de 5 min de cada lado.",
@@ -327,7 +329,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Tábua de grelhados: patinho e fígado, com batata assada e salada de alface",
+            title = "Tábua de patinho e fígado, com batata e salada",
             minutes = 55,
             "Asse a batata (150 g pronta, cerca de 190 g crua) com casca no forno a 200 °C por cerca de 45 min.",
             "Asse o patinho (100 g pronto, cerca de 145 g cru) no forno a 180 °C por cerca de 40 min.",
@@ -348,7 +350,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Tábua de grelhados: tilápia e frango, com arroz e salada de pepino",
+            title = "Tábua de grelhados: tilápia e frango, com arroz",
             minutes = 25,
             "Cozinhe o arroz (100 g pronto, cerca de 35 g cru) em água por cerca de 15 min.",
             "Grelhe o peito de frango (100 g pronto, cerca de 145 g cru) em frigideira antiaderente por cerca de 5 min de cada lado.",
@@ -361,20 +363,20 @@ class RecipeBuilderTest {
     @Test
     fun `duas carnes e ovos`() {
         val recipe = almoco(
-            food("sobrecoxa_de_frango_assada", 100),
-            food("coracao_de_frango_cozido", 50),
-            food("ovo_frito", 100),
+            food("sobrecoxa_de_frango_assada", 150),
+            food("coracao_bovino_cozido", 100),
+            food("ovo_frito", 50),
             food("oleo_de_soja", 15),
             food("taco_mandioca", 150),
         )
         assertRecipe(
             recipe,
-            title = "Tábua de grelhados: sobrecoxa e coração de frango, com ovos fritos e mandioca",
+            title = "Tábua de sobrecoxa e coração, com mandioca",
             minutes = 50,
             "Cozinhe a mandioca (150 g pronta, cerca de 190 g crua) em água por cerca de 30 min.",
-            "Asse a sobrecoxa de frango (100 g pronta, cerca de 200 g crua) no forno a 200 °C por cerca de 40 min, ou grelhe em fogo médio por cerca de 10 min de cada lado.",
-            "Espete o coração de frango (50 g pronto, cerca de 75 g cru) em palitos e grelhe em metade do óleo de soja (15 g) em fogo alto por cerca de 8 min, virando.",
-            "Frite os 2 ovos (100 g) na outra metade do óleo por cerca de 3 min.",
+            "Asse a sobrecoxa de frango (150 g pronta, cerca de 300 g crua) no forno a 200 °C por cerca de 40 min, ou grelhe em fogo médio por cerca de 10 min de cada lado.",
+            "Corte o coração bovino (100 g pronto, cerca de 165 g cru) em cubos e grelhe em metade do óleo de soja (15 g) em fogo alto por cerca de 3 min de cada lado.",
+            "Frite o ovo (50 g) na outra metade do óleo por cerca de 3 min.",
             "Arrume tudo lado a lado numa tábua, com as carnes no centro e os acompanhamentos em volta.",
         )
     }
@@ -388,7 +390,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Tábua de carnes: acém e moela, com angu",
+            title = "Tábua de acém e moela, com angu",
             minutes = 50,
             "Prepare o angu (150 g pronto, cerca de 25 g de fubá) cozinhando o fubá em água por cerca de 20 min, sem parar de mexer.",
             "Cozinhe o acém (100 g pronto, cerca de 165 g cru) na pressão por cerca de 40 min.",
@@ -407,12 +409,12 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Tábua mista: sardinha e fígado de frango, com arroz",
+            title = "Sardinha com arroz",
             minutes = 25,
             "Cozinhe o arroz (150 g pronto, cerca de 55 g cru) em água por cerca de 15 min.",
             "Grelhe o fígado de frango (25 g pronto, cerca de 35 g cru) em frigideira antiaderente por cerca de 3 min de cada lado, sem deixar passar do ponto.",
             "Escorra a sardinha em lata (50 g, cerca de 75 g na compra).",
-            "Arrume tudo lado a lado numa tábua, com as carnes no centro e os acompanhamentos em volta; polvilhe o gergelim (5 g) por cima.",
+            "Monte o prato com tudo lado a lado e polvilhe o gergelim (5 g) por cima.",
         )
     }
 
@@ -451,7 +453,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Tábua de grelhados: frango, sardinha e moela, com macarrão, feijão e beterraba",
+            title = "Tábua de frango e sardinha, com macarrão",
             minutes = 50,
             "Cozinhe o feijão-carioca (25 g pronto, cerca de 10 g cru) na pressão por cerca de 30 min, junte a cebola (25 g, cerca de 30 g na compra) picada ao feijão enquanto cozinha, cozinhe o arroz (75 g pronto, cerca de 30 g cru) em água por cerca de 15 min e o macarrão (150 g pronto, cerca de 65 g cru) em água fervente por cerca de 10 min e escorra.",
             "Cozinhe a moela (50 g pronta, cerca de 85 g crua) na pressão por cerca de 25 min e doure em frigideira antiaderente por cerca de 3 min.",
@@ -514,6 +516,86 @@ class RecipeBuilderTest {
             "Grelhe o peito de frango (100 g) em metade do azeite (10 g) por cerca de 5 min de cada lado.",
             "Frite os ovos (100 g) na outra metade do azeite por cerca de 3 min.",
             "Arrume tudo lado a lado numa tábua.",
+        )
+    }
+
+    @Test
+    fun `punhado de miudos nao faz tabua nem entra no nome`() {
+        val recipe = almoco(
+            food("peito_de_frango_grelhado", 125),
+            food("moela_de_frango_cozida", 25),
+            food("arroz_branco_cozido", 150),
+            food("feijao_carioca_cozido", 100),
+            food("repolho_cru", 50),
+        )
+        assertRecipe(
+            recipe,
+            title = "Frango grelhado com arroz e feijão",
+            minutes = 40,
+            "Cozinhe o feijão-carioca (100 g pronto, cerca de 40 g cru) na pressão por cerca de 30 min, ou só aqueça se já estiver cozido.",
+            "Cozinhe o arroz (150 g pronto, cerca de 55 g cru) em água por cerca de 15 min.",
+            "Cozinhe a moela (25 g pronta, cerca de 40 g crua) na pressão por cerca de 25 min e doure em frigideira antiaderente por cerca de 3 min.",
+            "Grelhe o peito de frango (125 g pronto, cerca de 180 g cru) em frigideira antiaderente por cerca de 5 min de cada lado.",
+            "Pique o repolho cru (50 g, cerca de 65 g na compra) para a salada.",
+            "Monte o prato com tudo lado a lado.",
+        )
+    }
+
+    @Test
+    fun `proteina pequena sozinha deixa o nome para a base`() {
+        val recipe = almoco(
+            food("figado_de_frango_cozido", 25),
+            food("macarrao_integral_cozido", 125),
+            food("feijao_carioca_cozido", 50),
+            food("chuchu_cozido", 100),
+            food("oleo_de_soja", 15),
+        )
+        assertRecipe(
+            recipe,
+            title = "Macarrão integral com feijão e chuchu refogado",
+            minutes = 40,
+            "Cozinhe o feijão-carioca (50 g pronto, cerca de 20 g cru) na pressão por cerca de 30 min, ou só aqueça se já estiver cozido.",
+            "Cozinhe o macarrão integral (125 g pronto, cerca de 55 g cru) em água fervente por cerca de 10 min e escorra.",
+            "Grelhe o fígado de frango (25 g pronto, cerca de 35 g cru) em metade do óleo de soja (15 g) por cerca de 3 min de cada lado, sem deixar passar do ponto.",
+            "Refogue o chuchu (100 g pronto, cerca de 120 g cru) na outra metade do óleo por cerca de 10 min.",
+            "Monte o prato com tudo lado a lado.",
+        )
+    }
+
+    @Test
+    fun `manteiga sem uso derrete sobre o que esta quente`() {
+        val recipe = almoco(
+            food("acem_cozido", 100),
+            food("feijao_carioca_cozido", 100),
+            food("alface_crespa", 50),
+            food("manteiga", 10),
+        )
+        assertRecipe(
+            recipe,
+            title = "Acém de panela com feijão e salada de alface",
+            minutes = 50,
+            "Cozinhe o feijão-carioca (100 g pronto, cerca de 40 g cru) na pressão por cerca de 30 min, ou só aqueça se já estiver cozido.",
+            "Cozinhe o acém (100 g pronto, cerca de 165 g cru) na pressão por cerca de 40 min.",
+            "Pique a alface (50 g, cerca de 70 g na compra) para a salada.",
+            "Monte o prato com tudo lado a lado e derreta a manteiga (10 g) sobre o feijão.",
+        )
+    }
+
+    @Test
+    fun `ovo cozido vai para a frigideira quando sobra gordura`() {
+        val recipe = lanche(
+            food("ovo_cozido", 100),
+            food("laranja", 150),
+            food("linhaca", 20),
+            food("margarina", 20),
+        )
+        assertRecipe(
+            recipe,
+            title = "Ovos fritos com laranja e linhaça",
+            minutes = 10,
+            "Frite os 2 ovos (100 g) na margarina (20 g) por cerca de 3 min.",
+            "Descasque a laranja (150 g, cerca de 215 g na compra) e separe em gomos.",
+            "Polvilhe a linhaça (20 g) sobre a laranja.",
         )
     }
 
@@ -595,7 +677,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Pão de forma integral com queijo minas, requeijão e presunto",
+            title = "Pão com queijo minas, requeijão e presunto",
             minutes = 5,
             "Abra o pão de forma integral (50 g), passe o requeijão (15 g) e recheie com o queijo minas (30 g) e o presunto (15 g).",
             "Descasque a laranja (150 g, cerca de 215 g na compra) e separe em gomos.",
@@ -625,10 +707,10 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Cuscuz com ovos cozidos",
+            title = "Cuscuz com ovos fritos",
             minutes = 25,
-            "Umedeça o flocão com água e uma pitada de sal, espere cerca de 10 min e cozinhe o cuscuz (150 g pronto, cerca de 70 g de flocão de milho) no vapor por cerca de 10 min; derreta a manteiga (10 g) por cima.",
-            "Cozinhe os 2 ovos (100 g) em água fervente por cerca de 10 min e descasque.",
+            "Umedeça o flocão com água e uma pitada de sal, espere cerca de 10 min e cozinhe o cuscuz (150 g pronto, cerca de 70 g de flocão de milho) no vapor por cerca de 10 min; derreta metade da manteiga (10 g) por cima.",
+            "Frite os 2 ovos (100 g) na outra metade da manteiga por cerca de 3 min.",
         )
     }
 
@@ -727,7 +809,7 @@ class RecipeBuilderTest {
             minutes = 5,
             "Escorra a sardinha em lata (50 g, cerca de 75 g na compra).",
             "Descasque a banana (100 g, cerca de 155 g na compra).",
-            "Sirva também a margarina (5 g).",
+            "Use a margarina (5 g) no preparo de outra refeição do dia: nesta não há onde pôr.",
         )
     }
 
@@ -741,7 +823,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Pão de forma com pasta de amendoim e vitamina de banana",
+            title = "Pão com pasta de amendoim e vitamina de banana",
             minutes = 5,
             "Bata no liquidificador o leite integral (200 g) e a banana (100 g, cerca de 155 g na compra) por cerca de 1 min.",
             "Abra o pão de forma (50 g) e passe a pasta de amendoim (20 g).",
@@ -819,7 +901,7 @@ class RecipeBuilderTest {
         )
         assertRecipe(
             recipe,
-            title = "Mingau de aveia com ovo frito, laranja e queijo prato",
+            title = "Mingau de aveia com ovo frito e laranja",
             minutes = 10,
             "Frite o ovo (50 g) em metade da margarina (20 g) por cerca de 3 min.",
             "Leve ao fogo a aveia (70 g) com o leite integral (100 g) e um pouco de água e cozinhe, mexendo, por cerca de 5 min, até engrossar; misture a outra metade da margarina.",
@@ -877,7 +959,57 @@ class RecipeBuilderTest {
         )
     }
 
+    @Test
+    fun `gordura sem par na refeicao nao e servida sozinha`() {
+        val recipe = lanche(
+            food("laranja", 150),
+            food("linhaca", 10),
+            food("margarina", 20),
+        )
+        assertRecipe(
+            recipe,
+            title = "Laranja com linhaça",
+            minutes = 5,
+            "Descasque a laranja (150 g, cerca de 215 g na compra) e separe em gomos.",
+            "Polvilhe a linhaça (10 g) sobre a laranja.",
+            "Use a margarina (20 g) no preparo de outra refeição do dia: nesta não há onde pôr.",
+        )
+    }
+
+    @Test
+    fun `so sementes e leite em po`() {
+        val recipe = lanche(
+            food("amendoim_torrado", 20),
+            food("leite_em_po_integral", 10),
+        )
+        assertRecipe(
+            recipe,
+            title = "Amendoim com copo de leite",
+            minutes = 5,
+            "Dissolva o leite em pó (10 g) em um copo de água.",
+            "Sirva com o amendoim (20 g).",
+        )
+    }
+
     // ----------------------------------------------------------------------------------- regras
+
+    @Test
+    fun `nome curto do prato cabe no widget`() {
+        val board = almoco(
+            food("sobrecoxa_de_frango_assada", 150),
+            food("coracao_bovino_cozido", 50),
+            food("arroz_branco_cozido", 150),
+            food("feijao_carioca_cozido", 100),
+        )
+        assertEquals("Tábua de grelhados: sobrecoxa e coração, com arroz", board.title)
+        assertEquals("Tábua de sobrecoxa e coração", board.shortTitle)
+        val plate = almoco(food("peito_de_frango_grelhado", 150), food("arroz_branco_cozido", 150), food("feijao_carioca_cozido", 100))
+        assertEquals("Frango grelhado com arroz e feijão", plate.title)
+        assertEquals(plate.title, plate.shortTitle)
+        val snack = lanche(food("pao_de_forma_integral", 50), food("queijo_minas_frescal", 30), food("taco_presunto", 15), food("taco_requeijao", 15))
+        assertEquals("Pão com queijo minas, requeijão e presunto", snack.title)
+        assertEquals("Pão com queijo minas e requeijão", snack.shortTitle)
+    }
 
     @Test
     fun `refeicao sem alimentos nao tem receita`() {

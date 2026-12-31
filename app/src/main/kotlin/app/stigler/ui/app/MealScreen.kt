@@ -68,12 +68,14 @@ internal fun ColumnScope.MealScreen(
         } else {
             meal.lines.joinToString(" · ") { "${it.shortName} ${it.grams} g" }
         }
-        // O nome do prato é a manchete; os alimentos com as gramas vêm logo abaixo, e o preparo abre no toque.
+        // O nome do prato é a manchete e o preparo abre no toque. A lista com gramas só entra
+        // depois do registro, quando não há mais bichinhos na cena para mostrá-la.
         RecipeBlock(
             recipe = meal.recipe,
             status = status,
             price = if (meal.empty) null else money(meal.lines.sumOf { it.cost }),
             foods = foods,
+            showFoods = meal.eaten,
         )
         Spacer(Modifier.height(4.dp))
         if (meal.eaten || meal.empty) {
