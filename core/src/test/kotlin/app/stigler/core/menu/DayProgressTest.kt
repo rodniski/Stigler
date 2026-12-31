@@ -4,6 +4,7 @@ import app.stigler.core.model.Food
 import app.stigler.core.model.NutrientId
 import app.stigler.core.model.Nutrients
 import app.stigler.core.solver.NutrientConstraint
+import app.stigler.core.solver.NutrientTotal
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -71,5 +72,25 @@ class DayProgressTest {
     fun idForaDaListaContaComoDesconhecido() {
         val total = DayProgress.totals(mapOf("sumiu" to 1.0), foods, targets).first()
         assertEquals(listOf("sumiu"), total.foodsWithUnknownValue)
+    }
+
+    @Test
+    fun `dia fora das metas acusa teto passado e minimo nao cumprido`() {
+        fun total(n: app.stigler.core.model.Nutrient, amount: Double, min: Double?, max: Double?, unknown: List<String> = emptyList()) =
+            NutrientTotal(n.id, amount, min, max, unknown)
+        val off = DayProgress.offTargets(
+            listOf(
+                total(Nutrients.CARBS, 225.0, 50.0, 126.0),
+                total(Nutrients.PROTEIN, 120.0, 164.0, 226.0),
+                // Dentro da folga de 2%: não acusa.
+                total(Nutrients.ENERGY, 2050.0, 1848.0, 2042.0),
+                // Abaixo do mínimo, mas com alimento sem dado: desconhecido não é zero, não acusa.
+                total(Nutrients.FIBER, 10.0, 27.0, null, unknown = listOf("x")),
+                // Acima do teto mesmo com dado faltando: a soma conhecida já passou.
+                total(Nutrients.FAT, 150.0, 43.0, 108.0, unknown = listOf("x")),
+            ),
+        )
+        assertEquals(listOf(Nutrients.CARBS.id to true, Nutrients.PROTEIN.id to false, Nutrients.FAT.id to true), off.map { it.nutrient.id to it.above })
+        assertEquals(126.0, off.first().limit)
     }
 }

@@ -148,6 +148,8 @@ class AppFluxoTest {
         // Semana e compras
         toca("Semana")
         espera("toque num dia")
+        // Um cardápio recém-gerado cumpre as metas: o aviso de dia antigo não pode aparecer.
+        assert(!tem("não segue as metas")) { "o dia de hoje foi acusado de fora das metas logo depois de gerado" }
         foto("13-semana")
         // Preço: toca num alimento da semana e informa o que paga por kg.
         rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("gramas", substring = true) and hasClickAction())[0].performClick()

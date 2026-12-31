@@ -14,6 +14,7 @@ import app.stigler.data.SetEntity
 import app.stigler.data.StiglerRepository
 import app.stigler.data.WeightEntity
 import app.stigler.core.menu.DayProgress
+import app.stigler.core.menu.OffTarget
 import app.stigler.core.menu.Ray
 import app.stigler.core.menu.RayState
 import app.stigler.core.model.Food
@@ -78,8 +79,11 @@ data class DayUi(
     val protein: Double?,
     val logged: Boolean,
     val workoutDone: Boolean,
+    /** Metas de hoje que o cardápio deste dia não cumpre: o dia ficou de um plano anterior. */
+    val offTargets: List<OffTarget> = emptyList(),
 ) {
     val hasMenu: Boolean get() = meals.any { !it.empty }
+    val anyEaten: Boolean get() = meals.any { m -> m.lines.any { it.eaten } }
 }
 
 data class ShopLine(val name: String, val grams: Int, val cost: Double)
@@ -219,6 +223,7 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
                 protein = known(Nutrients.PROTEIN.id.value),
                 logged = items.isNotEmpty() && items.all { it.eaten },
                 workoutDone = finished.any { it.date == date.toString() },
+                offTargets = if (items.isEmpty()) emptyList() else DayProgress.offTargets(planned),
             )
         }
         val todayItems = byDate[l.date.toString()].orEmpty()

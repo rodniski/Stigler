@@ -28,8 +28,32 @@ data class Ray(
     val incomplete: Boolean,
 )
 
+/** Uma meta que o cardápio planejado de um dia não cumpre. [above]: passou do teto; senão ficou abaixo do mínimo. */
+data class OffTarget(val nutrient: Nutrient, val amount: Double, val limit: Double, val above: Boolean)
+
 /** Progresso do dia a partir do que foi comido. */
 object DayProgress {
+
+    /** Folga para não acusar diferença de arredondamento. */
+    private const val OFF_TARGET_TOLERANCE = 0.02
+
+    /**
+     * Metas que o cardápio de um dia inteiro não cumpre. Serve para avisar que um dia ficou de um
+     * plano anterior, quando as metas mudaram e ele não foi refeito.
+     *
+     * Acima do teto vale mesmo com dado faltando (a soma conhecida já passou). Abaixo do mínimo só
+     * vale quando todos os alimentos têm o dado: desconhecido não é zero.
+     */
+    fun offTargets(planned: List<NutrientTotal>): List<OffTarget> = planned.mapNotNull { total ->
+        val nutrient = Nutrients.find(total.nutrient) ?: return@mapNotNull null
+        val max = total.max
+        val min = total.min
+        when {
+            max != null && total.knownAmount > max * (1 + OFF_TARGET_TOLERANCE) + 1e-9 -> OffTarget(nutrient, total.knownAmount, max, above = true)
+            min != null && total.isComplete && total.knownAmount < min * (1 - OFF_TARGET_TOLERANCE) - 1e-9 -> OffTarget(nutrient, total.knownAmount, min, above = false)
+            else -> null
+        }
+    }
 
     /**
      * Totais do que foi comido. [portions]: foodId -> porções. Soma só valores conhecidos e lista

@@ -116,6 +116,15 @@ internal fun ColumnScope.WeekScreen(
                 StatTile(day.protein?.let { "${num(it)} g" } ?: "sem dado", "proteína", StigColors.food(6), Modifier.weight(1f))
                 StatTile(day.kcal?.let { num(it) } ?: "sem dado", "kcal", StigColors.food(5), Modifier.weight(1f))
             }
+            if (day.offTargets.isNotEmpty()) {
+                val list = day.offTargets.take(3).joinToString("; ") {
+                    "${it.nutrient.name.lowercase()} ${num(it.amount)} ${it.nutrient.unit} (${if (it.above) "teto" else "mínimo"} ${num(it.limit)})"
+                }
+                NoDataLegend(
+                    "Este dia não segue as metas de agora: $list. Ele ficou de um plano anterior. " +
+                        if (day.anyEaten) "Como já tem refeição registrada, o app não refaz este dia." else "Toque em Gerar de novo para refazer.",
+                )
+            }
             val noData = ui.rays.filter { it.state == RayState.NO_DATA }.map { it.nutrient.name.lowercase() }
             if (noData.isNotEmpty()) NoDataLegend("Sem dado na tabela: ${noData.joinToString(", ")}. Não entram como zero.")
             day.meals.filter { !it.empty }.forEach { meal ->
