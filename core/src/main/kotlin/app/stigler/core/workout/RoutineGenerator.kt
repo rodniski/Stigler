@@ -178,6 +178,22 @@ object RoutineGenerator {
     private val pullB = listOf(machineRow, bandPullUp, only("remada_unilateral_halter"), hammerCurl, deadBug)
 
     /**
+     * Fichas geradas por versões antigas chamavam os treinos de "Empurrar" e "Puxar", tradução ao
+     * pé da letra que ninguém usa na academia. Devolve a ficha com os nomes de agora, ou `null`
+     * se não há o que trocar. Só mexe em ficha gerada pelo app; ids e exercícios não mudam.
+     */
+    fun renamed(routine: Routine): Routine? {
+        if (routine.example || !routine.name.startsWith(LEGACY_SPLIT)) return null
+        fun fix(name: String) = name.replace(Regex("^Empurrar"), "Peito e ombro").replace(Regex("^Puxar"), "Costas e bíceps")
+        return routine.copy(
+            name = routine.name.replace(LEGACY_SPLIT, "Peito, costas e pernas"),
+            workouts = routine.workouts.map { it.copy(name = fix(it.name)) },
+        )
+    }
+
+    private const val LEGACY_SPLIT = "Empurrar, puxar e pernas"
+
+    /**
      * @param trainingDays dias de treino por semana. Abaixo de 0 vale 0; acima de 6 vale 6, porque
      * a ficha sempre deixa um dia de descanso.
      */
@@ -193,19 +209,19 @@ object RoutineGenerator {
                 "Superior B" to upperB,
                 "Inferior B" to lowerB,
             )
-            5 -> "Empurrar, puxar e pernas, 5 dias" to listOf(
-                "Empurrar" to pushA,
-                "Puxar" to pullA,
+            5 -> "Peito, costas e pernas, 5 dias" to listOf(
+                "Peito e ombro" to pushA,
+                "Costas e bíceps" to pullA,
                 "Pernas" to lowerA,
                 "Superior" to upperB,
                 "Inferior" to lowerB,
             )
-            else -> "Empurrar, puxar e pernas, 6 dias" to listOf(
-                "Empurrar A" to pushA,
-                "Puxar A" to pullA,
+            else -> "Peito, costas e pernas, 6 dias" to listOf(
+                "Peito e ombro A" to pushA,
+                "Costas e bíceps A" to pullA,
                 "Pernas A" to lowerA,
-                "Empurrar B" to pushB,
-                "Puxar B" to pullB,
+                "Peito e ombro B" to pushB,
+                "Costas e bíceps B" to pullB,
                 "Pernas B" to lowerB,
             )
         }

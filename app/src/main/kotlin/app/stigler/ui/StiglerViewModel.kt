@@ -175,7 +175,10 @@ class StiglerViewModel(
 
     init {
         // Alimentos novos da base embarcada chegam a quem já tinha o app instalado.
-        viewModelScope.launch { runCatching { repo.syncBase() } }
+        viewModelScope.launch {
+            runCatching { repo.syncBase() }
+            runCatching { repo.syncRoutineNames() }
+        }
         // O widget acompanha qualquer gravação: refeição, cardápio, treino, perfil, XP.
         viewModelScope.launch { repo.dataChanges.conflate().collect { runCatching { onDataChanged() } } }
     }

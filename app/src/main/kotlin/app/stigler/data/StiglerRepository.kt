@@ -334,6 +334,11 @@ class StiglerRepository(
         dao.insertProfile((dao.profile() ?: ProfileEntity()).copy(id = 1, done = true))
     }
 
+    /** Troca os nomes de treino de fichas geradas por versões antigas; ver [RoutineGenerator.renamed]. */
+    suspend fun syncRoutineNames() {
+        dao.routine()?.let(::decodeRoutine)?.let(RoutineGenerator::renamed)?.let { replaceRoutine(it) }
+    }
+
     suspend fun replaceRoutine(routine: Routine) {
         dao.insertRoutine(RoutineEntity(json = RoutineJson.encode(routine)))
     }

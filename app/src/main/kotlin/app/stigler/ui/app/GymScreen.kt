@@ -79,7 +79,13 @@ internal fun ColumnScope.GymScreen(
     ) {
         RoundButton(RoundIcon.BACK, "Voltar para o Stig", onBack)
         Column(Modifier.weight(1f)) {
-            DisplayText(gym.workout.name, maxLines = 1)
+            // Nome comprido ("Costas e bíceps A") encolhe para caber numa linha.
+            val nameSize = when {
+                gym.workout.name.length > 14 -> 23.sp
+                gym.workout.name.length > 10 -> 27.sp
+                else -> 34.sp
+            }
+            DisplayText(gym.workout.name, fontSize = nameSize, maxLines = 1)
             Text(
                 if (gym.finished) "treino concluído" else "exercício ${gym.index + 1} de ${gym.workout.exercises.size}",
                 style = StigType.body.copy(fontSize = 13.5.sp),
@@ -186,7 +192,7 @@ internal fun ColumnScope.GymScreen(
                 val stepReps = if (plan.timed) 5 else 1
                 Stepper(if (plan.timed) "Segundos" else "Repetições", "${gym.reps}", { onReps(gym.reps - stepReps) }, { onReps(gym.reps + stepReps) }, Modifier.weight(1f), valueColor = StigColors.ink)
             }
-            if (gym.loadKg == null) Text("Carga 0 = só o peso do corpo.", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
+            if (gym.loadKg == null) Text("Carga 0 = sem peso extra.", style = StigType.body.copy(fontSize = 12.5.sp), color = StigColors.ink)
             Text("Repetições sobrando no fim da série", style = StigType.label, color = StigColors.ink)
             RirChips(selected = gym.rir, onSelect = onRir)
         }

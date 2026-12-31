@@ -47,14 +47,32 @@ class RoutineGeneratorTest {
     }
 
     @Test
+    fun fichaAntigaGanhaOsNomesDeAgora() {
+        val now = RoutineGenerator.generate(6)
+        val old = now.copy(
+            name = "Empurrar, puxar e pernas, 6 dias",
+            workouts = now.workouts.map {
+                it.copy(name = it.name.replace("Peito e ombro", "Empurrar").replace("Costas e bíceps", "Puxar"))
+            },
+        )
+        assertEquals(now, RoutineGenerator.renamed(old))
+        assertEquals(null, RoutineGenerator.renamed(now))
+        // Ficha que a pessoa importou com esses nomes fica como está.
+        assertEquals(null, RoutineGenerator.renamed(old.copy(name = "Minha ficha")))
+    }
+
+    @Test
     fun divisaoPorNumeroDeDias() {
         fun names(days: Int) = RoutineGenerator.generate(days).workouts.map { it.name }
         assertEquals(listOf("Corpo inteiro"), names(1))
         assertEquals(listOf("Treino A", "Treino B"), names(2))
         assertEquals(listOf("Treino A", "Treino B", "Treino C"), names(3))
         assertEquals(listOf("Superior A", "Inferior A", "Superior B", "Inferior B"), names(4))
-        assertEquals(listOf("Empurrar", "Puxar", "Pernas", "Superior", "Inferior"), names(5))
-        assertEquals(listOf("Empurrar A", "Puxar A", "Pernas A", "Empurrar B", "Puxar B", "Pernas B"), names(6))
+        assertEquals(listOf("Peito e ombro", "Costas e bíceps", "Pernas", "Superior", "Inferior"), names(5))
+        assertEquals(
+            listOf("Peito e ombro A", "Costas e bíceps A", "Pernas A", "Peito e ombro B", "Costas e bíceps B", "Pernas B"),
+            names(6),
+        )
         for (days in allDays) {
             val routine = RoutineGenerator.generate(days)
             assertFalse(routine.example)
