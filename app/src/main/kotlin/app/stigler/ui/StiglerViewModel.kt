@@ -20,6 +20,7 @@ import app.stigler.core.model.Food
 import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrients
 import app.stigler.core.profile.TargetPlan
+import app.stigler.core.recipe.Recipe
 import app.stigler.core.solver.NutrientConstraint
 import app.stigler.ui.app.CalcLine
 import app.stigler.ui.app.OnboardingAnswers
@@ -66,7 +67,7 @@ data class MenuLine(
     val eaten: Boolean,
 )
 
-data class MealUi(val meal: Meal, val lines: List<MenuLine>) {
+data class MealUi(val meal: Meal, val lines: List<MenuLine>, val recipe: Recipe? = null) {
     val empty: Boolean get() = lines.isEmpty()
     val eaten: Boolean get() = lines.isNotEmpty() && lines.all { it.eaten }
 }
@@ -214,7 +215,7 @@ class StiglerViewModel(
                         val f = foods[m.foodId]
                         MenuLine(m.id, m.foodId, f?.name ?: m.foodId, f?.shortName ?: m.foodId, m.grams.toInt(), m.portions, m.cost, m.locked, m.eaten)
                     },
-                )
+                ).withRecipe(foods)
             }
             val planned = DayProgress.totals(items.groupBy { it.foodId }.mapValues { (_, v) -> v.sumOf { it.portions } }, foods, b.targets)
             fun known(id: String): Double? {

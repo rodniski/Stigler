@@ -138,7 +138,17 @@ class AppFluxoTest {
         // Refeição
         rule.onNodeWithText("Registrar", substring = true, ignoreCase = true).performClick()
         espera("Comer tudo")
+        // A refeição chega como prato: nome, alimentos com gramas e o preparo fechado.
+        assert(tem("Como fazer")) { "a refeição apareceu sem a sugestão de preparo" }
+        assert(!tem("Sugestão de preparo")) { "o preparo devia começar fechado" }
+        rule.mainClock.advanceTimeBy(2_000)
         foto("11-refeicao")
+        toca("Como fazer")
+        espera("Sugestão de preparo")
+        rule.mainClock.advanceTimeBy(2_000)
+        foto("11b-refeicao-como-fazer")
+        toca("Como fazer")
+        rule.waitUntil(30_000) { !tem("Sugestão de preparo") }
         toca("Comer tudo")
         rule.waitUntil(30_000) { !tem("Comer tudo") }
         foto("12-refeicao-registrada")
