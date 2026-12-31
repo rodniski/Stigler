@@ -34,4 +34,22 @@
     <string name="historico_dica">Esta lista deve continuar aqui depois de atualizar o app.</string>
     <string name="historico_vazio">Nenhuma execução salva.</string>
     <string name="limpar_historico">Limpar histórico</string>
+
+    <!-- Widget "Hoje" -->
+    <string name="widget_nome">Hoje</string>
+    <string name="widget_descricao">Próxima refeição, proteína e treino de hoje</string>
+    <string name="widget_abrir">Abra o Stigler para começar</string>
+    <string name="widget_sem_cardapio">Sem cardápio hoje</string>
+    <string name="widget_dia_registrado">Dia registrado</string>
+    <string name="widget_proteina">Proteína %1$s de %2$s g</string>
+    <string name="widget_proteina_piso">Proteína pelo menos %1$s de %2$s g</string>
+    <string name="widget_proteina_sem_meta">Proteína %1$s g</string>
+    <string name="widget_proteina_sem_dado">Proteína: sem dado</string>
+    <string name="widget_treino_feito">%1$s · feito</string>
+    <string name="widget_treino_por_fazer">%1$s · por fazer</string>
+    <string name="widget_descanso">Descanso</string>
+    <string name="widget_sequencia">%1$d sem</string>
+    <string name="widget_previa_refeicao">Próxima refeição</string>
+    <string name="widget_previa_proteina">Proteína do dia</string>
+    <string name="widget_previa_treino">Treino do dia</string>
 </resources>

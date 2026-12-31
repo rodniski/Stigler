@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.glance.appwidget.updateAll
 import app.stigler.StiglerApp
 import app.stigler.core.demo.DemoExercise
 import app.stigler.core.demo.DemoRenderer
@@ -56,6 +57,7 @@ import app.stigler.ui.stig.StigController
 import app.stigler.ui.stig.StigMode
 import app.stigler.ui.stig.StigScene
 import app.stigler.ui.stig.StigScreenLayout
+import app.stigler.widget.TodayWidget
 import app.stigler.ui.stig.StigSheet
 import app.stigler.ui.stig.StigToast
 import app.stigler.ui.stig.stigBackground
@@ -104,7 +106,10 @@ private suspend fun writeText(context: Context, uri: Uri, text: String): Boolean
 fun StiglerRoot(repository: StiglerRepository? = null) {
     val context = LocalContext.current
     val vm: StiglerViewModel = viewModel(
-        factory = StiglerViewModel.factory(repository ?: (context.applicationContext as StiglerApp).repository),
+        factory = StiglerViewModel.factory(
+            repository ?: (context.applicationContext as StiglerApp).repository,
+            onDataChanged = context.applicationContext.let { app -> { TodayWidget().updateAll(app) } },
+        ),
     )
     val ui by vm.ui.collectAsStateWithLifecycle()
     val gym by vm.gym.collectAsStateWithLifecycle()

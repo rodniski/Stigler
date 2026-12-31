@@ -1,6 +1,7 @@
 package app.stigler.core.menu
 
 import app.stigler.core.model.Food
+import app.stigler.core.model.Meal
 import app.stigler.core.model.Nutrient
 import app.stigler.core.model.Nutrients
 import app.stigler.core.solver.NutrientConstraint
@@ -36,6 +37,9 @@ object DayProgress {
 
     /** Folga para não acusar diferença de arredondamento. */
     private const val OFF_TARGET_TOLERANCE = 0.02
+
+    /** A próxima refeição do dia: a primeira, na ordem do dia, que ainda tem algo por comer. */
+    fun nextMeal(pending: Collection<Meal>): Meal? = pending.minOrNull()
 
     /**
      * Metas que o cardápio de um dia inteiro não cumpre. Serve para avisar que um dia ficou de um

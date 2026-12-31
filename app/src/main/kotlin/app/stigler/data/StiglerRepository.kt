@@ -37,6 +37,9 @@ import app.stigler.core.model.Meal
 import app.stigler.core.model.NutrientId
 import app.stigler.core.model.Nutrients
 import app.stigler.core.sample.SampleData
+import app.stigler.core.today.FinishedWorkout
+import app.stigler.core.today.TodayItem
+import app.stigler.core.today.TodaySummary
 import app.stigler.core.solver.DietSolver
 import app.stigler.core.solver.NutrientConstraint
 import app.stigler.core.solver.OjAlgoDietSolver
@@ -128,6 +131,30 @@ class StiglerRepository(
         dao.observeSessions(from.toString(), to.toString())
 
     fun sets(sessionId: Long): Flow<List<SetEntity>> = dao.observeSets(sessionId)
+
+    /** Emite ao assinar e a cada gravação no que o resumo de hoje mostra. */
+    val dataChanges: Flow<Unit> = db.invalidationTracker
+        .createFlow("profile", "menu_items", "foods", "food_nutrients", "targets", "routine", "sessions", "xp_events")
+        .map { }
+
+    /** O dia de hoje numa leitura só, para o widget. */
+    suspend fun todaySummary(date: LocalDate = today()): TodaySummary = withContext(Dispatchers.Default) {
+        val monday = XpRules.mondayOf(date)
+        TodaySummary.of(
+            date = date,
+            onboarded = dao.profile()?.done == true,
+            menu = dao.menu(date.toString(), date.toString()).mapNotNull { m ->
+                mealOf(m.meal)?.let { TodayItem(it, m.foodId, m.portions, m.grams, m.eaten) }
+            },
+            foods = toFoods(dao.foods(), dao.foodNutrients()).associateBy { it.id },
+            targets = dao.targets().map(::toConstraint),
+            routine = dao.routine()?.let(::decodeRoutine),
+            finished = dao.sessions(monday.toString(), monday.plusDays(6).toString())
+                .filter { it.finished }
+                .map { FinishedWorkout(LocalDate.parse(it.date), it.workoutId) },
+            closedWeeks = dao.xp().mapNotNull(::toXpEvent).filter { it.reason == XpReason.WEEK_CLOSED }.map { it.date }.toSet(),
+        )
+    }
 
     // ------------------------------------------------------------- importação
 

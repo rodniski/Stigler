@@ -31,6 +31,7 @@ import app.stigler.core.workout.DoubleProgression
 import app.stigler.core.workout.ExercisePlan
 import app.stigler.core.workout.Routine
 import app.stigler.core.workout.SetLog
+import app.stigler.core.workout.TodayWorkout
 import app.stigler.core.workout.Suggestion
 import app.stigler.core.workout.WorkoutPlan
 import app.stigler.core.xp.LevelState
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -118,7 +120,7 @@ data class AppUi(
     val hasMenuToday: Boolean get() = day?.hasMenu == true
     /** Sol inteiro: toda meta com dado está fechada e pelo menos uma existe. */
     val full: Boolean get() = rays.any { it.state == RayState.CLOSED } && rays.none { it.state == RayState.IN_PROGRESS || it.state == RayState.OVER }
-    val nextMeal: Meal? get() = day?.meals?.firstOrNull { !it.empty && !it.eaten }?.meal
+    val nextMeal: Meal? get() = DayProgress.nextMeal(day?.meals.orEmpty().filter { !it.empty && !it.eaten }.map { it.meal })
     val workoutDoneToday: Boolean get() = day?.workoutDone == true
 }
 
@@ -161,7 +163,10 @@ sealed interface UiEvent {
     data class Backup(val json: String, val fileName: String) : UiEvent
 }
 
-class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
+class StiglerViewModel(
+    private val repo: StiglerRepository,
+    onDataChanged: suspend () -> Unit = {},
+) : ViewModel() {
     private val today = MutableStateFlow(LocalDate.now())
     private val busyState = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = busyState
@@ -172,6 +177,8 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
     init {
         // Alimentos novos da base embarcada chegam a quem já tinha o app instalado.
         viewModelScope.launch { runCatching { repo.syncBase() } }
+        // O widget acompanha qualquer gravação: refeição, cardápio, treino, perfil, XP.
+        viewModelScope.launch { repo.dataChanges.conflate().collect { runCatching { onDataChanged() } } }
     }
 
     private val gymState = MutableStateFlow<GymUi?>(null)
@@ -233,11 +240,8 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
         val monday = XpRules.mondayOf(l.date)
         val weekDone = finished.filter { it.date >= monday.toString() && it.date <= monday.plusDays(6).toString() }.map { it.workoutId }.toSet()
         val routine = b.routine
-        val todayWorkout = routine?.let { r ->
-            r.workouts.firstOrNull { w -> finished.any { it.date == l.date.toString() && it.workoutId == w.id } }
-                ?: r.workouts.firstOrNull { it.weekday == l.date.dayOfWeek.value && it.id !in weekDone }
-                ?: r.workouts.firstOrNull { it.id !in weekDone }
-        }
+        val doneToday = finished.filter { it.date == l.date.toString() }.map { it.workoutId }.toSet()
+        val todayWorkout = routine?.let { TodayWorkout.suggested(it, l.date, doneToday, weekDone) }
         val total = l.xp.sumOf { it.reason.points }
         val closedWeeks = l.xp.filter { it.reason == XpReason.WEEK_CLOSED }.map { it.date }.toSet()
         val shop = l.menu.filter { !it.eaten }.groupBy { it.foodId }.map { (id, v) ->
@@ -569,8 +573,8 @@ class StiglerViewModel(private val repo: StiglerRepository) : ViewModel() {
     companion object {
         const val DAYS = 7
 
-        fun factory(repo: StiglerRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { StiglerViewModel(repo) }
+        fun factory(repo: StiglerRepository, onDataChanged: suspend () -> Unit = {}): ViewModelProvider.Factory = viewModelFactory {
+            initializer { StiglerViewModel(repo, onDataChanged) }
         }
     }
 }
