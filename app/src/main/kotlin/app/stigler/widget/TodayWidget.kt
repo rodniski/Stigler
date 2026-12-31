@@ -18,7 +18,6 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
@@ -71,7 +70,9 @@ private fun Content(summary: TodaySummary, look: WidgetLook) {
         provider = ImageProvider(art),
         // O desenho não tem texto de verdade: o leitor de tela recebe tudo por aqui.
         contentDescription = model.description,
-        modifier = GlanceModifier.fillMaxSize().appWidgetBackground().clickable(actionStartActivity<MainActivity>()),
+        // Sem appWidgetBackground(): o lançador recortaria a imagem no contorno arredondado do
+        // sistema e cortaria o Stig, que sai do cartão. Os cantos do cartão são desenhados no bitmap.
+        modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>()),
         contentScale = ContentScale.FillBounds,
     )
 }
