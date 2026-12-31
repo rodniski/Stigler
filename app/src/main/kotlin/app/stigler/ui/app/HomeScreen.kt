@@ -115,22 +115,28 @@ internal fun ColumnScope.HomeScreen(
             }
             else -> {
                 val next = ui.nextMeal
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    day?.meals?.filter { !it.empty }?.forEach { m ->
-                        val state = when {
-                            m.eaten -> MomentState.DONE
-                            m.meal == next -> MomentState.NOW
-                            else -> MomentState.LATER
+                // Até cinco momentos cabem numa linha; com mais, as refeições ocupam duas.
+                val meals = day?.meals.orEmpty().filter { !it.empty }
+                val moments = meals.size + if (workout != null) 1 else 0
+                val lines = if (moments > 5) meals.chunked((moments + 1) / 2) else listOf(meals)
+                lines.forEachIndexed { i, line ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        line.forEach { m ->
+                            val state = when {
+                                m.eaten -> MomentState.DONE
+                                m.meal == next -> MomentState.NOW
+                                else -> MomentState.LATER
+                            }
+                            MomentChip(m.meal.shortLabel, state, { onMeal(m.meal) }, Modifier.weight(1f), description = m.meal.label)
                         }
-                        MomentChip(m.meal.label, state, { onMeal(m.meal) }, Modifier.weight(1f))
-                    }
-                    if (workout != null) {
-                        val state = when {
-                            ui.workoutDoneToday -> MomentState.DONE
-                            next == null -> MomentState.NOW
-                            else -> MomentState.LATER
+                        if (workout != null && i == lines.lastIndex) {
+                            val state = when {
+                                ui.workoutDoneToday -> MomentState.DONE
+                                next == null -> MomentState.NOW
+                                else -> MomentState.LATER
+                            }
+                            MomentChip(workout.name, state, onGym, Modifier.weight(1f))
                         }
-                        MomentChip(workout.name, state, onGym, Modifier.weight(1f))
                     }
                 }
                 when {

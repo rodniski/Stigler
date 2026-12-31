@@ -2,6 +2,7 @@ package app.stigler.core.profile
 
 import app.stigler.core.model.Allergen
 import app.stigler.core.model.FoodGroup
+import app.stigler.core.model.Meal
 import java.time.LocalDate
 
 /** Sexo usado SÓ na conta de gasto de energia e nas referências de vitaminas e minerais. */
@@ -57,6 +58,8 @@ enum class MenuStyle(val label: String) {
  * @property allergens alergias e intolerâncias: alimento marcado com uma delas sai do cardápio.
  * @property avoidedGroups grupos de alimento que a pessoa não come.
  * @property menuStyle jeito de comer preferido; ver [MenuStyle].
+ * @property meals refeições que a pessoa faz, pelo menos [Meal.MIN_SELECTED]. O cardápio do dia é
+ * dividido só entre elas.
  */
 data class Profile(
     val weightKg: Double? = null,
@@ -68,4 +71,5 @@ data class Profile(
     val allergens: Set<Allergen> = emptySet(),
     val avoidedGroups: Set<FoodGroup> = emptySet(),
     val menuStyle: MenuStyle = MenuStyle.BALANCED,
+    val meals: Set<Meal> = Meal.DEFAULT,
 )

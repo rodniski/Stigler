@@ -21,7 +21,8 @@ e um teste opcional percorre o fluxo inteiro em Robolectric.
 
 - O cardápio é o de menor custo, então gira em torno de poucos alimentos baratos (macarrão, arroz,
   feijão, miúdos) e pode parecer estranho. Um dia evita as bases do dia anterior para variar.
-- Não há café da manhã: as refeições são almoço, lanche e jantar.
+- Café da manhã, lanche da manhã e ceia não vêm marcados alimento por alimento: o app decide o
+  que cabe neles por uma regra de grupo (`MealFit.kt`), que pode errar em casos particulares.
 - Os preços são estimativas, não preços de mercado. Para usar os seus, toque no alimento na tela
   da semana e informe o preço por kg que você paga (ou importe um JSON, [formato](docs/formatos.md)).
   A leitura do QR code da nota fiscal ainda não existe.
@@ -29,8 +30,16 @@ e um teste opcional percorre o fluxo inteiro em Robolectric.
 ## O que o app faz
 
 **Primeiro uso.** O Stig, personagem do app, faz uma pergunta por tela: peso, altura, nascimento,
-sexo para a conta, objetivo, dias de treino, alergias, o que você não come e como prefere comer. Dá
-para pular qualquer uma ou todas, e rever depois em Ajustes.
+sexo para a conta, objetivo, dias de treino, alergias, o que você não come, como prefere comer e
+quais refeições faz. Dá para pular qualquer uma ou todas, e rever depois em Ajustes.
+
+**Refeições.** São seis: café da manhã, lanche da manhã, almoço, lanche da tarde, jantar e ceia.
+Você marca as que faz (pelo menos duas; vêm marcadas café, almoço, lanche da tarde e jantar) e o
+cardápio do dia é dividido só entre elas. Almoço e jantar levam a maior parte; arroz, feijão, carne
+e verdura cozida ficam neles, e pão, leite, fruta e castanhas vão para o café, os lanches e a ceia.
+Mudar a escolha em Ajustes não mexe no cardápio pronto: é preciso gerar de novo, e os dias com
+refeição registrada ficam como estão. Quem já usava o app continua com almoço, lanche e jantar até
+mudar.
 
 **Estilo do cardápio.** São três: equilibrado, mais carne e pouco carboidrato. O estilo muda a forma
 do cardápio e não afrouxa nenhuma meta. "Mais carne" pede pelo menos 300 g de carne pronta por dia,

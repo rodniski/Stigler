@@ -58,7 +58,22 @@ data class ProfileEntity(
     @ColumnInfo(defaultValue = "0") val done: Boolean = false,
     /** Nome de [app.stigler.core.profile.MenuStyle]; `null` = equilibrado. */
     val menuStyle: String? = null,
-)
+    /**
+     * Refeições que a pessoa faz: nomes de [app.stigler.core.model.Meal] separados por vírgula.
+     * Quem já usava o app antes de existir a escolha fica com as três de sempre (o padrão da
+     * coluna, aplicado na migração 4 → 5), para a semana dele não mudar sozinha. Perfil novo
+     * nasce com [DEFAULT_MEALS].
+     */
+    @ColumnInfo(defaultValue = LEGACY_MEALS) val meals: String = DEFAULT_MEALS,
+) {
+    companion object {
+        /** Igual a `Meal.LEGACY`, escrito por extenso porque vai no esquema do banco. */
+        const val LEGACY_MEALS = "ALMOCO,LANCHE,JANTAR"
+
+        /** Igual a `Meal.DEFAULT`. */
+        const val DEFAULT_MEALS = "CAFE,ALMOCO,LANCHE,JANTAR"
+    }
+}
 
 /** Um nutriente de um alimento, por porção. [amount] `null` = DESCONHECIDO, nunca zero. */
 @Entity(tableName = "food_nutrients", primaryKeys = ["foodId", "nutrientId"])

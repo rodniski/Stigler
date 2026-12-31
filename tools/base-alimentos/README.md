@@ -53,6 +53,9 @@ byte.
   `"preco_estimado": true`.
 - Só entram alimentos prontos para comer (cozidos, assados, grelhados, ou crus quando se comem
   crus). Quando o item da fonte é só parecido com o alimento brasileiro, explique em `observacao`.
+- `refeicoes` só nomeia `almoco`, `lanche` e `jantar`. O que cabe no café da manhã, no lanche da
+  manhã e na ceia sai de uma regra do app, em `MealFit.kt`, a partir de `lanche` e do `grupo`. Um
+  item que nomeia `cafe`, `lanche_manha` ou `ceia` fica fora da regra e vale como está escrito.
 - `max_porcoes_dia` é o teto de cada alimento sozinho. O teto por grupo e a variedade por tipo
   ficam no app, em `MenuShape.kt`, e dependem do campo `grupo` de cada item: preencha sempre.
 - Não use dados da TBCA aqui: ela não permite reprodução.

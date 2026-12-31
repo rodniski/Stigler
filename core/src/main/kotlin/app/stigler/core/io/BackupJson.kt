@@ -52,7 +52,15 @@ data class BackupProfile(
     val done: Boolean,
     /** `null` = não escolhido (equilibrado). */
     val menuStyle: MenuStyle? = null,
-)
+    /**
+     * Refeições que a pessoa faz. `null` = backup de antes de existir a escolha: valem almoço,
+     * lanche e jantar ([Meal.LEGACY]), que são as do cardápio que ele traz.
+     */
+    val meals: Set<Meal>? = null,
+) {
+    /** As refeições que valem ao restaurar este perfil. */
+    val mealsOrLegacy: Set<Meal> get() = if (meals == null) Meal.LEGACY else Meal.selection(meals)
+}
 
 data class BackupMenuItem(
     val date: String,
@@ -138,6 +146,7 @@ object BackupJson {
                     avoidedGroups = many("nao_come", FoodGroup.entries),
                     done = node.optBoolean("concluido") ?: true,
                     menuStyle = one("estilo", MenuStyle.entries),
+                    meals = node.optStrings("refeicoes")?.let { many("refeicoes", Meal.entries) },
                 )
             },
         )
@@ -213,6 +222,7 @@ object BackupJson {
                     putJsonArray("nao_come") { FoodGroup.entries.filter { it in profile.avoidedGroups }.forEach { add(it.name.lowercase()) } }
                     put("concluido", profile.done)
                     profile.menuStyle?.let { put("estilo", it.name.lowercase()) }
+                    profile.meals?.let { meals -> putJsonArray("refeicoes") { Meal.entries.filter { it in meals }.forEach { add(FoodsJson.mealKey(it)) } } }
                 }
             }
         },

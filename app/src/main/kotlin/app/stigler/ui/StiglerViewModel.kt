@@ -113,6 +113,8 @@ data class AppUi(
     val profile: ProfileEntity? = null,
     /** Quantos alimentos ainda estão com preço estimado. */
     val estimatedPrices: Int = 0,
+    /** Refeições que a pessoa faz. Um dia só mostra as que têm alimento. */
+    val meals: Set<Meal> = Meal.DEFAULT,
 ) {
     val hasFoods: Boolean get() = foods.isNotEmpty()
     val day: DayUi? get() = days.firstOrNull()
@@ -196,7 +198,12 @@ class StiglerViewModel(
     }
 
     val ui: StateFlow<AppUi> = combine(base, logs, repo.profile) { b, l, p ->
-        build(b, l).copy(profileDone = p?.done == true, profile = p, estimatedPrices = b.foods.count { it.priceEstimated && it.pricePerPortion != null })
+        build(b, l).copy(
+            profileDone = p?.done == true,
+            profile = p,
+            estimatedPrices = b.foods.count { it.priceEstimated && it.pricePerPortion != null },
+            meals = repo.toProfile(p).meals,
+        )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUi())
 
@@ -323,6 +330,7 @@ class StiglerViewModel(
         allergens = a.allergens.joinToString(",") { it.name },
         avoidedGroups = a.avoided.joinToString(",") { it.name },
         menuStyle = a.style,
+        meals = Meal.entries.filter { it in Meal.selection(a.meals) }.joinToString(",") { it.name },
     )
 
     private fun toAnswers(e: ProfileEntity): OnboardingAnswers {
@@ -337,6 +345,7 @@ class StiglerViewModel(
             allergens = p.allergens,
             avoided = p.avoidedGroups,
             style = e.menuStyle,
+            meals = p.meals,
         )
     }
 
@@ -440,6 +449,11 @@ class StiglerViewModel(
             }
         }
         eventFlow.tryEmit(UiEvent.Message(text))
+    }
+
+    /** Troca as refeições que a pessoa faz. O cardápio só muda quando ela gerar de novo. */
+    fun setMeals(meals: Set<Meal>) {
+        viewModelScope.launch { runCatching { repo.setMeals(meals) } }
     }
 
     fun eat(itemId: Long) = work {

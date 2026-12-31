@@ -410,6 +410,7 @@ fun MomentChip(
     state: MomentState,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    description: String? = null,
 ) {
     Column(
         modifier
@@ -417,7 +418,11 @@ fun MomentChip(
             .stigClick(RoundedCornerShape(16.dp), 0.94f, onClick = onClick)
             .background(state.background())
             .padding(horizontal = 4.dp, vertical = 6.dp)
-            .semantics(mergeDescendants = true) { stateDescription = state.caption },
+            .semantics(mergeDescendants = true) {
+                stateDescription = state.caption
+                // Rótulo curto na tela ("Lanche"), nome inteiro para o leitor de tela.
+                if (description != null && description != label) contentDescription = description
+            },
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

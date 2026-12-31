@@ -240,7 +240,7 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
     fun onboardingNext() {
         val step = onboarding ?: return
         controller.poke()
-        if (step == OnboardingStep.STYLE) vm.computePlan()
+        if (step == OnboardingStep.questions.last()) vm.computePlan()
         onboarding = OnboardingStep.entries[(step.ordinal + 1).coerceAtMost(OnboardingStep.MATH.ordinal)]
     }
     fun onboardingBack() {
@@ -435,6 +435,8 @@ fun StiglerRoot(repository: StiglerRepository? = null) {
                                 onboarding = OnboardingStep.WELCOME
                             },
                             onMath = { mathOpen = true },
+                            onMeals = vm::setMeals,
+                            onGenerate = vm::generate,
                             version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" },
                             onBack = ::home,
                             onImport = pickFile,

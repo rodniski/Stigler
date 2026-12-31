@@ -127,13 +127,14 @@ class MenuGeneratorTest {
             food("fruta", 1.0, 0.0),
         ).associateBy { it.id }
         val portions = mapOf("carne" to 4.0, "leite" to 2.0, "fruta" to 3.0)
-        val split = MealSplit.split(portions, map)
+        val split = MealSplit.split(portions, map, Meal.LEGACY)
 
         assertTrue(split.all { it.meal in map.getValue(it.foodId).meals })
         assertEquals(portions, split.groupBy { it.foodId }.mapValues { (_, l) -> l.sumOf { it.portions } })
         assertTrue(split.all { it.portions == Math.rint(it.portions) })
         assertEquals(listOf(2.0, 2.0), split.filter { it.foodId == "carne" }.map { it.portions })
-        assertEquals(listOf(1.0, 1.0, 1.0), split.filter { it.foodId == "fruta" }.map { it.portions })
+        // Sem proteína, a fruta é só espalhada: duas metades, e almoço e jantar pesam mais que o lanche.
+        assertEquals(listOf(Meal.ALMOCO to 1.0, Meal.JANTAR to 2.0), split.filter { it.foodId == "fruta" }.map { it.meal to it.portions })
     }
 
     @Test
@@ -141,7 +142,9 @@ class MenuGeneratorTest {
         val map = SampleData.foods.foods.associateBy { it.id }
         val portions = map.keys.associateWith { 3.0 }
         val reversed = portions.entries.reversed().associate { it.key to it.value }
-        assertEquals(MealSplit.split(portions, map), MealSplit.split(reversed, map))
+        for (meals in listOf(Meal.LEGACY, Meal.DEFAULT, Meal.entries.toSet())) {
+            assertEquals(MealSplit.split(portions, map, meals), MealSplit.split(reversed, map, meals))
+        }
     }
 
     @Test
@@ -154,8 +157,15 @@ class MenuGeneratorTest {
         assertEquals(listOf("ex_castanha"), result.skippedNoPrice)
         assertEquals(result.totalCost, result.items.sumOf { it.cost }, 1e-6)
         val byId = file.foods.associateBy { it.id }
-        assertTrue(result.items.all { it.meal in byId.getValue(it.foodId).meals })
+        // Sem dizer as refeições, vale a escolha padrão (com café da manhã); o que só nomeia o
+        // lanche cabe no café pela regra de MealFit.
+        assertTrue(result.items.all { it.meal in Meal.DEFAULT && it.meal in MealFit.mealsOf(byId.getValue(it.foodId)) })
+        assertEquals(Meal.DEFAULT, result.items.map { it.meal }.toSet())
         assertFalse(result.items.isEmpty())
+        // Com as três de antes, cada alimento fica na refeição que ele mesmo nomeia.
+        val legacy = ok(MenuRequest(file.foods, file.targets, meals = Meal.LEGACY))
+        assertTrue(legacy.items.all { it.meal in Meal.LEGACY && it.meal in byId.getValue(it.foodId).meals })
+        failed(MenuRequest(file.foods, file.targets, meals = emptySet()))
         // "Gerar de novo" com o exemplo continua viável.
         ok(MenuRequest(file.foods, file.targets, avoid = setOf("ex_frango")))
     }

@@ -1,6 +1,7 @@
 package app.stigler.core.menu
 
 import app.stigler.core.model.Food
+import app.stigler.core.model.Meal
 import app.stigler.core.model.NutrientId
 import app.stigler.core.model.Nutrients
 import app.stigler.core.solver.NutrientConstraint
@@ -92,5 +93,14 @@ class DayProgressTest {
         )
         assertEquals(listOf(Nutrients.CARBS.id to true, Nutrients.PROTEIN.id to false, Nutrients.FAT.id to true), off.map { it.nutrient.id to it.above })
         assertEquals(126.0, off.first().limit)
+    }
+
+    @Test
+    fun proximaRefeicaoSegueAOrdemDoDia() {
+        val day = listOf(Meal.CAFE, Meal.LANCHE_MANHA, Meal.ALMOCO, Meal.LANCHE, Meal.JANTAR, Meal.CEIA)
+        assertEquals(day, Meal.entries.toList())
+        for (i in day.indices) assertEquals(day[i], DayProgress.nextMeal(day.drop(i).reversed()))
+        assertEquals(Meal.LANCHE, DayProgress.nextMeal(listOf(Meal.CEIA, Meal.LANCHE, Meal.JANTAR)))
+        assertNull(DayProgress.nextMeal(emptyList()))
     }
 }

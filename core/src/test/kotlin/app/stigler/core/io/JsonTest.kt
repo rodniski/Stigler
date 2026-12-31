@@ -169,7 +169,7 @@ class JsonTest {
         check("""{$base,"preco_porcao":NaN}""", "preco_porcao")
         check("""{$base,"preco_porcao":1e999}""", "preco_porcao")
         check("""{$base,"preco_porcao":"1,50"}""", "preco_porcao")
-        check("""{$base,"refeicoes":["ceia"]}""", "refeicoes", "ceia")
+        check("""{$base,"refeicoes":["brunch"]}""", "refeicoes", "brunch")
         check("""{$base,"nutrientes":{"ferro_mg":-2}}""", "ferro_mg", "nutrientes")
         check("""{$base,"nutrientes":[]}""", "nutrientes")
         check("""{$base,"max_porcoes_dia":"2"}""", "max_porcoes_dia")
@@ -277,6 +277,60 @@ class JsonTest {
             val withProfile = backup.copy(profile = p)
             assertEquals(withProfile, ok(BackupJson.decode(BackupJson.encode(withProfile))).value)
         }
+    }
+
+    @Test
+    fun refeicoesNovasNosArquivos() {
+        // As seis chaves, com ou sem acento, e os nomes por extenso.
+        val food = ok(
+            FoodsJson.decode(
+                foodsJson("""{$base,"preco_porcao":1,"refeicoes":["Café","lanche_manha","almoço","lanche da tarde","JANTAR","ceia"]}"""),
+            ),
+        ).value.foods.single()
+        assertEquals(Meal.entries.toSet(), food.meals)
+        val named = ok(FoodsJson.decode(foodsJson("""{$base,"preco_porcao":1,"refeicoes":["cafe_da_manha","lanche_da_manha"]}"""))).value
+        assertEquals(setOf(Meal.CAFE, Meal.LANCHE_MANHA), named.foods.single().meals)
+        // Ida e volta com as chaves novas.
+        assertEquals(named, ok(FoodsJson.decode(FoodsJson.encode(named))).value)
+        assertTrue("\"cafe\", \"lanche_manha\"" in FoodsJson.encode(named).replace("\n", " ").replace(Regex(" +"), " "))
+        // Arquivo antigo, só com as três de antes, continua valendo como está escrito.
+        val old = ok(FoodsJson.decode(foodsJson("""{$base,"preco_porcao":1,"refeicoes":["almoco","lanche","jantar"]}"""))).value
+        assertEquals(Meal.LEGACY, old.foods.single().meals)
+        assertError(FoodsJson.decode(foodsJson("""{$base,"refeicoes":["brunch"]}""")), "brunch", "cafe", "ceia")
+    }
+
+    @Test
+    fun refeicoesDoPerfilNoBackup() {
+        val answers = BackupProfile(null, null, null, null, null, null, emptySet(), emptySet(), true)
+        // Cada escolha plausível vai e volta.
+        for (meals in listOf(setOf(Meal.ALMOCO, Meal.JANTAR), Meal.LEGACY, Meal.DEFAULT, Meal.entries.toSet())) {
+            val withMeals = backup.copy(profile = answers.copy(meals = meals))
+            val text = BackupJson.encode(withMeals)
+            val restored = ok(BackupJson.decode(text))
+            assertTrue(restored.warnings.none { "refeicoes" in it }, restored.warnings.toString())
+            assertEquals(withMeals, restored.value)
+            assertEquals(meals, restored.value.profile!!.mealsOrLegacy)
+        }
+        val text = BackupJson.encode(backup.copy(profile = answers.copy(meals = Meal.entries.toSet())))
+        assertTrue(
+            Regex("\"refeicoes\":\\s*\\[\\s*\"cafe\",\\s*\"lanche_manha\",\\s*\"almoco\",\\s*\"lanche\",\\s*\"jantar\",\\s*\"ceia\"")
+                .containsMatchIn(text.substringAfter("\"perfil\"")),
+            text.takeLast(400),
+        )
+        // Cardápio com as refeições novas também vai e volta.
+        val menu = Meal.entries.map { BackupMenuItem("2000-01-01", "ex_arroz", it, 1.0, locked = false, eaten = false) }
+        assertEquals(menu, ok(BackupJson.decode(BackupJson.encode(backup.copy(menu = menu)))).value.menu)
+
+        // Backup de antes da escolha: perfil sem o campo. Valem as três refeições de antes.
+        val old = ok(BackupJson.decode(BackupJson.encode(backup.copy(profile = answers))))
+        assertNull(old.value.profile!!.meals)
+        assertEquals(Meal.LEGACY, old.value.profile!!.mealsOrLegacy)
+        // Valor desconhecido vira aviso; com menos de duas válidas, vale a escolha padrão.
+        val at = text.indexOf("\"perfil\"")
+        val odd = ok(BackupJson.decode(text.take(at) + text.drop(at).replace(Regex("\"refeicoes\":\\s*\\[[^\\]]*\\]"), "\"refeicoes\": [\"brunch\", \"ceia\"]")))
+        assertTrue(odd.warnings.any { "brunch" in it }, odd.warnings.toString())
+        assertEquals(setOf(Meal.CEIA), odd.value.profile!!.meals)
+        assertEquals(Meal.DEFAULT, odd.value.profile!!.mealsOrLegacy)
     }
 
     @Test

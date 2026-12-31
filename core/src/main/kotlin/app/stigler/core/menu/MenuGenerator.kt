@@ -30,6 +30,8 @@ data class MenuRequest(
     val minPortionsIfUsed: Map<String, Double> = emptyMap(),
     /** Limites de variedade: no máximo N alimentos diferentes por conjunto. */
     val countLimits: List<CountLimit> = emptyList(),
+    /** Refeições que a pessoa faz: o dia é dividido só entre elas (ver [MealSplit]). */
+    val meals: Set<Meal> = Meal.DEFAULT,
 )
 
 /** Porções de um alimento em uma refeição. */
@@ -137,7 +139,7 @@ class MenuGenerator(private val solver: DietSolver) {
             is DietSolution.Failed -> MenuResult.Failed(solution.reason, solution.message)
             is DietSolution.Solved -> {
                 val portions = solution.portions.associate { it.foodId to it.portions }
-                val items = MealSplit.split(portions, byId).map { part ->
+                val items = MealSplit.split(portions, byId, request.meals).map { part ->
                     val food = byId.getValue(part.foodId)
                     MenuItem(
                         foodId = food.id,
@@ -163,6 +165,7 @@ class MenuGenerator(private val solver: DietSolver) {
     /** Mensagem do primeiro erro do pedido, ou `null`. O restante é conferido pelo solver. */
     private fun validate(request: MenuRequest, byId: Map<String, Food>): String? {
         if (byId.size != request.foods.size) return "Há alimentos com id repetido."
+        if (request.meals.isEmpty()) return "Nenhuma refeição escolhida."
         for (food in request.foods) {
             if (!(food.portionGrams > 0.0 && food.portionGrams.isFinite())) {
                 return "Porção inválida em \"${food.name}\"."
