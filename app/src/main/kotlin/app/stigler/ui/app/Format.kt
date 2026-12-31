@@ -78,7 +78,7 @@ internal fun Ray.toUi(): RayUi {
         else -> unit
     }
     val text = if (state == RayState.NO_DATA || amount == null) {
-        "${nutrient.name}: sem dado na tabela. O raio fica tracejado e não conta como zero."
+        "${nutrient.name}: sem dado na tabela. Não conta como zero."
     } else {
         val status = when (state) {
             RayState.CLOSED -> "meta fechada"

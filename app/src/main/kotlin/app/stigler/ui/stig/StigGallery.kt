@@ -335,14 +335,14 @@ private fun ColumnScope.HomeDemo(
             val missing = rays.count { it.fraction != null && !it.lit }
             val title = when {
                 selectedRay != null -> DemoRayNames.getOrElse(selectedRay) { rays[selectedRay].label }
-                missing > 0 -> "Faltam\n$missing raios"
-                else -> "Sol\ninteiro!"
+                missing > 0 -> "Faltam\n$missing metas"
+                else -> "Metas\nfechadas!"
             }
             val sub = when {
-                selectedRay != null && rays[selectedRay].fraction == null -> "Sem dado na tabela. O raio fica tracejado e não conta como zero."
+                selectedRay != null && rays[selectedRay].fraction == null -> "Sem dado na tabela. Não conta como zero."
                 selectedRay != null -> rays[selectedRay].description.substringAfter(": ")
                 full -> "Proteína batida e dia registrado. Falta o Treino A."
-                else -> "Segunda, dia de Treino A. Toque num raio para ver o nutriente."
+                else -> "Segunda, dia de Treino A. Toque numa meta para ver quanto falta."
             }
             DisplayText(title, fontSize = 56.sp)
             Text(sub, style = StigType.body.copy(fontSize = 14.5.sp), color = StigColors.ink, modifier = Modifier.padding(top = 8.dp).fillMaxWidth(0.86f))

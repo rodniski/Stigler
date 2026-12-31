@@ -44,10 +44,10 @@
     <string name="widget_sem_cardapio">Sem\ncardápio</string>
     <string name="widget_sem_cardapio_dica">Abra o Stigler para gerar o cardápio de hoje.</string>
     <string name="widget_dia_registrado">Dia\nregistrado</string>
-    <string name="widget_sol_inteiro">Sol inteiro: todas as metas fechadas.</string>
+    <string name="widget_sol_inteiro">Todas as metas fechadas.</string>
     <plurals name="widget_faltam_raios">
-        <item quantity="one">Falta %1$d raio.</item>
-        <item quantity="other">Faltam %1$d raios.</item>
+        <item quantity="one">Falta %1$d meta.</item>
+        <item quantity="other">Faltam %1$d metas.</item>
     </plurals>
     <string name="widget_mais">+%1$d</string>
     <string name="widget_proteina_rotulo">Proteína</string>

@@ -73,8 +73,8 @@ internal fun ColumnScope.HomeScreen(
                 !ui.hasFoods -> "Comece\npor aqui"
                 !ui.hasMenuToday -> "Sem\ncardápio"
                 ray != null -> ray.description.substringBefore(":")
-                missing > 0 -> if (missing == 1) "Falta\n1 raio" else "Faltam\n$missing raios"
-                else -> "Sol\ninteiro!"
+                missing > 0 -> if (missing == 1) "Falta\n1 meta" else "Faltam\n$missing metas"
+                else -> "Metas\nfechadas!"
             }
             val sub = when {
                 !ui.hasFoods -> "Responda umas perguntas rápidas e eu monto seu cardápio, suas compras e sua ficha."
@@ -83,7 +83,7 @@ internal fun ColumnScope.HomeScreen(
                 else -> buildString {
                     append(weekdayLong(ui.today))
                     if (workout != null) append(if (ui.workoutDoneToday) ", ${workout.name} feito" else ", dia de ${workout.name}")
-                    append(". Toque num raio para ver o nutriente.")
+                    append(". Toque numa meta para ver quanto falta.")
                 }
             }
             DisplayText(title, fontSize = if (ray != null) 44.sp else 56.sp)
