@@ -13,6 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.stigler.core.menu.Ray
+import app.stigler.core.menu.RayState
+import app.stigler.core.model.Nutrient
+import app.stigler.core.model.Nutrients
+import app.stigler.core.profile.ReferenceIntakes
+import app.stigler.ui.app.toUi
 import app.stigler.ui.theme.StigColors
 import app.stigler.ui.theme.StigType
 import app.stigler.ui.theme.StiglerTheme
@@ -153,6 +159,63 @@ class StigCapturasTest {
         c.motor.setSelected(10)
         c.anda(0.6f)
         c.grava("motor-inicio-raio-sem-dado")
+    }
+
+    /** Uma meta por nutriente do app, na ordem e com os nomes da tela. [fracao] `null` = sem dado. */
+    private fun todasAsMetas(fracao: (Nutrient) -> Float?): List<RayUi> = Nutrients.all.map { n ->
+        val f = fracao(n)
+        val estado = when {
+            f == null -> RayState.NO_DATA
+            f >= 1f -> RayState.CLOSED
+            else -> RayState.IN_PROGRESS
+        }
+        Ray(n, f?.let { it * 100.0 }, 100.0, null, f, estado, incomplete = false, tracked = ReferenceIntakes.isTracked(n.id)).toUi()
+    }
+
+    private fun cenaDeMetas(metas: List<RayUi>, cheio: Boolean = false): Cena {
+        val c = cena(StigMode.HOME, 345f, 577f, cheio)
+        c.motor.setRays(metas)
+        c.anda(0.8f)
+        return c
+    }
+
+    /** O leque com todas as metas do app: de manhã, com uma escolhida, no fim do dia e fechado. */
+    @Test
+    fun motorInicioComTodasAsMetas() {
+        // De manhã: nada fechado. Não cabe um nome por meta, então aparecem as famílias.
+        val manha = todasAsMetas { 0.12f + (it.name.length % 5) * 0.07f }
+        val c = cenaDeMetas(manha)
+        c.grava("motor-metas-manha")
+        // Uma meta escolhida no meio do leque, onde elas ficam mais juntas, e outra na ponta.
+        c.motor.setSelected(Nutrients.all.indexOf(Nutrients.VITAMIN_B12))
+        c.anda(0.6f)
+        c.grava("motor-metas-escolhida-b12")
+        c.motor.setSelected(0)
+        c.anda(0.6f)
+        c.grava("motor-metas-escolhida-kcal")
+        c.motor.setSelected(Nutrients.all.lastIndex)
+        c.anda(0.6f)
+        c.grava("motor-metas-escolhida-sodio")
+
+        // Meio do dia: metade fechada, e ainda faltam muitas para caber nome a nome.
+        val tarde = todasAsMetas { if (it.name.length % 2 == 0) 1f else 0.55f + (it.name.length % 4) * 0.1f }
+        cenaDeMetas(tarde).grava("motor-metas-tarde")
+
+        // Fim do dia: faltam poucas, e cada uma ganha o nome. Vitamina D é só acompanhada: não conta.
+        val faltam = setOf(Nutrients.FIBER, Nutrients.VITAMIN_E, Nutrients.MAGNESIUM, Nutrients.POTASSIUM, Nutrients.VITAMIN_D)
+        val noite = todasAsMetas { if (it in faltam) 0.7f else 1f }
+        cenaDeMetas(noite).grava("motor-metas-faltam-poucas")
+
+        // Duas metas vizinhas no alto do leque: o segundo nome sobe uma linha.
+        val vizinhas = setOf(Nutrients.FOLATE, Nutrients.VITAMIN_B12, Nutrients.VITAMIN_C)
+        cenaDeMetas(todasAsMetas { if (it in vizinhas) 0.6f else 1f }).grava("motor-metas-faltam-vizinhas")
+
+        // Sem dado: contorno tracejado, nunca uma haste vazia.
+        val semDado = setOf(Nutrients.FOLATE, Nutrients.VITAMIN_B12, Nutrients.VITAMIN_D, Nutrients.VITAMIN_E, Nutrients.VITAMIN_K, Nutrients.SELENIUM)
+        cenaDeMetas(todasAsMetas { if (it in semDado) null else 0.6f }).grava("motor-metas-sem-dado")
+
+        // Tudo fechado.
+        cenaDeMetas(todasAsMetas { 1f }, cheio = true).grava("motor-metas-fechadas")
     }
 
     @Test

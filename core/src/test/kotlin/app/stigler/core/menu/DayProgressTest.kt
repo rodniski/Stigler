@@ -103,4 +103,48 @@ class DayProgressTest {
         assertEquals(Meal.LANCHE, DayProgress.nextMeal(listOf(Meal.CEIA, Meal.LANCHE, Meal.JANTAR)))
         assertNull(DayProgress.nextMeal(emptyList()))
     }
+
+    @Test
+    fun `meta so acompanhada nao acusa o dia nem segura o dia fechado`() {
+        val d = Nutrients.VITAMIN_D
+        // Vitamina D é acompanhada: ficar abaixo do mínimo não é "fora da meta", mesmo com todo o dado.
+        assertEquals(emptyList(), DayProgress.offTargets(listOf(NutrientTotal(d.id, 3.0, 15.0, null, emptyList()))))
+        // Um teto vale para qualquer meta, acompanhada ou não.
+        val over = DayProgress.offTargets(listOf(NutrientTotal(d.id, 120.0, 15.0, 100.0, emptyList())))
+        assertEquals(listOf(true), over.map { it.above })
+        // E uma meta exigida com os mesmos números continua acusando.
+        assertEquals(1, DayProgress.offTargets(listOf(NutrientTotal(Nutrients.VITAMIN_E.id, 3.0, 15.0, null, emptyList()))).size)
+
+        val foods = listOf(food("x", PROTEIN to 50.0, d.id to 2.0)).associateBy { it.id }
+        val targets = listOf(NutrientConstraint(PROTEIN, min = 40.0), NutrientConstraint(d.id, min = 15.0))
+        val rays = DayProgress.rays(DayProgress.totals(mapOf("x" to 1.0), foods, targets), foods.keys, foods)
+        val (protein, vitaminD) = rays
+        assertFalse(protein.tracked)
+        assertTrue(vitaminD.tracked)
+        // O progresso aparece do mesmo jeito: 2 de 15, em andamento.
+        assertEquals(RayState.IN_PROGRESS, vitaminD.state)
+        assertEquals(2.0, vitaminD.amount)
+        assertEquals((2.0 / 15.0).toFloat(), vitaminD.fraction)
+        // Mas ela não conta como "falta", e o dia fecha sem ela.
+        assertFalse(vitaminD.pending)
+        assertTrue(DayProgress.full(rays))
+        // Só metas acompanhadas fechadas não fazem um dia fechado.
+        assertFalse(DayProgress.full(listOf(vitaminD.copy(state = RayState.CLOSED))))
+        // Meta exigida em andamento segura o dia; passar de um teto também, seja de qual meta for.
+        assertFalse(DayProgress.full(listOf(protein.copy(state = RayState.IN_PROGRESS), vitaminD)))
+        assertTrue(protein.copy(state = RayState.IN_PROGRESS).pending)
+        assertFalse(DayProgress.full(listOf(protein, vitaminD.copy(state = RayState.OVER))))
+    }
+
+    @Test
+    fun `meta acompanhada sem dado continua sem dado`() {
+        val d = Nutrients.VITAMIN_D
+        val foods = listOf(food("x", PROTEIN to 50.0, d.id to null)).associateBy { it.id }
+        val targets = listOf(NutrientConstraint(d.id, min = 15.0))
+        val ray = DayProgress.rays(DayProgress.totals(mapOf("x" to 1.0), foods, targets), foods.keys, foods).single()
+        assertEquals(RayState.NO_DATA, ray.state)
+        assertNull(ray.amount)
+        assertNull(ray.fraction)
+        assertTrue(ray.incomplete)
+    }
 }

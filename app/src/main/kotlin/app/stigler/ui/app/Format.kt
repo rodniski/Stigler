@@ -54,21 +54,47 @@ internal fun weekdayLong(date: LocalDate): String = when (date.dayOfWeek) {
     else -> "Domingo"
 }
 
+/** Nome de nutriente no meio de uma frase: só a inicial desce ("vitamina B12", "tiamina (B1)"). */
+internal fun inSentence(name: String): String = name.replaceFirstChar { it.lowercase(PT_BR) }
+
+/** "a, b e c"; passando de [limit] itens, "a, b, c e mais 2". */
+internal fun listInSentence(items: List<String>, limit: Int): String = when {
+    items.size > limit -> items.take(limit).joinToString(", ") + " e mais ${items.size - limit}"
+    items.size > 1 -> items.dropLast(1).joinToString(", ") + " e " + items.last()
+    else -> items.joinToString()
+}
+
 private val SHORT = mapOf(
     Nutrients.ENERGY.id to "kcal",
     Nutrients.PROTEIN.id to "Prot",
     Nutrients.CARBS.id to "Carb",
     Nutrients.FAT.id to "Gord",
     Nutrients.FIBER.id to "Fibra",
+    Nutrients.VITAMIN_A.id to "Vit A",
+    Nutrients.RETINOL.id to "Retinol",
+    Nutrients.THIAMIN.id to "B1",
+    Nutrients.RIBOFLAVIN.id to "B2",
+    Nutrients.NIACIN.id to "B3",
+    Nutrients.VITAMIN_B6.id to "B6",
+    Nutrients.FOLATE.id to "Folato",
+    Nutrients.VITAMIN_B12.id to "B12",
+    Nutrients.VITAMIN_C.id to "Vit C",
+    Nutrients.VITAMIN_D.id to "Vit D",
+    Nutrients.VITAMIN_E.id to "Vit E",
+    Nutrients.VITAMIN_K.id to "Vit K",
     Nutrients.CALCIUM.id to "Cálc",
     Nutrients.IRON.id to "Ferro",
-    Nutrients.VITAMIN_C.id to "Vit C",
-    Nutrients.SODIUM.id to "Sód",
+    Nutrients.MAGNESIUM.id to "Magn",
+    Nutrients.PHOSPHORUS.id to "Fósf",
+    Nutrients.POTASSIUM.id to "Potás",
     Nutrients.ZINC.id to "Zinco",
-    Nutrients.VITAMIN_K.id to "Vit K",
+    Nutrients.COPPER.id to "Cobre",
+    Nutrients.MANGANESE.id to "Mang",
+    Nutrients.SELENIUM.id to "Selên",
+    Nutrients.SODIUM.id to "Sód",
 )
 
-/** Raio do dia para a cena. Sem dado continua sem dado: a fração fica nula, nunca zero. */
+/** Meta do dia para a cena. Sem dado continua sem dado: a fração fica nula, nunca zero. */
 internal fun Ray.toUi(): RayUi {
     val unit = nutrient.unit
     val target = when {
@@ -83,7 +109,8 @@ internal fun Ray.toUi(): RayUi {
         val status = when (state) {
             RayState.CLOSED -> "meta fechada"
             RayState.OVER -> "acima do limite"
-            else -> "ainda não fechou"
+            // Meta só acompanhada: o cardápio não promete fechar, e a tela não cobra.
+            else -> if (tracked) "só para acompanhar: o cardápio não exige esse mínimo" else "ainda não fechou"
         }
         "${nutrient.name}: ${num(amount!!)} $target, $status" +
             if (incomplete) ". Algum alimento não tem esse dado, então é pelo menos isso." else ""
@@ -93,6 +120,8 @@ internal fun Ray.toUi(): RayUi {
         fraction = if (state == RayState.NO_DATA) null else fraction,
         lit = state == RayState.CLOSED,
         description = text,
+        pending = pending || state == RayState.OVER,
+        group = Nutrients.family(nutrient.id)?.label.orEmpty(),
     )
 }
 

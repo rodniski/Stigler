@@ -65,27 +65,61 @@ TACO_COLUNAS = {
     "carboidrato_g": ("I", "Carbo- idrato (g)"),
     "fibra_g": ("J", "Fibra Alimentar (g)"),
     "calcio_mg": ("L", "Cálcio (mg)"),
+    "magnesio_mg": ("M", "Magnésio (mg)"),
+    "manganes_mg": ("O", "Manganês (mg)"),
+    "fosforo_mg": ("P", "Fósforo (mg)"),
     "ferro_mg": ("Q", "Ferro (mg)"),
     "sodio_mg": ("R", "Sódio (mg)"),
+    "potassio_mg": ("S", "Potássio (mg)"),
+    "cobre_mg": ("T", "Cobre (mg)"),
     "zinco_mg": ("U", "Zinco (mg)"),
+    # "mcg" na planilha é micrograma (µg).
+    "retinol_ug": ("V", "Retinol (mcg)"),
+    "vitamina_a_ug": ("X", "RAE (mcg)"),
+    "tiamina_mg": ("Y", "Tiamina (mg)"),
+    "riboflavina_mg": ("Z", "Riboflavina (mg)"),
+    "vitamina_b6_mg": ("AA", "Piridoxina (mg)"),
+    "niacina_mg": ("AB", "Niacina (mg)"),
     "vitamina_c_mg": ("AC", "Vitamina C (mg)"),
 }
+# O que a TACO não mede e fica null em todo item dela: folato, vitaminas B12, D, E e K e selênio.
 XLSX = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 XLSX_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
-# Número do nutriente no SR Legacy -> (chave no app, unidade esperada na fonte).
+# Número do nutriente no SR Legacy -> (chave no app, unidade esperada na fonte, nome esperado na
+# fonte). A ordem é a de Nutrients.all, em core/model/Nutrient.kt. O nome é conferido para um
+# número trocado não passar: 320 é a vitamina A em equivalentes de atividade de retinol (RAE), 319 é
+# só o retinol (vitamina A pré-formada), 323 é o alfa-tocoferol, 328 é a vitamina D em µg (324 é a
+# mesma em UI), 435 é o folato em equivalentes de folato dietético (DFE) e 430 é a filoquinona.
+# Iodo não existe em nenhuma das duas fontes, por isso não está aqui.
 NUTRIENTES = [
-    ("208", "energia_kcal", "kcal"),
-    ("203", "proteina_g", "g"),
-    ("205", "carboidrato_g", "g"),
-    ("204", "gordura_g", "g"),
-    ("291", "fibra_g", "g"),
-    ("301", "calcio_mg", "mg"),
-    ("303", "ferro_mg", "mg"),
-    ("401", "vitamina_c_mg", "mg"),
-    ("307", "sodio_mg", "mg"),
-    ("309", "zinco_mg", "mg"),
-    ("430", "vitamina_k_ug", "µg"),
+    ("208", "energia_kcal", "kcal", "Energy"),
+    ("203", "proteina_g", "g", "Protein"),
+    ("205", "carboidrato_g", "g", "Carbohydrate, by difference"),
+    ("204", "gordura_g", "g", "Total lipid (fat)"),
+    ("291", "fibra_g", "g", "Fiber, total dietary"),
+    ("320", "vitamina_a_ug", "µg", "Vitamin A, RAE"),
+    ("319", "retinol_ug", "µg", "Retinol"),
+    ("404", "tiamina_mg", "mg", "Thiamin"),
+    ("405", "riboflavina_mg", "mg", "Riboflavin"),
+    ("406", "niacina_mg", "mg", "Niacin"),
+    ("415", "vitamina_b6_mg", "mg", "Vitamin B-6"),
+    ("435", "folato_ug", "µg", "Folate, DFE"),
+    ("418", "vitamina_b12_ug", "µg", "Vitamin B-12"),
+    ("401", "vitamina_c_mg", "mg", "Vitamin C, total ascorbic acid"),
+    ("328", "vitamina_d_ug", "µg", "Vitamin D (D2 + D3)"),
+    ("323", "vitamina_e_mg", "mg", "Vitamin E (alpha-tocopherol)"),
+    ("430", "vitamina_k_ug", "µg", "Vitamin K (phylloquinone)"),
+    ("301", "calcio_mg", "mg", "Calcium, Ca"),
+    ("303", "ferro_mg", "mg", "Iron, Fe"),
+    ("304", "magnesio_mg", "mg", "Magnesium, Mg"),
+    ("305", "fosforo_mg", "mg", "Phosphorus, P"),
+    ("306", "potassio_mg", "mg", "Potassium, K"),
+    ("309", "zinco_mg", "mg", "Zinc, Zn"),
+    ("312", "cobre_mg", "mg", "Copper, Cu"),
+    ("315", "manganes_mg", "mg", "Manganese, Mn"),
+    ("317", "selenio_ug", "µg", "Selenium, Se"),
+    ("307", "sodio_mg", "mg", "Sodium, Na"),
 ]
 
 # Nomes dos enums de core/model/FoodTags.kt e Food.kt, em minúsculas.
@@ -185,11 +219,11 @@ def carrega_taco(caminho):
 def nutrientes_da_taco(celulas, onde, erros):
     """Como nutrientes_por_100g. "NA", "*" e vazio viram None; "Tr" (traço) vira 0."""
     valores = {}
-    for _, chave, _ in NUTRIENTES:
+    for _, chave, _, _ in NUTRIENTES:
         coluna = TACO_COLUNAS.get(chave, (None, None))[0]
         lido = celulas.get(coluna, "")
         if lido in ("", "NA", "*"):
-            valores[chave] = None  # inclui a vitamina K, que a TACO não tem
+            valores[chave] = None  # inclui o que a TACO não tem (vitamina K, folato, selênio...)
         elif lido == "Tr":
             valores[chave] = Decimal(0)
         else:
@@ -228,15 +262,19 @@ def nutrientes_por_100g(item, onde, erros):
     encontrados = {}
     for registro in item.get("foodNutrients", []):
         nutriente = registro.get("nutrient", {})
-        encontrados[nutriente.get("number")] = (registro.get("amount"), nutriente.get("unitName"))
+        encontrados[nutriente.get("number")] = (
+            registro.get("amount"), nutriente.get("unitName"), nutriente.get("name"),
+        )
     valores = {}
-    for codigo, chave, unidade in NUTRIENTES:
-        quantidade, unidade_fonte = encontrados.get(codigo, (None, None))
+    for codigo, chave, unidade, nome in NUTRIENTES:
+        quantidade, unidade_fonte, nome_fonte = encontrados.get(codigo, (None, None, None))
         if quantidade is None:
             valores[chave] = None  # ausente na fonte = desconhecido, nunca zero
             continue
         if unidade_fonte != unidade:
             erros.append(f"{onde}: nutriente {codigo} veio em \"{unidade_fonte}\", esperado \"{unidade}\".")
+        if nome_fonte != nome:
+            erros.append(f"{onde}: o nutriente {codigo} se chama \"{nome_fonte}\" na fonte, esperado \"{nome}\".")
         quantidade = Decimal(quantidade)
         if quantidade < 0:
             erros.append(f"{onde}: nutriente {codigo} negativo na fonte ({quantidade}).")

@@ -289,8 +289,8 @@ class AppFluxoTest {
 
         // Base nova: só o alimento que faltava entra, e uma segunda passada não muda nada.
         baseCompleta = true
-        assertEquals(1, runBlocking { repo.syncBase() })
-        assertEquals(0, runBlocking { repo.syncBase() })
+        assertEquals(1, runBlocking { repo.syncBase() }.newFoods)
+        assertEquals(false, runBlocking { repo.syncBase() }.changed)
         // O banco em memória não é fechado aqui: a tela ainda o observa, e ele some com o teste.
     }
 }

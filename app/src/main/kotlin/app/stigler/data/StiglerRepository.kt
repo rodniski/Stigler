@@ -17,6 +17,7 @@ import app.stigler.core.menu.DayProgress
 import app.stigler.core.menu.MenuGenerator
 import app.stigler.core.menu.MenuRequest
 import app.stigler.core.menu.MenuResult
+import app.stigler.core.foods.BaseUpgrade
 import app.stigler.core.foods.FoodBase
 import app.stigler.core.menu.InfeasibilityDiagnosis
 import app.stigler.core.menu.MenuShape
@@ -26,6 +27,7 @@ import app.stigler.core.profile.Goal
 import app.stigler.core.profile.MenuStyle
 import app.stigler.core.profile.Profile
 import app.stigler.core.profile.ProfileFilter
+import app.stigler.core.profile.ReferenceIntakes
 import app.stigler.core.profile.Sex
 import app.stigler.core.profile.TargetCalculator
 import app.stigler.core.profile.TargetPlan
@@ -75,6 +77,20 @@ data class GenerateOutcome(
 ) {
     val ok: Boolean get() = failure == null && infeasibleDays == 0 && generatedDays > 0
 }
+
+/**
+ * O que [StiglerRepository.syncBase] acrescentou ao aparelho.
+ *
+ * @property newFoods alimentos da base que não existiam.
+ * @property filledNutrients valores de nutriente acrescentados a alimentos da base já instalados.
+ * @property newTargets metas acrescentadas (nutrientes que ainda não tinham meta).
+ */
+data class BaseSync(val newFoods: Int = 0, val filledNutrients: Int = 0, val newTargets: Int = 0) {
+    val changed: Boolean get() = newFoods > 0 || filledNutrients > 0 || newTargets > 0
+}
+
+/** Resultado de [StiglerRepository.bringUpToDate]. [menu] `null` = o cardápio não precisou ser refeito. */
+data class UpgradeOutcome(val sync: BaseSync, val menu: GenerateOutcome?)
 
 /** Resultado de montar o plano inteiro a partir do perfil. */
 data class SetupOutcome(val menu: GenerateOutcome, val workouts: Int, val weekCost: Double?)
@@ -165,9 +181,10 @@ class StiglerRepository(
             "stigler.alimentos" -> when (val r = FoodsJson.decode(text)) {
                 is ImportResult.Ok -> {
                     replaceFoods(r.value)
+                    val upgrade = bringUpToDate()
                     ImportOutcome.Done(
                         "${r.value.foods.size} alimentos e ${r.value.targets.size} metas importados." +
-                            if (r.value.example) " São dados de exemplo." else "",
+                            (if (r.value.example) " São dados de exemplo." else "") + upgradeNote(upgrade),
                         r.warnings,
                     )
                 }
@@ -183,13 +200,23 @@ class StiglerRepository(
             "stigler.backup" -> when (val r = BackupJson.decode(text)) {
                 is ImportResult.Ok -> {
                     restore(r.value)
-                    ImportOutcome.Done("Backup de ${r.value.exportedAt.take(10)} restaurado.", r.warnings)
+                    // Backup de versão antiga do app: chega sem os nutrientes e as metas mais novos.
+                    val upgrade = bringUpToDate()
+                    ImportOutcome.Done("Backup de ${r.value.exportedAt.take(10)} restaurado." + upgradeNote(upgrade), r.warnings)
                 }
                 is ImportResult.Error -> ImportOutcome.Rejected(r.message)
             }
             null -> ImportOutcome.Rejected("Não achei o campo \"formato\". O arquivo é um JSON do Stigler?")
             else -> ImportOutcome.Rejected("Formato \"$format\" não é conhecido por esta versão do app.")
         }
+    }
+
+    /** Frase para juntar à mensagem de importação quando o arquivo era de antes das metas novas. */
+    private fun upgradeNote(upgrade: UpgradeOutcome): String = when {
+        upgrade.sync.newTargets == 0 -> ""
+        upgrade.menu == null -> " O arquivo é de antes das metas novas de vitaminas e minerais: elas foram acrescentadas."
+        else -> " O arquivo é de antes das metas novas de vitaminas e minerais: elas foram acrescentadas, e os dias " +
+            "sem refeição registrada foram refeitos."
     }
 
     /** Carrega os alimentos e a ficha de exemplo (fictícios e marcados como exemplo). */
@@ -213,26 +240,62 @@ class StiglerRepository(
     }
 
     /**
-     * Traz para o aparelho os alimentos que entraram na base embarcada depois da instalação.
-     * Só acrescenta: nada do que já está no app (preço, banido, nutrientes) é alterado. Não faz
-     * nada se o app não usa a base (vazio, só exemplo ou só alimentos importados).
+     * Traz para o aparelho o que entrou na base embarcada e nas metas depois da instalação:
      *
-     * @return quantos alimentos entraram.
+     * - alimentos da base que não existiam;
+     * - nutrientes que a base passou a ter, nos alimentos da base já instalados (o mesmo item, pela
+     *   fonte e pela porção; ver [BaseUpgrade.isSameItem]);
+     * - metas dos nutrientes que ainda não tinham meta, calculadas pelo perfil, se o onboarding já
+     *   terminou.
+     *
+     * Só acrescenta: preço, banido, travado, valor de nutriente já gravado, metas que já existem e
+     * alimentos importados pela pessoa ficam como estão. Rodar de novo não muda nada. Não faz nada
+     * se o app não usa a base (vazio, só exemplo ou só alimentos importados). Não mexe no cardápio:
+     * isso é com [bringUpToDate].
      */
-    suspend fun syncBase(): Int = withContext(Dispatchers.Default) {
+    suspend fun syncBase(): BaseSync = withContext(Dispatchers.Default) {
         val current = dao.foods()
-        if (current.isEmpty() || current.all { it.example }) return@withContext 0
+        if (current.isEmpty() || current.all { it.example }) return@withContext BaseSync()
         val base = baseFoods()
         val have = current.map { it.id }.toSet()
-        if (base.none { it.id in have }) return@withContext 0
+        if (base.none { it.id in have }) return@withContext BaseSync()
+
         val missing = base.filter { it.id !in have }
-        if (missing.isEmpty()) return@withContext 0
+        val fills = BaseUpgrade.missingNutrients(toFoods(current, dao.foodNutrients()), base)
+        val profile = dao.profile()
+        val stored = dao.targets()
+        val targets = if (profile?.done == true && stored.isNotEmpty()) {
+            BaseUpgrade.withMissingTargets(stored.map(::toConstraint), plan(profile).targets)
+        } else {
+            null
+        }
+        if (missing.isEmpty() && fills.isEmpty() && targets == null) return@withContext BaseSync()
+
         val next = (current.maxOfOrNull { it.position } ?: -1) + 1
         db.withWriteTransaction {
-            dao.insertFoods(missing.mapIndexed { i, f -> toEntity(f, next + i, example = false, banned = false) })
-            dao.insertFoodNutrients(missing.flatMap(::toNutrientEntities))
+            if (missing.isNotEmpty()) {
+                dao.insertFoods(missing.mapIndexed { i, f -> toEntity(f, next + i, example = false, banned = false) })
+                dao.insertFoodNutrients(missing.flatMap(::toNutrientEntities))
+            }
+            if (fills.isNotEmpty()) dao.insertFoodNutrients(fills.map { FoodNutrientEntity(it.foodId, it.nutrient.value, it.amount) })
+            // Só a posição das metas antigas muda, para as novas entrarem na ordem da tela.
+            if (targets != null) dao.insertTargets(targets.mapIndexed { i, t -> TargetEntity(t.nutrient.value, t.min, t.max, i) })
         }
-        missing.size
+        BaseSync(missing.size, fills.size, targets?.let { it.size - stored.size } ?: 0)
+    }
+
+    /**
+     * [syncBase] e, se entraram metas novas, o cardápio de [days] dias a partir de [date] refeito
+     * pela regra de sempre: dia que já tem refeição registrada fica como está. Sem meta nova, o
+     * cardápio não é tocado. [onRegenerate] é chamado logo antes de refazer, para a tela avisar que
+     * está ocupada.
+     */
+    suspend fun bringUpToDate(date: LocalDate = today(), days: Int = 7, onRegenerate: () -> Unit = {}): UpgradeOutcome {
+        val sync = syncBase()
+        val hasMenu = sync.newTargets > 0 && dao.menu(date.toString(), date.plusDays(days - 1L).toString()).isNotEmpty()
+        if (!hasMenu) return UpgradeOutcome(sync, null)
+        onRegenerate()
+        return UpgradeOutcome(sync, generate(date, days, diagnose = true))
     }
 
     private val STAPLES = setOf(FoodGroup.CEREAIS, FoodGroup.TUBERCULOS, FoodGroup.LEGUMINOSAS)
@@ -367,7 +430,8 @@ class StiglerRepository(
         // Alergia e "não como" tiram o alimento antes de o solver ver; os limites por grupo
         // entram como metas a mais, só para a conta, e não são gravados.
         val allFoods = ProfileFilter.allowed(toFoods(dao.foods(), dao.foodNutrients()), profile)
-        val realTargets = dao.targets().map(::toConstraint)
+        // O solver só recebe o que ele tem de cumprir: o mínimo das metas acompanhadas fica de fora.
+        val realTargets = ReferenceIntakes.solverTargets(dao.targets().map(::toConstraint))
         if (allFoods.isEmpty() || realTargets.isEmpty()) {
             return@withContext GenerateOutcome(0, 0, 0, "Sem alimentos ou sem metas: refaça as perguntas em Ajustes.", emptyList())
         }

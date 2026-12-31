@@ -83,6 +83,10 @@ enum class StigMode {
  *   vira um contorno tracejado. Nunca use 0 para "não sei"; zero é um valor medido.
  * @param lit meta fechada: o raio fica amarelo e um pouco mais gordo.
  * @param description texto lido pelo leitor de tela ("Proteína: 126 de 190 g, em andamento").
+ * @param pending a meta ainda conta como "falta": tem dado, não fechou e o cardápio promete
+ *   fechá-la. Meta só acompanhada (vitamina D, por exemplo) não fica pendente.
+ * @param group família da meta ("Vitaminas"). Metas vizinhas da mesma família ficam juntas no
+ *   leque, com uma folga entre uma família e a outra; vazio = sem família.
  */
 @Immutable
 data class RayUi(
@@ -90,6 +94,8 @@ data class RayUi(
     val fraction: Float?,
     val lit: Boolean,
     val description: String = label,
+    val pending: Boolean = fraction != null && !lit,
+    val group: String = "",
 )
 
 /**
@@ -417,9 +423,9 @@ private fun StigSemantics(
     val cx = size.width / 2f
     val cy = stageBounds.bottom - r * 0.35f
     if (mode == StigMode.HOME) {
+        val degrees = remember(rays) { StigEngine.fanDegrees(rays.map { it.group }) }
         rays.forEachIndexed { i, ray ->
-            val deg = if (rays.size <= 1) 90f else StigEngine.A1 - (StigEngine.A1 - StigEngine.A0) * i / (rays.size - 1)
-            val a = deg * PI.toFloat() / 180f
+            val a = degrees[i] * PI.toFloat() / 180f
             val x = cx + cos(a) * r * 1.38f
             val y = cy - sin(a) * r * 1.38f
             val isSelected = selectedRay == i

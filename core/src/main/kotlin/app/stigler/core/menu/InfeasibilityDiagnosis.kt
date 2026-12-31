@@ -43,6 +43,16 @@ data class Diagnosis(val blocking: List<BlockingLimit>, val summary: String)
  * 3. Se forem mais de dois, ou a análise não fechar, a resposta é [Side.FOODS]: a combinação dos
  *    alimentos disponíveis não fecha as metas, com a contagem de alimentos com preço que sobraram.
  *
+ * Com dezenas de limites (as metas de vitaminas e minerais mais os limites por grupo), testar um
+ * por um não caberia no teto de resoluções. Por isso os dois passos testam os limites em blocos,
+ * dividindo ao meio: soltar mais limites nunca torna o pedido menos viável, então, se soltar um
+ * bloco inteiro não destrava, nenhum limite dele destrava sozinho (passo 1); e, se devolver um
+ * bloco inteiro ainda fecha, nenhum limite dele precisa mudar (passo 2). O resultado é o mesmo de
+ * testar um por um, com muito menos resoluções.
+ *
+ * Só entram os limites que o gerador exige: o mínimo de uma meta que o app só acompanha
+ * ([app.stigler.core.profile.TargetRole.TRACKED]) já não está no pedido e nunca é apontado.
+ *
  * Custo: no máximo [MAX_SOLVES] resoluções, cada uma com no máximo [SOLVE_TIME_LIMIT_MILLIS]. É
  * bloqueante, como o solver: chame fora da thread principal. Uma resolução que estoura o tempo
  * conta como "não destravou"; a análise nunca diz que um limite trava sem ter visto o pedido
@@ -88,8 +98,8 @@ object InfeasibilityDiagnosis {
             )
         }
 
-        // 1. Um limite por vez.
-        val single = limits.filter { probe.hasBudget() && probe.outcome(setOf(it)) == Outcome.FEASIBLE }
+        // 1. Um limite por vez (em blocos: ver a explicação da classe).
+        val single = singleBlockers(limits, probe)
         if (single.size == 1) return single(single[0])
         if (single.size > 1) {
             val summary = "Estes limites não fecham juntos com os alimentos disponíveis: " +
@@ -125,19 +135,61 @@ object InfeasibilityDiagnosis {
     }
 
     /**
+     * Os limites que, soltos sozinhos, tornam o pedido viável, na ordem de [limits]. Um bloco que,
+     * solto inteiro, não destrava é descartado de uma vez; o que destrava é dividido ao meio até
+     * sobrar um limite só, que então foi visto destravar sozinho.
+     */
+    private fun singleBlockers(limits: List<Limit>, probe: Probe): List<Limit> {
+        val found = ArrayList<Limit>()
+        fun search(block: List<Limit>) {
+            if (block.isEmpty() || !probe.hasBudget()) return
+            if (probe.outcome(block.toSet()) != Outcome.FEASIBLE) return
+            if (block.size == 1) {
+                found += block[0]
+                return
+            }
+            val half = block.size / 2
+            search(block.subList(0, half))
+            search(block.subList(half, block.size))
+        }
+        // Dois blocos na largada: o pedido inteiro solto quase sempre fecha e não diria nada.
+        val half = (limits.size + 1) / 2
+        search(limits.subList(0, half))
+        search(limits.subList(half, limits.size))
+        return found
+    }
+
+    /**
      * Um conjunto mínimo de limites que, soltos juntos, tornam o pedido viável: devolver qualquer
      * um deles ao pedido o torna inviável de novo. `null` se nem com todos soltos há cardápio
      * comprovado, ou se as resoluções acabaram antes de testar todos.
      */
     private fun minimalRelaxation(limits: List<Limit>, probe: Probe): List<Limit>? {
         if (!probe.hasBudget() || probe.outcome(limits.toSet()) != Outcome.FEASIBLE) return null
-        val relaxed = limits.toMutableList()
-        for (limit in limits) {
-            if (!probe.hasBudget()) return null
-            // Devolve este limite ao pedido: se ainda fecha, ele não precisa mudar.
-            if (probe.outcome(relaxed.toSet() - limit) == Outcome.FEASIBLE) relaxed -= limit
+        val relaxed = LinkedHashSet(limits)
+        var complete = true
+
+        // Devolve o bloco ao pedido: se ainda fecha, nenhum limite dele precisa mudar. Senão,
+        // divide; um limite que sozinho não pode ser devolvido continua solto.
+        fun restore(block: List<Limit>) {
+            if (block.isEmpty()) return
+            if (!probe.hasBudget()) {
+                complete = false
+                return
+            }
+            if (probe.outcome(relaxed - block.toSet()) == Outcome.FEASIBLE) {
+                relaxed -= block.toSet()
+                return
+            }
+            if (block.size == 1) return
+            val half = block.size / 2
+            restore(block.subList(0, half))
+            restore(block.subList(half, block.size))
         }
-        return relaxed
+        val half = (limits.size + 1) / 2
+        restore(limits.subList(0, half))
+        restore(limits.subList(half, limits.size))
+        return if (complete) limits.filter { it in relaxed } else null
     }
 
     /** Resolve cópias do pedido, contando as resoluções. */

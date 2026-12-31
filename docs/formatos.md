@@ -36,11 +36,25 @@ Exemplo completo: [exemplo-alimentos.json](exemplo-alimentos.json).
   continua valendo: se serve no `lanche`, o app o aceita também no lanche da manhã e, conforme o
   `grupo`, no café da manhã e na ceia. Quem nomeia uma das refeições novas é levado ao pé da letra.
 - `max_porcoes_dia`: ausente = sem limite.
-- Os valores de `nutrientes` são **por porção**. Chaves: `energia_kcal`, `proteina_g`,
-  `carboidrato_g`, `gordura_g`, `fibra_g`, `calcio_mg`, `ferro_mg`, `vitamina_c_mg`, `sodio_mg`,
-  `zinco_mg`, `vitamina_k_ug`.
+- Os valores de `nutrientes` são **por porção**. Chaves:
+  - energia e macronutrientes: `energia_kcal`, `proteina_g`, `carboidrato_g`, `gordura_g`,
+    `fibra_g`;
+  - vitaminas: `vitamina_a_ug` (em equivalentes de retinol, RAE), `retinol_ug` (a vitamina A já
+    pronta), `tiamina_mg`, `riboflavina_mg`, `niacina_mg` (só a niacina pronta), `vitamina_b6_mg`,
+    `folato_ug` (em equivalentes de folato, DFE), `vitamina_b12_ug`, `vitamina_c_mg`,
+    `vitamina_d_ug` (D2 + D3), `vitamina_e_mg` (alfa-tocoferol), `vitamina_k_ug` (filoquinona);
+  - minerais: `calcio_mg`, `ferro_mg`, `magnesio_mg`, `fosforo_mg`, `potassio_mg`, `zinco_mg`,
+    `cobre_mg`, `manganes_mg`, `selenio_ug`, `sodio_mg`.
+
+  Nenhuma chave é obrigatória. Arquivo feito antes de o app ter todas elas (só com as onze
+  primeiras: energia, macronutrientes, fibra, cálcio, ferro, vitamina C, sódio, zinco e vitamina K)
+  continua sendo lido: o que falta fica desconhecido, e os alimentos da base embarcada são
+  completados pelo app. Iodo não tem chave: nenhuma das fontes da base traz o dado.
 - `metas`: por dia, com `min` e/ou `max`. O gerador nunca afrouxa uma meta: se não houver
-  cardápio possível, ele avisa.
+  cardápio possível, ele avisa. Duas metas são só acompanhadas, `vitamina_d_ug` e `niacina_mg`: o
+  app mostra o progresso, mas o gerador não exige o `min` delas (o `max`, se houver, vale). Arquivo
+  sem as metas das vitaminas e dos minerais mais novos recebe as que faltam, calculadas pelas
+  respostas das perguntas iniciais; as metas que estão no arquivo não são alteradas.
 
 Campos opcionais de cada alimento (ausentes = não informados):
 

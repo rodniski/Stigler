@@ -6,6 +6,7 @@ import app.stigler.core.menu.MenuResult
 import app.stigler.core.model.Allergen
 import app.stigler.core.model.Food
 import app.stigler.core.model.FoodGroup
+import app.stigler.core.model.Nutrient
 import app.stigler.core.model.Nutrients
 import app.stigler.core.solver.NutrientConstraint
 import app.stigler.core.solver.OjAlgoDietSolver
@@ -121,8 +122,17 @@ class FoodBaseTest {
     @Test
     fun tacoSemDadoFicaNulo() {
         val taco = foods.filter { it.source?.name == FoodBase.TACO_NAME }
-        // A TACO não tem vitamina K.
-        taco.forEach { assertNull(it.nutrients.getValue(Nutrients.VITAMIN_K.id), it.id) }
+        // A TACO não tem vitamina K, folato, B12, D, E nem selênio: sem dado, nunca zero.
+        val absent = listOf(
+            Nutrients.VITAMIN_K, Nutrients.FOLATE, Nutrients.VITAMIN_B12, Nutrients.VITAMIN_D, Nutrients.VITAMIN_E, Nutrients.SELENIUM,
+        )
+        taco.forEach { food -> absent.forEach { assertNull(food.nutrients.getValue(it.id), "${it.name} de ${food.id}") } }
+        // E tem, em todos os itens escolhidos, os minerais e as vitaminas B que ela analisa.
+        val present = listOf(
+            Nutrients.MAGNESIUM, Nutrients.PHOSPHORUS, Nutrients.POTASSIUM, Nutrients.COPPER, Nutrients.MANGANESE,
+            Nutrients.THIAMIN, Nutrients.RIBOFLAVIN, Nutrients.NIACIN, Nutrients.VITAMIN_B6,
+        )
+        taco.forEach { food -> present.forEach { assertNotNull(food.nutrients.getValue(it.id), "${it.name} de ${food.id}") } }
         // "NA" e célula vazia na planilha viram nulo: fibra e vitamina C das carnes, por exemplo.
         val beef = taco.first { it.id == "taco_contra_file_grelhado" }
         assertNull(beef.nutrients.getValue(Nutrients.FIBER.id))
@@ -169,6 +179,31 @@ class FoodBaseTest {
         }
         Allergen.entries.filter { it != Allergen.CRUSTACEOS }.forEach { allergen ->
             assertTrue(foods.any { allergen in it.allergens }, "Nenhum alimento marcado com $allergen.")
+        }
+    }
+
+    @Test
+    fun vitaminasEMineraisVemDaFonteComValoresPlausiveis() {
+        val byId = foods.associateBy { it.id }
+        fun value(food: String, nutrient: Nutrient): Double = assertNotNull(byId.getValue(food).nutrients[nutrient.id], "$food ${nutrient.name}")
+        // Valores por porção, conferidos contra o arquivo da fonte (USDA SR Legacy, por 100 g × porção,
+        // com quatro algarismos significativos).
+        // Fígado bovino, porção de 25 g: 7.730 µg de retinol por 100 g.
+        assertEquals(1932.0, value("figado_bovino_na_frigideira", Nutrients.RETINOL))
+        // Castanha-do-pará, porção de 5 g: 1.920 µg de selênio por 100 g.
+        assertEquals(96.0, value("castanha_do_para", Nutrients.SELENIUM))
+        // Semente de girassol, porção de 10 g: 35,2 mg de vitamina E por 100 g.
+        assertEquals(3.52, value("semente_de_girassol", Nutrients.VITAMIN_E))
+        // Retinol nunca passa da vitamina A total (RAE), a menos de arredondamento.
+        for (food in foods) {
+            val a = food.nutrients[Nutrients.VITAMIN_A.id] ?: continue
+            val retinol = food.nutrients[Nutrients.RETINOL.id] ?: continue
+            assertTrue(retinol <= a * 1.02 + 0.5, "${food.id}: retinol $retinol > vitamina A $a")
+        }
+        // Cada nutriente novo tem dado na maior parte da base: senão a meta não teria como fechar.
+        for (nutrient in Nutrients.all) {
+            val known = foods.count { it.nutrients[nutrient.id] != null }
+            assertTrue(known >= foods.size * 0.7, "${nutrient.name}: só $known de ${foods.size} com dado")
         }
     }
 

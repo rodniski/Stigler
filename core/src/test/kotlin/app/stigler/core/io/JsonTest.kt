@@ -279,6 +279,67 @@ class JsonTest {
         }
     }
 
+    /** Um backup como o app gravava antes das vitaminas e minerais novos: onze nutrientes, onze metas. */
+    private val oldBackup = """
+        {"formato": "stigler.backup", "versao": 1,
+         "exportado_em": "2000-01-01T12:00:00Z", "versao_app": "0.0-exemplo",
+         "alimentos": [
+           {"id": "ex_arroz", "nome": "Arroz de exemplo", "porcao_g": 100, "preco_porcao": 0.5,
+            "nutrientes": {"energia_kcal": 130, "proteina_g": 2.5, "carboidrato_g": 28, "gordura_g": 0.2,
+                           "fibra_g": 1.6, "calcio_mg": 4, "ferro_mg": 0.1, "vitamina_c_mg": null,
+                           "sodio_mg": 1, "zinco_mg": 0.5, "vitamina_k_ug": null}}],
+         "metas": [
+           {"nutriente": "energia_kcal", "min": 1900, "max": 2100}, {"nutriente": "proteina_g", "min": 120},
+           {"nutriente": "carboidrato_g", "min": 130}, {"nutriente": "gordura_g", "min": 44, "max": 78},
+           {"nutriente": "fibra_g", "min": 28}, {"nutriente": "calcio_mg", "min": 1000, "max": 2500},
+           {"nutriente": "ferro_mg", "min": 8, "max": 45}, {"nutriente": "vitamina_c_mg", "min": 90, "max": 2000},
+           {"nutriente": "sodio_mg", "max": 2300}, {"nutriente": "zinco_mg", "min": 11, "max": 40},
+           {"nutriente": "vitamina_k_ug", "min": 120}],
+         "banidos": ["ex_arroz"], "ficha": null,
+         "cardapio": [{"data": "2000-01-01", "alimento": "ex_arroz", "refeicao": "almoco",
+                       "porcoes": 2, "travado": false, "comido": true}],
+         "sessoes": [], "pesos": [], "xp": []}
+    """.trimIndent()
+
+    @Test
+    fun backupDeAntesDosNutrientesNovosContinuaSendoLido() {
+        val result = ok(BackupJson.decode(oldBackup))
+        assertTrue(result.warnings.isEmpty(), result.warnings.toString())
+        val food = result.value.foods.single()
+        // O que o arquivo não traz fica desconhecido: nem a chave aparece, e nada vira zero.
+        assertEquals(11, food.nutrients.size)
+        assertNull(food.nutrients[NutrientId("magnesio_mg")])
+        assertTrue(NutrientId("magnesio_mg") !in food.nutrients)
+        assertNull(food.nutrients.getValue(NutrientId("vitamina_c_mg")))
+        assertEquals(11, result.value.targets.size)
+        assertEquals(setOf("ex_arroz"), result.value.banned)
+        assertEquals(1, result.value.menu.size)
+        // Gravar de novo e ler dá o mesmo backup.
+        assertEquals(result.value, ok(BackupJson.decode(BackupJson.encode(result.value))).value)
+    }
+
+    @Test
+    fun nutrientesNovosVaoEVoltamSemAviso() {
+        val keys = app.stigler.core.model.Nutrients.all.map { it.id.value }
+        assertEquals(27, keys.size)
+        // Um valor por chave, com um desconhecido no meio.
+        val values = keys.mapIndexed { i, key -> "\"$key\": ${if (key == "selenio_ug") "null" else "${i + 0.5}"}" }.joinToString(", ")
+        val targets = """[{"nutriente":"vitamina_d_ug","min":15},{"nutriente":"retinol_ug","max":3000},{"nutriente":"vitamina_b12_ug","min":2.4}]"""
+        val result = ok(FoodsJson.decode(foodsJson("""{$base,"preco_porcao":1,"nutrientes":{$values}}""", targets)))
+        assertTrue(result.warnings.isEmpty(), result.warnings.toString())
+        val food = result.value.foods.single()
+        assertEquals(keys.toSet(), food.nutrients.keys.map { it.value }.toSet())
+        assertNull(food.nutrients.getValue(NutrientId("selenio_ug")))
+        assertEquals(0.5, food.nutrients.getValue(NutrientId("energia_kcal")))
+        assertEquals(2.4, result.value.targets.last().min)
+        assertEquals(result.value, ok(FoodsJson.decode(FoodsJson.encode(result.value))).value)
+        // A base embarcada inteira, com todos os nutrientes, vai e volta pelo backup sem aviso.
+        val whole = backup.copy(foods = FoodBase.load())
+        val again = ok(BackupJson.decode(BackupJson.encode(whole)))
+        assertTrue(again.warnings.isEmpty(), again.warnings.toString())
+        assertEquals(whole, again.value)
+    }
+
     @Test
     fun refeicoesNovasNosArquivos() {
         // As seis chaves, com ou sem acento, e os nomes por extenso.

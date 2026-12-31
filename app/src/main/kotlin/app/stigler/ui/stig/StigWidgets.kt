@@ -85,9 +85,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stigler.ui.theme.StigColors
 import app.stigler.ui.theme.StigType
-import java.util.Locale
-
-private val PtBr = Locale.forLanguageTag("pt-BR")
 
 /**
  * Toque com a resposta do protótipo: o controle encolhe um pouco ao ser apertado (sem onda de
@@ -145,8 +142,7 @@ fun DisplayText(
     maxLines: Int = Int.MAX_VALUE,
 ) {
     Text(
-        // Tudo em caixa alta, menos a unidade de gramas depois de um número ("75 g").
-        text = text.uppercase(PtBr).replace(Regex("(?<=\\d) G$"), " g"),
+        text = displayCase(text),
         modifier = modifier.semantics { heading() },
         style = StigType.display.copy(fontSize = fontSize),
         color = color,
@@ -758,8 +754,7 @@ fun StatTile(
             .semantics(mergeDescendants = true) { },
     ) {
         Text(
-            // A unidade de gramas fica minúscula ("164 g"), como no resto do app.
-            value.uppercase(PtBr).replace(Regex("(?<=\\d) G$"), " g"),
+            displayCase(value),
             // Valor comprido (ex.: "R$ 118,98") encolhe para caber no cartão, em vez de cortar.
             style = StigType.display.copy(
                 fontSize = when {

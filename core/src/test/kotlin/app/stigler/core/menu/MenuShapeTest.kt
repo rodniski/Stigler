@@ -7,6 +7,7 @@ import app.stigler.core.profile.Goal
 import app.stigler.core.profile.MenuStyle
 import app.stigler.core.profile.Profile
 import app.stigler.core.profile.ProfileFilter
+import app.stigler.core.profile.ReferenceIntakes
 import app.stigler.core.profile.Sex
 import app.stigler.core.profile.TargetCalculator
 import app.stigler.core.solver.NutrientConstraint
@@ -43,7 +44,8 @@ class MenuShapeTest {
     private fun check(profile: Profile) {
         val plan = TargetCalculator.calculate(profile, today)
         val foods = ProfileFilter.allowed(FoodBase.load(), profile)
-        val (shaped, targets) = MenuShape.apply(foods, plan.targets, profile.menuStyle)
+        // O gerador só recebe o que tem de cumprir, como no app: o mínimo das metas acompanhadas fica de fora.
+        val (shaped, targets) = MenuShape.apply(foods, ReferenceIntakes.solverTargets(plan.targets), profile.menuStyle)
         val structure = MenuShape.structure(shaped)
         val outcome = MenuGenerator(OjAlgoDietSolver()).generateShaped(
             MenuRequest(shaped, targets, timeLimitMillis = 20_000, minPortionsIfUsed = structure.minPortionsIfUsed, countLimits = structure.countLimits),
@@ -116,7 +118,7 @@ class MenuShapeTest {
         val meat = setOf(FoodGroup.CARNE_BOVINA, FoodGroup.CARNE_SUINA, FoodGroup.AVES, FoodGroup.MIUDOS, FoodGroup.PEIXES)
         val profile = Profile(70.0, 172.0, LocalDate.of(1990, 5, 1), Sex.FEMALE, Goal.LOSE_FAT, 3, avoidedGroups = meat)
         val plan = TargetCalculator.calculate(profile, today)
-        val (shaped, targets) = MenuShape.apply(ProfileFilter.allowed(FoodBase.load(), profile), plan.targets)
+        val (shaped, targets) = MenuShape.apply(ProfileFilter.allowed(FoodBase.load(), profile), ReferenceIntakes.solverTargets(plan.targets))
         val request = MenuRequest(shaped, targets)
         assertTrue(MenuGenerator(OjAlgoDietSolver()).generate(request) is MenuResult.Infeasible)
         val diagnosis = InfeasibilityDiagnosis.diagnose(request, OjAlgoDietSolver())
