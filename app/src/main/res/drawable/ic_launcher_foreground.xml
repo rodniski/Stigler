@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- O Stig como aparece na primeira tela: a cúpula saindo do chão, olhos, bochechas e sorriso.
+         O rosto fica dentro da zona segura (círculo de 66 dp); o corpo vai até a borda de propósito. -->
+    <path
+        android:fillColor="#EB5B30"
+        android:pathData="M-4,71.5L15.25,71.5C27,71.5 29,67 29,61.5L29,56A25,25 0 0,1 79,56L79,61.5C79,67 81,71.5 92.75,71.5L112,71.5L112,112L-4,112z" />
+    <path
+        android:fillColor="#F57F55"
+        android:pathData="M33,56.5a3.5,2.25 0 1,0 7,0a3.5,2.25 0 1,0 -7,0zM68,56.5a3.5,2.25 0 1,0 7,0a3.5,2.25 0 1,0 -7,0z" />
+    <path
+        android:fillColor="#FFF4E4"
+        android:pathData="M36.75,47a7.25,7.25 0 1,0 14.5,0a7.25,7.25 0 1,0 -14.5,0zM56.75,47a7.25,7.25 0 1,0 14.5,0a7.25,7.25 0 1,0 -14.5,0z" />
+    <path
+        android:fillColor="#3B1F2B"
+        android:pathData="M40.59,47.29a3.99,3.99 0 1,0 7.97,0a3.99,3.99 0 1,0 -7.97,0zM60.59,47.29a3.99,3.99 0 1,0 7.97,0a3.99,3.99 0 1,0 -7.97,0z" />
+    <path
+        android:fillColor="#FFF4E4"
+        android:pathData="M45.09,45.55a1.09,1.09 0 1,0 2.17,0a1.09,1.09 0 1,0 -2.17,0zM65.09,45.55a1.09,1.09 0 1,0 2.17,0a1.09,1.09 0 1,0 -2.17,0z" />
+    <path
+        android:strokeColor="#3B1F2B"
+        android:strokeWidth="2.12"
+        android:strokeLineCap="round"
+        android:pathData="M47.75,58.5Q54,66.5 60.25,58.5" />
+</vector>

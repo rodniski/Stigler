@@ -1,0 +1,37 @@
+{
+  "formato": "stigler.alimentos",
+  "versao": 1,
+  "exemplo": true,
+  "alimentos": [
+    {
+      "id": "arroz", "nome": "Arroz cozido (exemplo)", "nome_curto": "Arroz",
+      "porcao_g": 100, "preco_porcao": 0.50, "refeicoes": ["almoco", "jantar"], "max_porcoes_dia": 6,
+      "nutrientes": {"energia_kcal": 150, "proteina_g": 3, "sodio_mg": 0, "vitamina_k_ug": null}
+    },
+    {
+      "id": "feijao", "nome": "Feijão cozido (exemplo)", "nome_curto": "Feijão",
+      "porcao_g": 100, "preco_porcao": 1.00, "refeicoes": ["almoco", "jantar"], "max_porcoes_dia": 4,
+      "nutrientes": {"energia_kcal": 100, "proteina_g": 6, "sodio_mg": 10}
+    },
+    {
+      "id": "frango", "nome": "Frango grelhado (exemplo)", "nome_curto": "Frango",
+      "porcao_g": 100, "preco_kg": 30.00, "refeicoes": ["almoco", "jantar"], "max_porcoes_dia": 4,
+      "nutrientes": {"energia_kcal": 150, "proteina_g": 30, "sodio_mg": 80}
+    },
+    {
+      "id": "leite", "nome": "Leite (exemplo)",
+      "porcao_g": 200, "preco_porcao": 1.20, "refeicoes": ["lanche"], "max_porcoes_dia": 4,
+      "nutrientes": {"energia_kcal": 120, "proteina_g": 6, "sodio_mg": 100}
+    },
+    {
+      "id": "castanha", "nome": "Castanha (exemplo)",
+      "porcao_g": 20, "preco_porcao": null, "refeicoes": ["lanche"],
+      "nutrientes": {"energia_kcal": 130, "proteina_g": 3}
+    }
+  ],
+  "metas": [
+    {"nutriente": "energia_kcal", "min": 1500, "max": 2200},
+    {"nutriente": "proteina_g", "min": 120},
+    {"nutriente": "sodio_mg", "max": 2300}
+  ]
+}

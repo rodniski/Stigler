@@ -1,0 +1,86 @@
+name: Criar chave privada
+
+# Gera a chave de assinatura dentro do runner e grava direto nos secrets do repositório.
+# A chave não aparece no log, não vira artifact e não passa por nenhum outro lugar.
+# Passo a passo: keystore/README.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      substituir:
+        description: "Substituir a chave privada que já existe (exige desinstalar o app uma vez)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: criar-chave
+  cancel-in-progress: false
+
+jobs:
+  criar:
+    name: Gerar chave e gravar nos secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.STIGLER_ADMIN_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      SUBSTITUIR: ${{ inputs.substituir }}
+    steps:
+      - name: Conferir o token temporário
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Falta o secret STIGLER_ADMIN_TOKEN. Veja o passo a passo em keystore/README.md."
+            exit 1
+          fi
+
+      - name: Conferir se já existe chave privada
+        run: |
+          set -euo pipefail
+          nomes="$(gh secret list --json name --jq '.[].name')"
+          if printf '%s\n' "$nomes" | grep -qx 'STIGLER_KEYSTORE_BASE64' && [ "$SUBSTITUIR" != "true" ]; then
+            echo "::error::Já existe uma chave privada. Trocar a chave obriga a desinstalar o app; para trocar mesmo assim, rode de novo marcando 'substituir'."
+            exit 1
+          fi
+
+      - name: JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Gerar a chave e gravar nos secrets
+        run: |
+          set -euo pipefail
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+
+          KS_PASS="$(openssl rand -hex 24)"
+          echo "::add-mask::$KS_PASS"
+          export KS_PASS
+
+          keytool -genkeypair -keystore "$dir/stigler.p12" -storetype PKCS12 \
+            -storepass:env KS_PASS -keypass:env KS_PASS \
+            -alias stigler -keyalg RSA -keysize 3072 -validity 36500 \
+            -dname "CN=Stigler" > /dev/null 2>&1
+
+          fingerprint="$(keytool -exportcert -keystore "$dir/stigler.p12" -storetype PKCS12 \
+            -storepass:env KS_PASS -alias stigler | sha256sum | cut -d' ' -f1)"
+          test "${#fingerprint}" -eq 64
+
+          base64 -w0 "$dir/stigler.p12" | gh secret set STIGLER_KEYSTORE_BASE64
+          printf '%s' "$KS_PASS" | gh secret set STIGLER_KEYSTORE_PASSWORD
+          # O SHA-256 do certificado é público (está em todo APK): serve para o build conferir a assinatura.
+          gh variable set STIGLER_CERT_SHA256 --body "$fingerprint"
+
+          {
+            echo "### Chave privada criada"
+            echo "- SHA-256 do certificado: \`$fingerprint\`"
+            echo "- Secrets gravados: \`STIGLER_KEYSTORE_BASE64\`, \`STIGLER_KEYSTORE_PASSWORD\`"
+            echo "- Variável gravada: \`STIGLER_CERT_SHA256\`"
+            echo ""
+            echo "**Agora:** apague o secret \`STIGLER_ADMIN_TOKEN\` e revogue o token. Depois desinstale o app, rode o workflow **Android** e instale o APK novo."
+          } >> "$GITHUB_STEP_SUMMARY"
